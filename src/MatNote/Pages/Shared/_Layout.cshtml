@@ -14,7 +14,7 @@
     var themeAttr = user.Theme is "light" or "dark" ? $" data-theme=\"{user.Theme}\"" : string.Empty;
 }
 <!DOCTYPE html>
-<html lang="en" data-app="@Ui.AppId" data-scheme="@user.Scheme"@Html.Raw(themeAttr)>
+<html lang="en" data-app="@Ui.AppId" data-look="airy" data-scheme="@user.Scheme"@Html.Raw(themeAttr)>
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
