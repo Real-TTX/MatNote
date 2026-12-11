@@ -177,8 +177,16 @@
           b.setAttribute('data-id', n.id);
           b.setAttribute('data-title', n.title);
           b.appendChild(icon(n.icon));
-          b.appendChild(el('span', '', n.title));
-          if (n.folder) { b.appendChild(el('small', 'mat-muted', n.folder)); }
+          var text = el('span', '', n.title);
+          if (n.folder) { text.appendChild(document.createTextNode(' ')); text.appendChild(el('small', 'mat-muted', n.folder)); }
+          if (n.contains) {
+            // the note has a link to this one already (adding it again only says so)
+            var mark = el('small', 'mn-linked mn-linked--here');
+            mark.appendChild(icon('note-link'));
+            mark.appendChild(el('span', '', 'Links to it already'));
+            text.appendChild(mark);
+          }
+          b.appendChild(text);
           li.appendChild(b);
           list.appendChild(li);
         });

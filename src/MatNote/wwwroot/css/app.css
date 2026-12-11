@@ -79,6 +79,13 @@
 .mn-lookup__list { list-style: none; margin: var(--mat-space-2) 0 0; padding: 0; max-height: 50vh; overflow: auto; display: grid; gap: 2px; }
 .mn-lookup__list .mat-menu__item { width: 100%; }
 .mn-lookup__none { padding: var(--mat-space-3); }
+/* under a note of a list to link: where it is linked already (in this text: the accent) */
+.mn-lookup__list .mat-menu__item:has(.mn-linked), .mn-linkpop .mat-menu__item:has(.mn-linked) { padding-block: var(--mat-space-1); }
+.mn-lookup__list .mat-menu__item > span, .mn-linkpop .mat-menu__item > span { min-width: 0; }
+.mn-linked { display: flex; align-items: center; gap: var(--mat-space-1); min-width: 0; margin-top: 1px; font-size: var(--mat-fs-xs); font-weight: 450; color: var(--mat-text-muted); }
+.mn-linked > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-linked .mat-icon { flex: none; width: 0.9rem; height: 0.9rem; }
+.mn-linked--here, .mat-menu__item .mn-linked--here .mat-icon { color: var(--mat-accent-text); }
 
 /* ---- Sharing ------------------------------------------------------------------------------------------------------ */
 .mn-linkbox { display: flex; gap: var(--mat-space-2); align-items: center; }

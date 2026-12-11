@@ -41,6 +41,9 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
 
     public bool IsFavorites { get; private set; }
 
+    /// <summary>A search in a folder that has subfolders: the hits come from all of them.</summary>
+    public bool SearchesSubfolders { get; private set; }
+
     /// <summary>The layout: the list and the picked note side by side (<c>split</c>, on a wide window) or only the list, a note on a page of its own (<c>list</c>). Remembered in a cookie.</summary>
     public bool IsSplit { get; private set; }
 
@@ -107,7 +110,18 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
             CanAddHere = folderAccess >= Access.Edit;
             OwnFolder = folderAccess == Access.Owner;
             ViewData["ActiveFolder"] = folder.Id;
-            notes = notes.Where(n => n.FolderId == folder.Id);
+            if (q is null)
+            {
+                notes = notes.Where(n => n.FolderId == folder.Id);
+            }
+            else
+            {
+                // a search looks into the folder and all its subfolders (of a shared folder: those were shared with it, VisibleNotesAsync keeps the rest out)
+                var tree = FolderTree.SelfAndDescendants(await folders.RefsAsync(folder.OwnerId), folder.Id).ToList();
+                notes = notes.Where(n => n.FolderId != null && tree.Contains(n.FolderId.Value));
+                SearchesSubfolders = tree.Count > 1;
+            }
+
             if (folderAccess == Access.Owner)
             {
                 var path = await folders.PathAsync(folder.Id, id);
@@ -122,6 +136,11 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
             {
                 crumbs.Add((folder.Name, null));
                 Subtitle = "A folder that was shared with you";
+            }
+
+            if (SearchesSubfolders)
+            {
+                Subtitle = "Search results from this folder and its subfolders";
             }
         }
         else if (IsFavorites)
@@ -200,7 +219,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
             Label = "Notes",
             Search = q,
             SearchField = true,
-            SearchPlaceholder = "Search",
+            SearchPlaceholder = FolderId is null ? "Search" : "Search in this folder",
             Noun = "notes",
             Total = total,
             Matching = matching,

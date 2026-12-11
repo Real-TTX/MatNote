@@ -12,6 +12,7 @@
    asks the server for notes the person may see. The choice is inserted at the cursor of the field that has the focus (data-note-link-target="#id") as
    - an anchor <a class="mn-note-link" data-note-id="42" href="/Notes/View?id=42">Title</a> in the rich text editor,
    - [Title](note:42) in a textarea (plain text and markdown).
+   Both lists (the dialog and the one after [[) say under a note where it is linked already: in this text, and in which other notes (linkedLine).
    ========================================================================== */
 (function () {
   'use strict';
@@ -319,6 +320,30 @@
   var savedRange = null;
   var timer = null;
 
+  // Is there a link to the note in the text that is written? (looked at here: the text is newer than the last save)
+  function linksTo(field, id) {
+    if (!field) { return false; }
+    if (field.isContentEditable) { return !!field.querySelector('a.mn-note-link[data-note-id="' + id + '"]'); }
+    return String(field.value || '').indexOf('](note:' + id + ')') !== -1;
+  }
+
+  // The line under a note of a list to link: where it is linked already (Notes/Lookup gives linked + linkedIn: other notes, only those the person may see)
+  function linkedLine(n, field) {
+    var here = linksTo(field, n.id);
+    var others = n.linked || 0;
+    var names = n.linkedIn || [];
+    if (!here && !others) { return ''; }
+    var text;
+    if (here) {
+      text = others ? 'In this note and in ' + others + (others === 1 ? ' other' : ' others') : 'In this note already';
+    } else {
+      var rest = others - 1;
+      text = 'Linked in “' + (names[0] || 'a note') + '”' + (rest > 0 ? ' and ' + rest + (rest === 1 ? ' other' : ' others') : '');
+    }
+    var tip = names.length ? 'Linked in: ' + names.join(', ') + (others > names.length ? ' …' : '') : '';
+    return '<small class="mn-linked' + (here ? ' mn-linked--here' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + icon('note-link') + '<span>' + esc(text) + '</span></small>';
+  }
+
   function openNoteDialog(field) {
     dialog = dialog || $('[data-note-link-dialog]');
     if (!dialog) { return; }
@@ -341,7 +366,7 @@
       .then(function (items) {
         if (!items.length) { list.innerHTML = '<li class="mat-muted mn-lookup__none">No note found.</li>'; return; }
         list.innerHTML = items.map(function (n) {
-          return '<li><button type="button" class="mat-menu__item" data-id="' + n.id + '" data-title="' + esc(n.title) + '">' + icon(n.icon || 'file-text') + '<span>' + esc(n.title) + (n.folder ? ' <small class="mat-muted">' + esc(n.folder) + '</small>' : '') + '</span></button></li>';
+          return '<li><button type="button" class="mat-menu__item" data-id="' + n.id + '" data-title="' + esc(n.title) + '">' + icon(n.icon || 'file-text') + '<span>' + esc(n.title) + (n.folder ? ' <small class="mat-muted">' + esc(n.folder) + '</small>' : '') + linkedLine(n, target) + '</span></button></li>';
         }).join('');
       })
       .catch(function () { list.innerHTML = '<li class="mat-muted mn-lookup__none">The notes could not be loaded.</li>'; });
@@ -479,12 +504,13 @@
 
   function renderPicker() {
     var pop = ensurePicker();
+    if (tip) { tip.hidden = true; } // the bar over a link would cover the list
     if (!pick.items.length) {
       pop.innerHTML = '<p class="mat-muted mn-linkpop__none">' + (pick.loaded ? 'No note found.' : 'Searching …') + '</p>';
     } else {
       pop.innerHTML = pick.items.map(function (n, i) {
         return '<button type="button" role="option" class="mat-menu__item' + (i === pick.index ? ' is-active' : '') + '" data-id="' + n.id + '" data-index="' + i + '" aria-selected="' + (i === pick.index ? 'true' : 'false') + '">' +
-          icon(n.icon || 'file-text') + '<span>' + esc(n.title) + (n.folder ? ' <small class="mat-muted">' + esc(n.folder) + '</small>' : '') + '</span></button>';
+          icon(n.icon || 'file-text') + '<span>' + esc(n.title) + (n.folder ? ' <small class="mat-muted">' + esc(n.folder) + '</small>' : '') + linkedLine(n, pick.field) + '</span></button>';
       }).join('');
     }
     placeNear(pop, caretRect(pick.field));
@@ -617,7 +643,8 @@
     function check() {
       var s = doc.getSelection();
       var link = s.rangeCount ? linkAt(s.anchorNode) : null;
-      if (!link || !area.contains(link)) { if (tip) { tip.hidden = true; } tipLink = null; return; }
+      // while the list after [[ is open the bar would cover it
+      if (!link || !area.contains(link) || (pick && pick.field === area)) { if (tip) { tip.hidden = true; } tipLink = null; return; }
       tipLink = link;
       placeNear(ensureTip(), link.getBoundingClientRect());
     }
