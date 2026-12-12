@@ -174,6 +174,12 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 - **The import** (1.4, product side): `NoteImportService` (tables `matnote."NoteImport"` and `matnote."LegacyId"`, migration `NoteImports`; the housekeeping forgets
   the old keys after 90 days). The adapter that reads MatCloud's items and calls it is step 3/4.
 - Not yet: the app API, live updates and the device name (gap list), German (D1), the adapter, ThixNote's client.
+- **MatUi's Razor kit** (MatUi 0.16+, MatDesign `docs/RAZOR.md`: `<mat-field>`, `<mat-buttons>`, `<mat-table>`, `<mat-tabs>`, `_MatToolbar`, `_MatPager`,
+  `_MatEmpty`, `_MatFormSummary`, `UiHtml`, `UiDates`, `UiPageModel`) replaces MatNote.Web's own controls (`<mn-field>`, `<mn-buttons>`, `<mn-table>`, `<mn-tabs>`,
+  `_NoteToolbar`, `_NotePager`, `_NoteFormSummary`, parts of `Ui`), which MatNote had before the kit existed – no product library keeps such helpers. It goes
+  together with German (D1), because the kit's texts are German: switched alone it would make the English standalone MatNote half German. Two kinds of
+  `<mn-field>` the kit does not have, `picker` (a searchable select) and `tags`, and the `colour` field, go to MatUi first (a change of MatDesign) or stay
+  MatNote's until then. The adapter (step 3) is built on `MatCloud.Modules` 1.2.0 (`IGeneralSync` for the import, `Stylesheets`/`Scripts` for `_NoteHead`/`_NoteScripts`).
 - Follow-ups outside MatNote: ThixNote.Domain 1.1 with a member `NoteEncryption.IsWellFormed` (header and iterations); the catalog's name of ThixNote (D8).
 
 ## 5. Decisions for the owner
