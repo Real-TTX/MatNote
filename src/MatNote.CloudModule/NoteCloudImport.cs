@@ -28,11 +28,14 @@ public sealed class NoteCloudImport(IGeneralSync sync, NoteImportService imports
 
         try
         {
+            // the move is the account's, not the device's that happened to come first: the module reads as the account (a device of an app without a general
+            // sync may not read it)
+            var account = new Actor(actor.UserId, actor.IsAdmin);
             NoteImportResult? result = null;
-            await sync.ChangeAsync(actor, NoteModule.Id, async () =>
+            await sync.ChangeAsync(account, NoteModule.Id, async () =>
             {
-                var folders = await sync.ItemsAsync(actor, NoteModule.Id, Folders, ct);
-                var notes = await sync.ItemsAsync(actor, NoteModule.Id, Notes, ct);
+                var folders = await sync.ItemsAsync(account, NoteModule.Id, Folders, ct);
+                var notes = await sync.ItemsAsync(account, NoteModule.Id, Notes, ct);
                 result = await imports.ImportAsync(actor.UserId, NoteImportService.MatCloudNote, [.. folders.Select(Item)], [.. notes.Select(Item)], ct);
                 return [];
             }, ct);
