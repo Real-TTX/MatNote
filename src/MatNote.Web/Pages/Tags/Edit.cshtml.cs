@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Tags;
 
 /// <summary>Create or change a tag. Delete is here, not in the list (LIST-08).</summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long? Id { get; set; }
 

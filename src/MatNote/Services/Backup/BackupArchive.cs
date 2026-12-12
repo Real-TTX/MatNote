@@ -61,7 +61,7 @@ public static partial class BackupArchive
     public static bool IsKeyName(string name) => KeyName().IsMatch(name) && name.Length <= 160 && !name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Makes the archive at <paramref name="zipPath"/>: the dump is made first (<c>pg_dump</c>), then everything is put in the zip.</summary>
-    public static async Task BuildAsync(string zipPath, string scratchDirectory, BackupSchedule schedule, DateTime createdUtc, AppPaths paths, PgConnection connection, AppDbContext db, CancellationToken ct)
+    public static async Task BuildAsync(string zipPath, string scratchDirectory, BackupSchedule schedule, DateTime createdUtc, AppPaths paths, PgConnection connection, AppDbContext db, NoteDb notes, CancellationToken ct)
     {
         var dumpPath = Path.Combine(scratchDirectory, "dump-" + Guid.NewGuid().ToString("N") + ".dump");
         try
@@ -81,7 +81,7 @@ public static partial class BackupArchive
                 Database = connection.Database,
                 Migration = (await db.Database.GetAppliedMigrationsAsync(ct)).LastOrDefault() ?? string.Empty,
                 IncludesKeys = schedule.IncludeKeys,
-                Counts = await CountsAsync(db, ct),
+                Counts = await CountsAsync(db, notes, ct),
             };
 
             var configFiles = ConfigFiles(paths);
@@ -127,14 +127,14 @@ public static partial class BackupArchive
     public static List<string> ConfigFiles(AppPaths paths)
         => Directory.EnumerateFiles(paths.Config).Where(p => IsConfigName(Path.GetFileName(p))).OrderBy(p => p, StringComparer.Ordinal).ToList();
 
-    private static async Task<Dictionary<string, long>> CountsAsync(AppDbContext db, CancellationToken ct) => new()
+    private static async Task<Dictionary<string, long>> CountsAsync(AppDbContext db, NoteDb notes, CancellationToken ct) => new()
     {
         ["users"] = await db.Users.CountAsync(ct),
-        ["folders"] = await db.Folders.CountAsync(ct),
-        ["notes"] = await db.Notes.CountAsync(ct),
-        ["files"] = await db.NoteFiles.CountAsync(ct),
-        ["tags"] = await db.Tags.CountAsync(ct),
-        ["shares"] = await db.Shares.CountAsync(ct),
+        ["folders"] = await notes.Folders.CountAsync(ct),
+        ["notes"] = await notes.Notes.CountAsync(ct),
+        ["files"] = await notes.NoteFiles.CountAsync(ct),
+        ["tags"] = await notes.Tags.CountAsync(ct),
+        ["shares"] = await notes.Shares.CountAsync(ct),
     };
 
     private static async Task AddFileAsync(ZipArchive zip, string entryName, string path, CancellationToken ct)

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Admin.Users;
 
 /// <summary>Create or change an account, reset its two-step verification, end its sessions, delete it. Delete is here, not in the list.</summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users, PasswordService passwords, SessionService sessions) : AppPageModel
+public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users, PasswordService passwords, SessionService sessions, PersonDataService people) : AppPageModel
 {
     public static readonly Choice[] Roles = [new("User", "User", "Their own notes, folders and tags; shares"), new("Admin", "Administrator", "Also: users, backups, system. Still no access to the notes of others")];
 
@@ -54,7 +54,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users
             Role = user.Role.ToString();
             IsActive = user.IsActive;
             Totp = user.TotpEnabled;
-            NoteCount = await db.Notes.CountAsync(n => n.OwnerId == id);
+            NoteCount = await people.NoteCountAsync(id);
         }
 
         Prepare();
@@ -194,25 +194,8 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users
         }
 
         await sessions.RevokeAllAsync(user.Id);
-        foreach (var note in await db.Notes.Where(n => n.OwnerId == user.Id).ToListAsync())
-        {
-            db.Notes.Remove(note);
-        }
-
-        foreach (var folder in await db.Folders.Where(f => f.OwnerId == user.Id).ToListAsync())
-        {
-            db.Folders.Remove(folder);
-        }
-
-        foreach (var tag in await db.Tags.Where(t => t.OwnerId == user.Id).ToListAsync())
-        {
-            db.Tags.Remove(tag);
-        }
-
-        foreach (var share in await db.Shares.Where(s => s.OwnerId == user.Id || s.SharedWithUserId == user.Id).ToListAsync())
-        {
-            db.Shares.Remove(share);
-        }
+        // MatNote's part: the notes, folders and tags into the trash, every share by or with the account ended
+        await people.EraseAsync(user.Id);
 
         db.Users.Remove(user);
         await db.SaveChangesAsync();
@@ -228,7 +211,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users
         if (user is not null)
         {
             Totp = user.TotpEnabled;
-            NoteCount = await db.Notes.CountAsync(n => n.OwnerId == user.Id);
+            NoteCount = await people.NoteCountAsync(user.Id);
         }
 
         Prepare();

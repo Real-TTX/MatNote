@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace MatNote.Pages.Notes;
 
 /// <summary>Duplicates a note of the person (no page of its own, JSON back): "(copy)" after the title, same folder, tags and attachments with it.</summary>
-public sealed class DuplicateModel(CurrentUser me, DuplicateService duplicates) : PageModel
+public sealed class DuplicateModel(CurrentPerson me, DuplicateService duplicates) : PageModel
 {
     public async Task<IActionResult> OnPostAsync(long id)
     {

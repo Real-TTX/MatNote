@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Services;
 
 /// <summary>Folders: the tree of one person, names with their path, moving without making a loop, and deleting a folder with everything inside it.</summary>
-public sealed class FolderService(AppDbContext db)
+public sealed class FolderService(NoteDb db)
 {
     public const int MaxDepth = 12;
 

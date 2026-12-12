@@ -7,16 +7,16 @@ namespace MatNote.Tests;
 /// <summary>The privacy rules: who may see which note. Run on an in-memory database.</summary>
 public class AccessTests
 {
-    private static AppDbContext NewDb()
+    private static NoteDb NewDb()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        return new AppDbContext(options);
+        var options = new DbContextOptionsBuilder<NoteDb>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        return new NoteDb(options);
     }
 
     private sealed class Scene
     {
-        public required AppDbContext Db;
-        public User Alex = null!, Bea = null!, Admin = null!;
+        public required NoteDb Db;
+        public Person Alex = null!, Bea = null!, Admin = null!;
         public Folder Work = null!, Prompts = null!, Private = null!;
         public Note InPrompts = null!, InWork = null!, InPrivate = null!, Loose = null!;
     }
@@ -25,10 +25,10 @@ public class AccessTests
     {
         var db = NewDb();
         var s = new Scene { Db = db };
-        s.Alex = new User { Username = "alex", DisplayName = "Alex" };
-        s.Bea = new User { Username = "bea", DisplayName = "Bea" };
-        s.Admin = new User { Username = "root", DisplayName = "Root", Role = UserRole.Admin };
-        db.Users.AddRange(s.Alex, s.Bea, s.Admin);
+        s.Alex = new Person { Id = 1, Username = "alex", DisplayName = "Alex" };
+        s.Bea = new Person { Id = 2, Username = "bea", DisplayName = "Bea" };
+        s.Admin = new Person { Id = 3, Username = "root", DisplayName = "Root" };
+        db.People.AddRange(s.Alex, s.Bea, s.Admin);
         await db.SaveChangesAsync();
         s.Work = new Folder { OwnerId = s.Alex.Id, Name = "Work" };
         s.Private = new Folder { OwnerId = s.Alex.Id, Name = "Private" };

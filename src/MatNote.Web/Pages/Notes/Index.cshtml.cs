@@ -18,7 +18,7 @@ public sealed record NoteRow(long Id, string Title, NoteType Type, string? Folde
 /// The notes the signed-in person may see (their own and what was shared with them): all of them, the favorites, one folder or one tag.
 /// A toolbar above (search, filter by type and tag, sort), the table, the pagination under it and the actions below.
 /// </summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService access, FolderService folders) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access, FolderService folders) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -55,7 +55,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
 
     public const string ModeCookie = "mn.mode";
 
-    public string PaneSrc => SelectedId is { } id ? $"/Notes/{(EditSelected ? "Edit" : "View")}?id={id}&embed=1" : $"/Notes/Pane?embed=1{(FolderId is { } f ? "&folder=" + f : string.Empty)}";
+    public string PaneSrc => To(SelectedId is { } id ? $"/Notes/{(EditSelected ? "Edit" : "View")}?id={id}&embed=1" : $"/Notes/Pane?embed=1{(FolderId is { } f ? "&folder=" + f : string.Empty)}");
 
     public const string LayoutCookie = "mn.layout";
 
@@ -215,7 +215,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService ac
         Toolbar = new ToolbarModel
         {
             Id = "notes",
-            Action = "/Notes",
+            Action = To("/Notes"),
             Label = "Notes",
             Search = q,
             SearchField = true,

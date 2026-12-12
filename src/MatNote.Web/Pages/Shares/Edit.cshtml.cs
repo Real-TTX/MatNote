@@ -12,7 +12,7 @@ public sealed record ShareListItem(long Id, ShareKind Kind, string? WithUser, st
 /// Share a note or a folder (everything inside it) with one user or with anyone who has the link, or change or stop an existing share. Only the owner can.
 /// A user is found by the exact user name: there is no list of users to choose from (nobody sees who else uses the app).
 /// </summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService access, ShareService shares, Clock clock) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, ShareService shares, Clock clock, INoteHost host, PeopleService people) : AppPageModel
 {
     public static readonly Choice[] Kinds = [new("Link", "Anyone with the link", "A web address; no account needed; read only. Make as many as you like."), new("User", "One user of MatNotes", "By user name; read, or read and edit")];
 
@@ -49,7 +49,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
 
     public string ItemIcon { get; private set; } = "file-text";
 
-    public string BackUrl { get; private set; } = "/Shares/Mine";
+    public string BackUrl { get; private set; } = string.Empty;
 
     public string? LinkUrl { get; private set; }
 
@@ -63,7 +63,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
     public int LinkCount { get; private set; }
 
     /// <summary>The address of the form for one more share of the same note or folder.</summary>
-    public string NewShareUrl => (NoteId is { } n ? $"/Shares/Edit?noteId={n}" : $"/Shares/Edit?folderId={FolderId}") + EmbedQuery;
+    public string NewShareUrl => To((NoteId is { } n ? $"/Shares/Edit?noteId={n}" : $"/Shares/Edit?folderId={FolderId}") + EmbedQuery);
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -83,12 +83,12 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             Until = share.ExpiresDate is { } end ? clock.ToLocal(end.AddSeconds(-1)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
             if (share.SharedWithUserId is { } uid)
             {
-                UserName = await db.Users.AsNoTracking().Where(u => u.Id == uid).Select(u => u.Username).FirstOrDefaultAsync() ?? string.Empty;
+                UserName = await db.People.AsNoTracking().Where(u => u.Id == uid).Select(u => u.Username).FirstOrDefaultAsync() ?? string.Empty;
             }
 
             if (share.Kind == ShareKind.Link)
             {
-                LinkUrl = shares.LinkUrl(Request, share);
+                LinkUrl = shares.LinkUrl(RequestRoot, share);
             }
         }
 
@@ -105,10 +105,10 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
         }
 
         var kind = IsNew ? (Kind == "User" ? ShareKind.User : ShareKind.Link) : share!.Kind;
-        User? target = null;
+        NotePerson? target = null;
         if (kind == ShareKind.User && IsNew)
         {
-            var name = LoginService.Normalize(UserName);
+            var name = UserName.Trim();
             if (name.Length == 0)
             {
                 ModelState.AddModelError(nameof(UserName), "Please enter the user name of the person.");
@@ -119,7 +119,8 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             }
             else
             {
-                target = await db.Users.FirstOrDefaultAsync(u => u.Username == name && u.IsActive);
+                // the host names the one person (never a list): the standalone MatNote by the exact user name of an active account
+                target = await host.FindPersonAsync(name, HttpContext.RequestAborted);
                 if (target is null)
                 {
                     ModelState.AddModelError(nameof(UserName), "There is no user with this name. Ask the person for their exact user name.");
@@ -158,11 +159,17 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             HasPassword = share?.PasswordHash is not null;
             if (share is { Kind: ShareKind.Link })
             {
-                LinkUrl = shares.LinkUrl(Request, share);
+                LinkUrl = shares.LinkUrl(RequestRoot, share);
             }
 
             await PrepareAsync();
             return Page();
+        }
+
+        if (target is not null)
+        {
+            // the person a share names gets a row in matnote."Person" (the share points to it)
+            await people.EnsureAsync(target, HttpContext.RequestAborted);
         }
 
         if (share is null)
@@ -250,7 +257,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             ItemName = note.Title;
             ItemKind = Ui.TypeName(note.Type);
             ItemIcon = Ui.TypeIcon(note.Type);
-            BackUrl = Embed ? (IsNew ? $"/Notes/View?id={note.Id}&embed=1" : $"/Shares/Edit?noteId={note.Id}&embed=1") : $"/Notes/View?id={note.Id}";
+            BackUrl = To(Embed ? (IsNew ? $"/Notes/View?id={note.Id}&embed=1" : $"/Shares/Edit?noteId={note.Id}&embed=1") : $"/Notes/View?id={note.Id}");
             ViewData["NoteId"] = note.Id;
             FolderId = null;
             return (true, share);
@@ -267,7 +274,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             ItemName = folder.Name;
             ItemKind = "Folder with everything inside it";
             ItemIcon = "folder";
-            BackUrl = $"/Notes?folder={folder.Id}";
+            BackUrl = To($"/Notes?folder={folder.Id}");
             return (true, share);
         }
 
@@ -281,7 +288,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService acc
             .OrderByDescending(s => s.CreateDate)
             .ToListAsync();
         Others = others.Select(s => new ShareListItem(s.Id, s.Kind, s.SharedWithUser?.Username, s.SharedWithUser?.DisplayName, s.Permission, s.ExpiresDate, s.PasswordHash != null,
-            s.Label, s.Kind == ShareKind.Link ? shares.LinkUrl(Request, s) : null, s.ViewCount)).ToList();
+            s.Label, s.Kind == ShareKind.Link ? shares.LinkUrl(RequestRoot, s) : null, s.ViewCount)).ToList();
         LinkCount = others.Count(s => s.Kind == ShareKind.Link) + (Kind == "Link" && !IsNew ? 1 : 0);
         ViewData["Title"] = IsNew ? "Share" : "Edit share";
         ViewData["ActiveNav"] = "shares";

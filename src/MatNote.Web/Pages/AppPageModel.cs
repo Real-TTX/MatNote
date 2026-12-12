@@ -1,3 +1,5 @@
+using MatNote.Controls;
+using MatNote.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -11,11 +13,14 @@ public abstract class AppPageModel : PageModel
     protected void FlashError(string message) => TempData["FlashError"] = message;
 
     /// <summary>The breadcrumb after the name of the app: the last entry is the page itself (it has no address).</summary>
-    protected void Crumbs(params (string Text, string? Url)[] crumbs) => ViewData["Crumbs"] = crumbs;
+    protected void Crumbs(params (string Text, string? Url)[] crumbs) => ViewData["Crumbs"] = crumbs.Select(c => (c.Text, c.Url is null ? null : To(c.Url))).ToArray();
+
+    /// <summary>A page of MatNote by its own path (<c>/Notes/View?id=5</c>), under the base the host serves MatNote at (<see cref="NoteLinks"/>).</summary>
+    public string To(string path) => HttpContext.RequestServices.GetRequiredService<NoteLinks>().To(path);
 
     /// <summary>Goes back to where the person came from, but only inside this app (an address from outside is never followed).</summary>
     protected IActionResult RedirectLocal(string? url, string fallback = "/")
-        => !string.IsNullOrEmpty(url) && Url.IsLocalUrl(url) ? LocalRedirect(url) : LocalRedirect(fallback);
+        => !string.IsNullOrEmpty(url) && Url.IsLocalUrl(url) ? LocalRedirect(url) : LocalRedirect(To(fallback));
 
     /// <summary>The page is shown inside the note pane of the list (side by side layout): the layout has no menu, and addresses keep <c>embed=1</c>.</summary>
     public bool Embed => Request.Query.ContainsKey("embed") || (Request.HasFormContentType && Request.Form.ContainsKey("embed"));
@@ -25,6 +30,9 @@ public abstract class AppPageModel : PageModel
 
     /// <summary>The end of an address built by hand (<c>/Notes/View?id=5</c> + this).</summary>
     public string EmbedQuery => Embed ? "&embed=1" : string.Empty;
+
+    /// <summary>The address of the request without its path: scheme, host and path base (for an address a person copies, when the host names no public address).</summary>
+    public string RequestRoot => $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
 
     public string? ErrorFor(string key) => ModelState.TryGetValue(key, out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
 }

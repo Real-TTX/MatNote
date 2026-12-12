@@ -12,11 +12,11 @@
         @result.Folders @(result.Folders == 1 ? "folder" : "folders"), @result.Notes @(result.Notes == 1 ? "note" : "notes")@(result.Attachments > 0 ? $", {result.Attachments} attachments" : "") imported.
         @if (result.OpenFolderId is { } open)
         {
-            <a href="/Notes?folder=@open">Open the folder</a>
+            <a href="@(N.Base)/Notes?folder=@open">Open the folder</a>
         }
         else
         {
-            <a href="/Notes">Open your notes</a>
+            <a href="@(N.Base)/Notes">Open your notes</a>
         }
     </div></div>
     @if (result.Skipped.Count > 0)
@@ -29,7 +29,7 @@
 }
 
 <form class="mat-form" method="post" enctype="multipart/form-data" novalidate>
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("upload")<span class="mat-card__title">Import</span></div>
         <div class="mat-card__body">
@@ -48,5 +48,5 @@
             </div>
         </div>
     </div>
-    <mn-buttons save="Import" save-icon="upload" back="/Folders" />
+    <mn-buttons save="Import" save-icon="upload" back="@(N.Base)/Folders" />
 </form>

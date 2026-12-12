@@ -14,7 +14,7 @@ public sealed record BackupRow(string TargetId, string TargetName, string File, 
 /// The backups: the files found at the targets (newest first), what needs attention, "run a backup now" and the last runs. Download, restore (its own page) and delete work on a file.
 /// Everything that comes from the page (target id, file name) is looked up in the configuration and checked against the file name pattern.
 /// </summary>
-public sealed class IndexModel(AppDbContext db, ConfigStore<BackupConfig> config, BackupTargetFactory targets, BackupService backups, BackupStatusService status, Clock clock, ILogger<IndexModel> logger) : AppPageModel
+public sealed class IndexModel(AppDbContext db, ConfigStore<BackupConfig> config, BackupTargetFactory targets, BackupService backups, BackupStatusService status, ShellClock clock, ILogger<IndexModel> logger) : AppPageModel
 {
     private const int PageSize = 20;
     private static readonly TimeSpan ListLimit = TimeSpan.FromSeconds(60);

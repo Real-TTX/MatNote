@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Services;
 
 /// <summary>Shares: the address of a link, finding a valid link, the password of a link, and the limit on guessing user names.</summary>
-public sealed class ShareService(AppDbContext db, PasswordService passwords, ConfigStore<AppConfig> config)
+public sealed class ShareService(NoteDb db, PasswordService passwords, INoteHost host)
 {
     public const string UnlockCookiePrefix = "matnote.share.";
 
@@ -14,12 +14,12 @@ public sealed class ShareService(AppDbContext db, PasswordService passwords, Con
     private const int MaxLookups = 20;
     private static readonly TimeSpan LookupWindow = TimeSpan.FromMinutes(10);
 
-    /// <summary>The address of a link share, built on the public address of the app (System page) or the address of the request.</summary>
-    public string LinkUrl(HttpRequest request, Share share)
+    /// <summary>The address of a link share, built on the public address of the host (the standalone MatNote: its System page) or the address of the request (<paramref name="requestRoot"/>: scheme, host and path base), and its base path.</summary>
+    public string LinkUrl(string requestRoot, Share share)
     {
-        var configured = config.Value.PublicBaseUrl.Trim().TrimEnd('/');
-        var root = configured.Length > 0 ? configured : $"{request.Scheme}://{request.Host}";
-        return $"{root}/s/{share.Token:N}";
+        var configured = (host.PublicUrl ?? string.Empty).Trim().TrimEnd('/');
+        var root = configured.Length > 0 ? configured : requestRoot;
+        return $"{root}{host.BasePath.TrimEnd('/')}/s/{share.Token:N}";
     }
 
     public static bool IsExpired(Share share) => share.ExpiresDate is { } end && end <= DateTime.UtcNow;

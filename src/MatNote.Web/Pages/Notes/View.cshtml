@@ -26,7 +26,7 @@
             }
             else
             {
-                <a class="@btn" href="/Notes/File?id=@note.Id">@Ui.Icon("download")<span>Download</span></a>
+                <a class="@btn" href="@(N.Base)/Notes/File?id=@note.Id">@Ui.Icon("download")<span>Download</span></a>
             }
             <button type="button" class="@btn" data-dialog-open="export-dialog" aria-haspopup="dialog">@Ui.Icon("upload")<span>Export</span></button>
             <button type="button" class="@btn" data-compose="@note.Id" data-title="@note.Title" data-tip="Put a link to this note into one of your notes: nothing is copied">@Ui.Icon("note-link")<span>Add to a note</span></button>
@@ -43,11 +43,11 @@
             @if (Model.HasLinks)
             {
                 @* the linked notes inside the text, exactly where the export puts them; remembered for the next note *@
-                <a class="@btn@(Model.Inline ? " is-on" : "")" href="/Notes/View?id=@note.Id&inline=@(Model.Inline ? "0" : "1")@Model.EmbedQuery" aria-pressed="@(Model.Inline ? "true" : "false")" data-tip="@(Model.Inline ? "Show the text alone" : "Show the linked notes inside the text, like the export")">@Ui.Icon("layers")<span>Linked notes in the text</span></a>
+                <a class="@btn@(Model.Inline ? " is-on" : "")" href="@(N.Base)/Notes/View?id=@note.Id&inline=@(Model.Inline ? "0" : "1")@Model.EmbedQuery" aria-pressed="@(Model.Inline ? "true" : "false")" data-tip="@(Model.Inline ? "Show the text alone" : "Show the linked notes inside the text, like the export")">@Ui.Icon("layers")<span>Linked notes in the text</span></a>
             }
             @if (!Model.Embed)
             {
-                <a class="@btn" href="@(note.FolderId is { } f && Model.IsOwner ? $"/Notes?folder={f}" : "/Notes")">@Ui.Icon("back")<span>Back</span></a>
+                <a class="@btn" href="@N.To(note.FolderId is { } f && Model.IsOwner ? $"/Notes?folder={f}" : "/Notes")">@Ui.Icon("back")<span>Back</span></a>
             }
         </div>
     }
@@ -55,22 +55,22 @@
 
 @if (Model.Embed)
 {
-    <partial name="_PaneBar" model="new MatNote.Pages.Shared.PaneBarModel(note.Id, note.Title, canEdit, false, CanShare: Model.IsOwner)" />
+    <partial name="_NotePaneBar" model="new MatNote.Pages.Shared.PaneBarModel(note.Id, note.Title, canEdit, false, CanShare: Model.IsOwner)" />
 }
 else
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, note.Id, "view", canEdit, Model.IsOwner)' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, note.Id, "view", canEdit, Model.IsOwner)' />
 }
 
 <div class="mn-meta">
     <span>@Ui.Icon(Ui.TypeIcon(note.Type))<span> @Ui.TypeName(note.Type)@(note.FileSize > 0 ? " · " + Ui.Size(note.FileSize) : "")</span></span>
     @if (Model.FolderName is not null)
     {
-        <a href="/Notes?folder=@note.FolderId">@Ui.Icon("folder")<span> @Model.FolderName</span></a>
+        <a href="@(N.Base)/Notes?folder=@note.FolderId">@Ui.Icon("folder")<span> @Model.FolderName</span></a>
     }
     @if (Model.Tags.Count > 0)
     {
-        <span class="mn-tags">@foreach (var t in Model.Tags) { <a class="mat-tag" data-colour="@t.Color" href="/Notes?tag=@t.Id">@t.Name</a> }</span>
+        <span class="mn-tags">@foreach (var t in Model.Tags) { <a class="mat-tag" data-colour="@t.Color" href="@(N.Base)/Notes?tag=@t.Id">@t.Name</a> }</span>
     }
     @if (note.IsFavorite && Model.IsOwner)
     {
@@ -95,7 +95,7 @@ else
         }
         else if (note.Type == NoteType.Pdf)
         {
-            <iframe class="mn-pdf" src="/Notes/File?id=@note.Id&inline=true" title="@note.Title"></iframe>
+            <iframe class="mn-pdf" src="@(N.Base)/Notes/File?id=@note.Id&inline=true" title="@note.Title"></iframe>
         }
         else if (Model.FileHtml is not null)
         {
@@ -109,7 +109,7 @@ else
                 <p>There is no preview for this kind of file. Download it to open it.</p>
             </div>
         }
-        <partial name="_Attachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, canEdit)" />
+        <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, canEdit)" />
     </div>
 </div>
 
@@ -122,14 +122,14 @@ else
             {
                 <div class="mat-field">
                     <span class="mat-label">This note links to</span>
-                    <ul class="mat-stack mat-stack--sm">@foreach (var l in Model.LinksTo) { <li>@Ui.Icon(Ui.TypeIcon(l.Type)) <a href="/Notes/View?id=@l.Id@Model.EmbedQuery">@l.Title</a></li> }</ul>
+                    <ul class="mat-stack mat-stack--sm">@foreach (var l in Model.LinksTo) { <li>@Ui.Icon(Ui.TypeIcon(l.Type)) <a href="@(N.Base)/Notes/View?id=@l.Id@Model.EmbedQuery">@l.Title</a></li> }</ul>
                 </div>
             }
             @if (Model.LinkedFrom.Count > 0)
             {
                 <div class="mat-field">
                     <span class="mat-label">Linked from</span>
-                    <ul class="mat-stack mat-stack--sm">@foreach (var l in Model.LinkedFrom) { <li>@Ui.Icon(Ui.TypeIcon(l.Type)) <a href="/Notes/View?id=@l.Id@Model.EmbedQuery">@l.Title</a></li> }</ul>
+                    <ul class="mat-stack mat-stack--sm">@foreach (var l in Model.LinkedFrom) { <li>@Ui.Icon(Ui.TypeIcon(l.Type)) <a href="@(N.Base)/Notes/View?id=@l.Id@Model.EmbedQuery">@l.Title</a></li> }</ul>
                 </div>
             }
         </div>
@@ -142,7 +142,7 @@ else
 }
 
 <dialog class="mat-dialog mat-dialog--sm" id="export-dialog" aria-labelledby="export-title">
-    <form class="mat-dialog__form" method="get" action="/Notes/Export">
+    <form class="mat-dialog__form" method="get" action="@(N.Base)/Notes/Export">
         <input type="hidden" name="id" value="@note.Id" />
         <div class="mat-dialog__head">
             @Ui.Icon("upload")
@@ -185,5 +185,5 @@ else
 </dialog>
 
 @section Scripts {
-    <script src="~/js/attachments.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/attachments.js" asp-append-version="true"></script>
 }

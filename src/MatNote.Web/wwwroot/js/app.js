@@ -255,7 +255,7 @@
     if (row) { select(row.getAttribute('data-note-id')); }
     // a note of the person opens in the mode they work in
     var href = link.href;
-    if (row && row.getAttribute('data-edit') === 'true' && document.cookie.indexOf('mn.mode=edit') !== -1) { href = '/Notes/Edit?id=' + row.getAttribute('data-note-id'); }
+    if (row && row.getAttribute('data-edit') === 'true' && document.cookie.indexOf('mn.mode=edit') !== -1) { href = MatNoteHost.base + '/Notes/Edit?id=' + row.getAttribute('data-note-id'); }
     frame.contentWindow.location.replace(paneUrl(href));
   });
 

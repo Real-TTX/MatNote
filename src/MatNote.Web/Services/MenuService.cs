@@ -36,7 +36,7 @@ public sealed class MenuModel
     public int SharedWithMe { get; init; }
 }
 
-public sealed class MenuService(AppDbContext db, CurrentUser current)
+public sealed class MenuService(NoteDb db, CurrentPerson current)
 {
     private MenuModel? _model;
 

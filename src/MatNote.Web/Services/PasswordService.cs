@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using MatNote.Data;
 using Microsoft.AspNetCore.Identity;
 
 namespace MatNote.Services;
@@ -9,7 +8,7 @@ public sealed class PasswordService
 {
     public const int MinLength = 10;
 
-    private readonly PasswordHasher<User> _hasher = new();
+    private readonly PasswordHasher<object> _hasher = new();
 
     public string Hash(string password) => _hasher.HashPassword(null!, password);
 
@@ -19,7 +18,7 @@ public sealed class PasswordService
     /// <summary>Something to compare against when a name does not exist, so that the answer takes as long as for a real account.</summary>
     public void SpendTime(string password) => _hasher.VerifyHashedPassword(null!, DummyHash, password);
 
-    private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(null!, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+    private static readonly string DummyHash = new PasswordHasher<object>().HashPassword(null!, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
 
     /// <summary>The message for a password that is not allowed, or <c>null</c>.</summary>
     public static string? Check(string? password, string? username = null)

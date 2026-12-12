@@ -1,4 +1,4 @@
 @{
-    // inside the note pane of the list a page has no menu (the pane is a frame of the list page)
-    Layout = Context.Request.Query.ContainsKey("embed") ? "_LayoutEmbed" : "_Layout";
+    // the shell's own pages (account, administration) are drawn in its layout; MatNote's pages decide their layout in their own folders (MatNote.Web)
+    Layout = "_Layout";
 }

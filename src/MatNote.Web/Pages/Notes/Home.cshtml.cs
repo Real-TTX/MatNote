@@ -8,7 +8,7 @@ namespace MatNote.Pages;
 public sealed record HomeNote(long Id, string Title, NoteType Type, DateTime Updated, bool Own, string OwnerName);
 
 /// <summary>The start page: a few numbers, the notes that changed last and the favorites.</summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me, AccessService access, MenuService menu) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access, MenuService menu) : AppPageModel
 {
     public MenuModel Counts { get; private set; } = new();
 

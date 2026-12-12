@@ -1,6 +1,6 @@
 @page "/Account/Security"
 @model MatNote.Pages.Account.SecurityModel
-@inject Clock Clock
+@inject ShellClock Clock
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Security";
@@ -13,7 +13,7 @@
     <mn-tab href="/Account/Security" active>Security</mn-tab>
 </mn-tabs>
 
-<partial name="_FormSummary" model="ViewData.ModelState" />
+<partial name="_NoteFormSummary" model="ViewData.ModelState" />
 
 @if (Model.NewCodes is { } codes)
 {

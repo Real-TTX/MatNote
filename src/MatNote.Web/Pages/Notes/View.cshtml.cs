@@ -9,7 +9,7 @@ namespace MatNote.Pages.Notes;
 public sealed record LinkedNote(long Id, string Title, NoteType Type);
 
 /// <summary>A note on a page: its text or file, what it links to, what links to it, and the actions (edit, copy, export, share, favorite).</summary>
-public sealed class ViewModel(AppDbContext db, CurrentUser me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments) : AppPageModel
+public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
 
@@ -88,15 +88,15 @@ public sealed class ViewModel(AppDbContext db, CurrentUser me, AccessService acc
         Note = note;
         ViewData["NoteId"] = note.Id;
         Access = level;
-        OwnerName = await db.Users.AsNoTracking().Where(u => u.Id == note.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
+        OwnerName = await db.People.AsNoTracking().Where(u => u.Id == note.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
 
         if (Ui.IsText(note.Type))
         {
             HasLinks = preview.ExtractLinks(note).Count > 0;
             Inline = inline && HasLinks;
             BodyHtml = Inline
-                ? await preview.RenderWithLinkedAsync(note, async linked => (await access.FindNoteAsync(linked)).Note, id => $"/Notes/View?id={id}{EmbedQuery}", HttpContext.RequestAborted)
-                : preview.RenderText(note, id => $"/Notes/View?id={id}");
+                ? await preview.RenderWithLinkedAsync(note, async linked => (await access.FindNoteAsync(linked)).Note, id => To($"/Notes/View?id={id}{EmbedQuery}"), HttpContext.RequestAborted)
+                : preview.RenderText(note, id => To($"/Notes/View?id={id}"));
         }
         else if (note.Type is NoteType.Docx or NoteType.Xlsx)
         {

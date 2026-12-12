@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MatNote.Pages.Admin.Backups.Schedules;
 
 /// <summary>Create or change a schedule. Its fields depend on the frequency, so only the ones that are needed are shown (and checked). Delete is here; the backup files of a deleted schedule stay.</summary>
-public sealed class EditModel(ConfigStore<BackupConfig> config, Clock clock) : AppPageModel
+public sealed class EditModel(ConfigStore<BackupConfig> config, ShellClock clock) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public string Id { get; set; } = string.Empty;
 

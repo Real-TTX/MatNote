@@ -8,11 +8,11 @@
 
 @if (Model.Embed)
 {
-    <partial name="_PaneBar" model="new MatNote.Pages.Shared.PaneBarModel(note.Id, note.Title, true, false, CanShare: Model.IsOwnerView, History: true)" />
+    <partial name="_NotePaneBar" model="new MatNote.Pages.Shared.PaneBarModel(note.Id, note.Title, true, false, CanShare: Model.IsOwnerView, History: true)" />
 }
 else
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, note.Id, "history", true, Model.IsOwnerView)' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, note.Id, "history", true, Model.IsOwnerView)' />
 }
 
 <p class="mat-muted mn-history__about">
@@ -48,7 +48,7 @@ else
                         <td data-label="Length" class="mat-hide-sm mat-num mat-mono">@v.Size</td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--sm" href="/Notes/History?id=@note.Id&version=@v.Id@Model.EmbedQuery">@Ui.Icon("eye")<span>Compare</span></a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--sm" href="@(N.Base)/Notes/History?id=@note.Id&version=@v.Id@Model.EmbedQuery">@Ui.Icon("eye")<span>Compare</span></a>
                             </div>
                         </td>
                     </tr>
@@ -109,7 +109,7 @@ else
     <form method="post" asp-page-handler="Restore" asp-route-id="@note.Id" asp-route-version="@picked.Id" asp-route-embed="@Model.EmbedValue">
         <div class="mat-btn-row">
             <button type="submit" class="mat-btn mat-btn--primary" data-confirm="Put this version back as the text of the note? What is there now is kept in the history." data-confirm-ok="Put it back">@Ui.Icon("restore")<span>Put this version back</span></button>
-            <a class="mat-btn mat-btn--secondary" href="/Notes/History?id=@note.Id@Model.EmbedQuery">@Ui.Icon("x")<span>Close</span></a>
+            <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Notes/History?id=@note.Id@Model.EmbedQuery">@Ui.Icon("x")<span>Close</span></a>
         </div>
     </form>
 }

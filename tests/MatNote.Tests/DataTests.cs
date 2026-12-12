@@ -6,8 +6,8 @@ namespace MatNote.Tests;
 /// <summary>The rules of the tables: audit columns, soft delete.</summary>
 public class DataTests
 {
-    private static AppDbContext NewDb()
-        => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private static NoteDb NewDb()
+        => new(new DbContextOptionsBuilder<NoteDb>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     [Fact]
     public async Task A_new_record_gets_its_create_and_update_dates()
@@ -70,7 +70,7 @@ public class DataTests
     [Fact]
     public async Task A_session_is_not_soft_deleted()
     {
-        using var db = NewDb();
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var session = new UserSession { UserId = 1, ExpiresDate = DateTime.UtcNow.AddDays(1) };
         db.Sessions.Add(session);
         await db.SaveChangesAsync();
@@ -116,9 +116,8 @@ public class DataTests
     public void A_table_with_a_secret_in_its_address_has_a_token()
     {
         using var db = NewDb();
-        foreach (var table in new[] { "UserSession", "Share" })
-        {
-            Assert.NotNull(db.Model.GetEntityTypes().Single(e => e.GetTableName() == table).FindProperty("Token"));
-        }
+        Assert.NotNull(db.Model.GetEntityTypes().Single(e => e.GetTableName() == "Share").FindProperty("Token"));
+        using var shell = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Assert.NotNull(shell.Model.GetEntityTypes().Single(e => e.GetTableName() == "UserSession").FindProperty("Token"));
     }
 }

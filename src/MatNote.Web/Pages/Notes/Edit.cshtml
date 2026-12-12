@@ -6,6 +6,7 @@
     var back = Model.Embed
         ? (Model.IsNew ? "/Notes/Pane?embed=1" + (string.IsNullOrEmpty(Model.Folder) ? "" : $"&folder={Model.Folder}") : $"/Notes/View?id={Model.Id}&embed=1")
         : Model.IsNew ? (string.IsNullOrEmpty(Model.Folder) ? "/Notes" : $"/Notes?folder={Model.Folder}") : $"/Notes/View?id={Model.Id}";
+    back = N.To(back);
     // text notes are saved while typing (a file needs its Save button)
     var autosave = Model.IsNew || Ui.IsText(Model.Type);
     var canLink = Model.IsNew || Ui.IsText(Model.Type);
@@ -14,11 +15,11 @@
 @if (Model.Embed)
 {
     @* the title is a field of the form below (form="note-form"): it stays where the heading of the view is *@
-    <partial name="_PaneBar" model="new MatNote.Pages.Shared.PaneBarModel(Model.Id ?? 0, Model.Title, Model.IsOwner || !Model.IsNew, true, true, autosave, Model.IsOwner, Model.IsOwner)" />
+    <partial name="_NotePaneBar" model="new MatNote.Pages.Shared.PaneBarModel(Model.Id ?? 0, Model.Title, Model.IsOwner || !Model.IsNew, true, true, autosave, Model.IsOwner, Model.IsOwner)" />
 }
 else if (!Model.IsNew)
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, Model.Id!.Value, "edit", true, Model.IsOwner)' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, Model.Id!.Value, "edit", true, Model.IsOwner)' />
 }
 
 <form class="mat-form" id="note-form" method="post" enctype="multipart/form-data" novalidate data-autosave="@(autosave ? "true" : null)">
@@ -34,7 +35,7 @@ else if (!Model.IsNew)
         @* a new note in a folder that was shared with edit rights: the folder is fixed *@
         <input type="hidden" name="Folder" value="@Model.Folder" />
     }
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
 
     @if (!Model.IsOwner)
     {
@@ -114,7 +115,7 @@ else if (!Model.IsNew)
                     </div>
                 }
 
-                <partial name="_Attachments" model="new MatNote.Pages.Shared.AttachmentsModel(Model.Id, Model.Attachments, true)" />
+                <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(Model.Id, Model.Attachments, true)" />
             </div>
         </div>
     </div>
@@ -138,7 +139,7 @@ else if (!Model.IsNew)
 
 @if (canLink)
 {
-    <dialog class="mat-dialog mat-dialog--sm" id="note-link-dialog" aria-labelledby="note-link-title" data-note-link-dialog data-lookup-url="/Notes/Lookup" data-exclude="@Model.Id">
+    <dialog class="mat-dialog mat-dialog--sm" id="note-link-dialog" aria-labelledby="note-link-title" data-note-link-dialog data-lookup-url="@(N.Base)/Notes/Lookup" data-exclude="@Model.Id">
         <div class="mat-dialog__form">
             <div class="mat-dialog__head">
                 @Ui.Icon("note-link")
@@ -162,7 +163,7 @@ else if (!Model.IsNew)
 }
 
 @section Scripts {
-    <script src="~/js/editor.js" asp-append-version="true"></script>
-    <script src="~/js/autosave.js" asp-append-version="true"></script>
-    <script src="~/js/attachments.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/editor.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/autosave.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/attachments.js" asp-append-version="true"></script>
 }

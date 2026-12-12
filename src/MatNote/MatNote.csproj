@@ -17,18 +17,18 @@
     </PackageReference>
     <!-- two-step verification: the QR code of the provisioning address (managed, no native part) -->
     <PackageReference Include="QRCoder" Version="1.*" />
-    <!-- notes: markdown to HTML, the sanitizer for the HTML of rich text notes -->
-    <PackageReference Include="Markdig" Version="0.*" />
-    <PackageReference Include="HtmlSanitizer" Version="9.*" />
-    <PackageReference Include="AngleSharp" Version="1.*" />
-    <!-- export / preview of documents -->
-    <PackageReference Include="DocumentFormat.OpenXml" Version="3.*" />
-    <PackageReference Include="ClosedXML" Version="0.*" />
-    <PackageReference Include="QuestPDF" Version="2025.*" />
-    <PackageReference Include="PdfPig" Version="0.*" />
     <!-- backup: schedules and the NAS (SMB) -->
     <PackageReference Include="Cronos" Version="0.*" />
     <PackageReference Include="SMBLibrary" Version="1.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="MatNote.Controls" />
+  </ItemGroup>
+
+  <!-- The product (MatDesign docs/PRODUCT-MODULES.md rule 5): the standalone shell takes MatNote.Web as a project, so it is always tested against the product of the same commit. -->
+  <ItemGroup>
+    <ProjectReference Include="..\MatNote.Web\MatNote.Web.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MatNote/MatNote.csproj" />
+    <Project Path="src/MatNote.Web/MatNote.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MatNote.Tests/MatNote.Tests.csproj" />

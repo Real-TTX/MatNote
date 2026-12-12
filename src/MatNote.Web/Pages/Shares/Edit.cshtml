@@ -11,15 +11,15 @@
 @* the same tabs as the note (or folder) the share belongs to: sharing is a part of the item, not an action on it *@
 @if (Model.Embed && Model.NoteId is { } paneNote)
 {
-    <partial name="_PaneBar" model="new MatNote.Pages.Shared.PaneBarModel(paneNote, Model.ItemName, true, false, CanShare: true, Sharing: true)" />
+    <partial name="_NotePaneBar" model="new MatNote.Pages.Shared.PaneBarModel(paneNote, Model.ItemName, true, false, CanShare: true, Sharing: true)" />
 }
 else if (Model.NoteId is { } tabNote)
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, tabNote, "share")' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(false, tabNote, "share")' />
 }
 else if (Model.FolderId is { } tabFolder)
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(true, tabFolder, "share")' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(true, tabFolder, "share")' />
 }
 
 <form class="mat-form" method="post" novalidate>
@@ -30,7 +30,7 @@ else if (Model.FolderId is { } tabFolder)
     <input type="hidden" name="Id" value="@Model.Id" />
     <input type="hidden" name="NoteId" value="@Model.NoteId" />
     <input type="hidden" name="FolderId" value="@Model.FolderId" />
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
 
     <div class="mat-card">
         <div class="mat-card__head mn-item-head">@Ui.Icon(Model.ItemIcon)<span class="mat-card__title">@Model.ItemName</span><span class="mat-pill mat-pill--plain">@Model.ItemKind</span></div>
@@ -131,7 +131,7 @@ else if (Model.FolderId is { } tabFolder)
                                     {
                                         <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-copy="@linkUrl" aria-label="Copy the link" data-tip="Copy the link">@Ui.Icon("copy")</button>
                                     }
-                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Shares/Edit?id=@o.Id@Model.EmbedQuery" aria-label="Edit this share" data-tip="Edit">@Ui.Icon("edit")</a>
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Shares/Edit?id=@o.Id@Model.EmbedQuery" aria-label="Edit this share" data-tip="Edit">@Ui.Icon("edit")</a>
                                 </div>
                             </td>
                         </tr>

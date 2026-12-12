@@ -16,5 +16,5 @@
         <div class="mat-empty__title">Pick a note</div>
         <p>Choose a note on the left to read it here, or write a new one.</p>
     }
-    <a class="mat-btn mat-btn--primary" href="/Notes/Edit?@(Model.Folder is { } f ? $"folder={f}&" : string.Empty)embed=1">@Ui.Icon("file-plus")<span>New note</span></a>
+    <a class="mat-btn mat-btn--primary" href="@(N.Base)/Notes/Edit?@(Model.Folder is { } f ? $"folder={f}&" : string.Empty)embed=1">@Ui.Icon("file-plus")<span>New note</span></a>
 </div>

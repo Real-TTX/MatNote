@@ -14,7 +14,7 @@ public sealed record ImportResult(int Folders, int Notes, int Attachments, long?
 /// Writes an <see cref="ImportPlan"/> into the folders and notes of ONE person: always their own, in a folder of theirs (or at the top). The notes are saved like any other note
 /// (sanitized, searchable, tags, links), so an import can never bring anything in that a note cannot hold. Links inside an archive are pointed at the new notes in a second step.
 /// </summary>
-public sealed class FolderImporter(AppDbContext db, NoteService notes, AttachmentService attachments, FolderService folders)
+public sealed class FolderImporter(NoteDb db, NoteService notes, AttachmentService attachments, FolderService folders)
 {
     public async Task<ImportResult> ImportAsync(ImportPlan plan, long ownerId, long? targetId, ImportOptions? options = null)
     {

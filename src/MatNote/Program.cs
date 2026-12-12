@@ -1,6 +1,8 @@
 using System.Reflection;
 using MatNote;
 using MatNote.Data;
+using MatNote.Hosting;
+using MatNote.Platform;
 using MatNote.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -20,14 +22,13 @@ var builder = WebApplication.CreateBuilder(args);
 var paths = new AppPaths(AppPaths.ResolveDataDir());
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton(new ConfigStore<AppConfig>(paths, "app.json"));
-builder.Services.AddSingleton<Clock>();
 
 // ---- the database (PostgreSQL) ----
 var connection = Environment.GetEnvironmentVariable("MATNOTE_DB")
     ?? builder.Configuration.GetConnectionString("Default")
     ?? "Host=postgres;Port=5432;Database=matnote;Username=matnote;Password=matnote";
 builder.Services.AddSingleton(new DatabaseInfo(connection));
-builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connection));
+builder.Services.AddDbContext<AppDbContext>(o => AppDbContext.Use(o, connection));
 
 // The keys that protect the cookie and the secrets are in the volume: a session survives a restart of the container.
 builder.Services.AddDataProtection()
@@ -42,11 +43,17 @@ builder.Services.AddSingleton<PasswordService>();
 builder.Services.AddSingleton<TotpService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<LoginService>();
-builder.Services.AddScoped<AccessService>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<MaintenanceService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MaintenanceService>());
-builder.Services.AddMatNoteFeatures();
+builder.Services.AddSingleton<ShellClock>();
+builder.Services.AddSingleton<Assets>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddBackup();
+
+// ---- MatNote itself (MatNote.Web: its data in the schema matnote, its pages, its services) with this shell as its host ----
+builder.Services.AddScoped<INoteHost, StandaloneNoteHost>();
+builder.Services.AddMatNoteWeb();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -90,8 +97,8 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AllowAnonymousToPage("/Account/Setup");
     options.Conventions.AllowAnonymousToPage("/Account/Register");
     options.Conventions.AllowAnonymousToPage("/Account/AccessDenied");
-    options.Conventions.AllowAnonymousToFolder("/Public");
     options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
+    options.Conventions.AddMatNotePages();
 }).AddMvcOptions(o =>
 {
     o.ModelBinderProviders.Insert(0, new EmptyStringBinderProvider());

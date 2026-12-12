@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace MatNote.Pages.Public;
 
 /// <summary>The password of a link. A wrong password counts against the address, like a wrong password at the sign-in.</summary>
-public sealed class UnlockModel(PublicShareAccess pub, ShareService shares) : PageModel
+public sealed class UnlockModel(PublicShareAccess pub, ShareService shares, NoteLinks links) : PageModel
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Count, DateTime Since)> Failures = new();
 
@@ -21,7 +21,7 @@ public sealed class UnlockModel(PublicShareAccess pub, ShareService shares) : Pa
         return status switch
         {
             PublicShareAccess.Status.NotFound => NotFound(),
-            PublicShareAccess.Status.Ok => Redirect("/s/" + Token),
+            PublicShareAccess.Status.Ok => Redirect(links.To("/s/" + Token)),
             _ => Page(),
         };
     }
@@ -36,7 +36,7 @@ public sealed class UnlockModel(PublicShareAccess pub, ShareService shares) : Pa
 
         if (status == PublicShareAccess.Status.Ok)
         {
-            return Redirect("/s/" + Token);
+            return Redirect(links.To("/s/" + Token));
         }
 
         var key = $"{HttpContext.Connection.RemoteIpAddress}:{share!.Id}";
@@ -56,6 +56,6 @@ public sealed class UnlockModel(PublicShareAccess pub, ShareService shares) : Pa
 
         Failures.TryRemove(key, out _);
         pub.Unlock(HttpContext, share);
-        return Redirect("/s/" + Token);
+        return Redirect(links.To("/s/" + Token));
     }
 }

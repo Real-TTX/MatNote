@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The product MatNote (MatDesign docs/PRODUCT-MODULES.md, MatNote docs/CLOUD-MODULE.md): its data (NoteDb, schema matnote, its own migrations), its business
+       layer, its pages, its scripts and styles (under _content/MatNote.Web/) – a Razor class library hosted by the standalone MatNote (src/MatNote, as a project) and
+       later by MatCloud (through MatNote.CloudModule, as a package). It knows EF Core, ASP.NET Core and its own seam INoteHost; never MatCloud, never the standalone
+       shell. -->
+  <PropertyGroup>
+    <RootNamespace>MatNote</RootNamespace>
+    <AssemblyName>MatNote.Web</AssemblyName>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <GenerateEmbeddedFilesManifest>false</GenerateEmbeddedFilesManifest>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.*" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.*">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- notes: markdown to HTML, the sanitizer for the HTML of rich text notes -->
+    <PackageReference Include="Markdig" Version="0.*" />
+    <PackageReference Include="HtmlSanitizer" Version="9.*" />
+    <PackageReference Include="AngleSharp" Version="1.*" />
+    <!-- export / preview of documents -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.*" />
+    <PackageReference Include="ClosedXML" Version="0.*" />
+    <PackageReference Include="QuestPDF" Version="2025.*" />
+    <PackageReference Include="PdfPig" Version="0.*" />
+  </ItemGroup>
+
+  <!-- The implicit usings of the web SDK (a Razor class library has only those of the base library). -->
+  <ItemGroup>
+    <Using Include="MatNote.Controls" />
+    <Using Include="MatNote.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatNote.Tests" />
+    <EmbeddedResource Include="Resources\app-icons.svg" LogicalName="MatNote.Web.app-icons.svg" />
+  </ItemGroup>
+
+</Project>

@@ -68,7 +68,7 @@
   function favorite(id, on) {
     var body = new URLSearchParams();
     body.set('__RequestVerificationToken', token());
-    fetch('/Notes/View?handler=Favorite&id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body })
+    fetch(MatNoteHost.base + '/Notes/View?handler=Favorite&id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body })
       .then(function (r) { if (!r.ok) { throw new Error('failed'); } toast(on ? 'Removed from your favorites.' : 'Added to your favorites.'); document.dispatchEvent(new CustomEvent('mn:refresh-list')); })
       .catch(function () { toast('That did not work.', 'danger'); });
   }
@@ -79,9 +79,9 @@
   function noteItems(row) {
     var id = row.getAttribute('data-note-id');
     var own = flag(row, 'data-own');
-    var items = [{ icon: 'eye', text: 'Open', href: '/Notes/View?id=' + id, pane: true }];
-    if (flag(row, 'data-can-edit')) { items.push({ icon: 'edit', text: 'Edit', href: '/Notes/Edit?id=' + id, pane: true }); }
-    if (own) { items.push({ icon: 'share', text: 'Share', href: '/Shares/Edit?noteId=' + id, pane: true }); }
+    var items = [{ icon: 'eye', text: 'Open', href: MatNoteHost.base + '/Notes/View?id=' + id, pane: true }];
+    if (flag(row, 'data-can-edit')) { items.push({ icon: 'edit', text: 'Edit', href: MatNoteHost.base + '/Notes/Edit?id=' + id, pane: true }); }
+    if (own) { items.push({ icon: 'share', text: 'Share', href: MatNoteHost.base + '/Shares/Edit?noteId=' + id, pane: true }); }
     items.push('-');
     if (own) {
       var on = flag(row, 'data-fav');
@@ -90,23 +90,23 @@
     items.push({ icon: 'layers', text: 'Add to a note', run: function () { document.dispatchEvent(new CustomEvent('mn:compose', { detail: { id: id, title: row.getAttribute('data-title') || 'Note' } })); } });
     if (own) { items.push({ icon: 'copy', text: 'Duplicate', run: function () { document.dispatchEvent(new CustomEvent('mn:duplicate', { detail: { kind: 'note', id: id } })); } }); }
     items.push({ icon: 'note-link', text: 'Copy link to this note', run: function () { copy('[' + (row.getAttribute('data-title') || 'Note') + '](note:' + id + ')'); } });
-    if (flag(row, 'data-file')) { items.push({ icon: 'download', text: 'Download the file', href: '/Notes/File?id=' + id }); }
+    if (flag(row, 'data-file')) { items.push({ icon: 'download', text: 'Download the file', href: MatNoteHost.base + '/Notes/File?id=' + id }); }
     return items;
   }
 
   function folderItems(id) {
     return [
-      { icon: 'folder', text: 'Open', href: '/Notes?folder=' + id },
-      { icon: 'file-plus', text: 'New note here', href: '/Notes/Edit?folder=' + id, pane: true },
-      { icon: 'folder-plus', text: 'New subfolder', href: '/Folders/Edit?parent=' + id },
+      { icon: 'folder', text: 'Open', href: MatNoteHost.base + '/Notes?folder=' + id },
+      { icon: 'file-plus', text: 'New note here', href: MatNoteHost.base + '/Notes/Edit?folder=' + id, pane: true },
+      { icon: 'folder-plus', text: 'New subfolder', href: MatNoteHost.base + '/Folders/Edit?parent=' + id },
       { icon: 'copy', text: 'Duplicate', run: function () { document.dispatchEvent(new CustomEvent('mn:duplicate', { detail: { kind: 'folder', id: id } })); } },
       '-',
-      { icon: 'edit', text: 'Edit folder', href: '/Folders/Edit?id=' + id },
-      { icon: 'share', text: 'Share', href: '/Shares/Edit?folderId=' + id },
-      { icon: 'download', text: 'Export as zip', href: '/Folders/Export?id=' + id },
-      { icon: 'upload', text: 'Import into this folder', href: '/Folders/Import?into=' + id },
+      { icon: 'edit', text: 'Edit folder', href: MatNoteHost.base + '/Folders/Edit?id=' + id },
+      { icon: 'share', text: 'Share', href: MatNoteHost.base + '/Shares/Edit?folderId=' + id },
+      { icon: 'download', text: 'Export as zip', href: MatNoteHost.base + '/Folders/Export?id=' + id },
+      { icon: 'upload', text: 'Import into this folder', href: MatNoteHost.base + '/Folders/Import?into=' + id },
       '-',
-      { icon: 'settings', text: 'Manage all folders', href: '/Folders' },
+      { icon: 'settings', text: 'Manage all folders', href: MatNoteHost.base + '/Folders' },
     ];
   }
 
@@ -134,7 +134,7 @@
   function targetOf(el) {
     var row = el.closest('[data-split-rows] [data-note-id]');
     if (row) { return { items: noteItems(row), label: 'Note', anchor: row.querySelector('a') || row }; }
-    var link = el.closest('.mat-nav a[href^="/Notes?folder="]');
+    var link = el.closest('.mat-nav a[href^="' + MatNoteHost.base + '/Notes?folder="]');
     if (link) {
       var id = /[?&]folder=(\d+)/.exec(link.getAttribute('href'));
       if (id) { return { items: folderItems(id[1]), label: 'Folder', anchor: link }; }

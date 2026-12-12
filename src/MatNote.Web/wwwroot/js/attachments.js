@@ -60,7 +60,7 @@
     files.forEach(function (f) { body.append('files', f, f.name); });
     busy += 1;
     section.classList.add('is-busy');
-    fetch('/Notes/Attachment?handler=Upload&id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body })
+    fetch(MatNoteHost.base + '/Notes/Attachment?handler=Upload&id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body })
       .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.json(); })
       .then(function (answer) {
         (answer.added || []).forEach(add);
@@ -84,7 +84,7 @@
     var go = function () {
       var body = new URLSearchParams();
       body.set('__RequestVerificationToken', token());
-      fetch('/Notes/Attachment?handler=Delete&id=' + encodeURIComponent(noteId()) + '&file=' + encodeURIComponent(li.getAttribute('data-file-id')), { method: 'POST', credentials: 'same-origin', body: body })
+      fetch(MatNoteHost.base + '/Notes/Attachment?handler=Delete&id=' + encodeURIComponent(noteId()) + '&file=' + encodeURIComponent(li.getAttribute('data-file-id')), { method: 'POST', credentials: 'same-origin', body: body })
         .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } li.remove(); sync(); toast('Attachment removed.'); })
         .catch(function () { toast('The attachment could not be removed.', 'danger'); });
     };

@@ -7,7 +7,7 @@ namespace MatNote.Pages.Shares;
 public sealed record SharedWithMeRow(long ShareId, long? NoteId, long? FolderId, string Name, string Kind, NoteType? Type, string OwnerName, SharePermission Permission, DateTime Created, DateTime? Expires);
 
 /// <summary>What other people shared with the signed-in person (the notes and folders), with who shared it and what they may do. A person sees only the name of the one who shared with them.</summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -48,7 +48,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
             Name = s.NoteId != null ? s.Note!.Title : s.Folder!.Name,
             Kind = s.NoteId != null ? "Note" : "Folder",
             Type = s.NoteId != null ? (NoteType?)s.Note!.Type : null,
-            OwnerName = db.Users.Where(u => u.Id == s.OwnerId).Select(u => u.DisplayName).FirstOrDefault() ?? string.Empty,
+            OwnerName = db.People.Where(u => u.Id == s.OwnerId).Select(u => u.DisplayName).FirstOrDefault() ?? string.Empty,
             s.Permission, Created = s.CreateDate, Expires = s.ExpiresDate,
         });
         if (q is not null)
@@ -74,7 +74,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
         Toolbar = new ToolbarModel
         {
             Id = "with-me",
-            Action = "/Shares",
+            Action = To("/Shares"),
             Label = "Shared with me",
             Search = q,
             SearchField = true,

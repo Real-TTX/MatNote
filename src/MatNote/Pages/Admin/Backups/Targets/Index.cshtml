@@ -4,7 +4,7 @@
 <partial name="_Tabs" model='"targets"' />
 
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -51,7 +51,7 @@
         </mn-table>
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="/Admin/Backups/Targets/Edit">@Ui.Icon("plus")<span>New target</span></a>

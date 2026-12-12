@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MatNote.Data;
+using MatNote.Hosting;
 using MatNote.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,8 +45,10 @@ public static class Database
             try
             {
                 using var scope = app.Services.CreateScope();
+                // the shell's tables first (its migration MoveToMatnote hands MatNote's tables to the schema matnote), then MatNote's own
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 await db.Database.MigrateAsync();
+                await app.Services.MigrateMatNoteAsync();
                 app.Logger.LogInformation("The database is up to date.");
                 return;
             }
@@ -85,7 +88,7 @@ public sealed class SetupRedirect(RequestDelegate next)
     {
         var path = context.Request.Path;
         var open = path.StartsWithSegments("/Account/Setup") || path.StartsWithSegments("/health") || path.StartsWithSegments("/Error")
-            || path.StartsWithSegments("/matui") || path.StartsWithSegments("/css") || path.StartsWithSegments("/js") || path.StartsWithSegments("/img")
+            || path.StartsWithSegments("/matui") || path.StartsWithSegments("/_content") || path.StartsWithSegments("/img")
             || path.Value?.EndsWith(".ico", StringComparison.Ordinal) == true;
         if (!open && await state.NeedsSetupAsync(db))
         {
@@ -142,35 +145,18 @@ public sealed class MaintenanceService(IServiceScopeFactory scopes, ILogger<Main
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var config = scope.ServiceProvider.GetRequiredService<ConfigStore<AppConfig>>();
+        var notesHousekeeping = scope.ServiceProvider.GetRequiredService<NoteHousekeeping>();
         var now = DateTime.UtcNow;
 
         var sessions = await db.Sessions.Where(s => s.IsRevoked || s.ExpiresDate < now.AddDays(-1)).ExecuteDeleteAsync(ct);
+        var removed = await notesHousekeeping.RunOnceAsync(ct);
         var limit = now.AddDays(-Math.Max(1, config.Value.TrashDays));
-        var notes = await db.Notes.IgnoreQueryFilters().Where(n => n.UpdateState == SoftEntity.Deleted && n.UpdateDate < limit).ExecuteDeleteAsync(ct);
-        var shares = await db.Shares.IgnoreQueryFilters().Where(s => s.UpdateState == SoftEntity.Deleted && s.UpdateDate < limit).ExecuteDeleteAsync(ct);
-        await db.NoteLinks.Where(l => !db.Notes.IgnoreQueryFilters().Any(n => n.Id == l.SourceNoteId) || !db.Notes.IgnoreQueryFilters().Any(n => n.Id == l.TargetNoteId)).ExecuteDeleteAsync(ct);
-
-        // what was deleted with its owner or its folder goes too, once nothing refers to it any more (folders from the bottom up)
-        var folders = 0;
-        for (var pass = 0; pass < FolderService.MaxDepth + 2; pass++)
-        {
-            var removed = await db.Folders.IgnoreQueryFilters()
-                .Where(f => f.UpdateState == SoftEntity.Deleted && f.UpdateDate < limit
-                            && !db.Folders.IgnoreQueryFilters().Any(c => c.ParentId == f.Id) && !db.Notes.IgnoreQueryFilters().Any(n => n.FolderId == f.Id))
-                .ExecuteDeleteAsync(ct);
-            folders += removed;
-            if (removed == 0)
-            {
-                break;
-            }
-        }
-
-        var tags = await db.Tags.IgnoreQueryFilters().Where(t => t.UpdateState == SoftEntity.Deleted && t.UpdateDate < limit).ExecuteDeleteAsync(ct);
-        var users = await db.Users.IgnoreQueryFilters()
-            .Where(u => u.UpdateState == SoftEntity.Deleted && u.UpdateDate < limit
-                        && !db.Notes.IgnoreQueryFilters().Any(n => n.OwnerId == u.Id) && !db.Folders.IgnoreQueryFilters().Any(f => f.OwnerId == u.Id))
-            .ExecuteDeleteAsync(ct);
-        logger.LogInformation("Housekeeping: {Sessions} old sessions, {Notes} notes, {Folders} folders, {Tags} tags, {Shares} shares and {Users} accounts removed.", sessions, notes, folders, tags, shares, users);
+        // an account deleted long ago goes for good once MatNote keeps nothing of it (its notes and folders are gone from the trash)
+        var gone = await db.Users.IgnoreQueryFilters().Where(u => u.UpdateState == SoftEntity.Deleted && u.UpdateDate < limit).Select(u => u.Id).ToListAsync(ct);
+        var owning = await notesHousekeeping.StillOwningAsync(gone, ct);
+        var free = gone.Where(id => !owning.Contains(id)).ToList();
+        var users = await db.Users.IgnoreQueryFilters().Where(u => free.Contains(u.Id)).ExecuteDeleteAsync(ct);
+        logger.LogInformation("Housekeeping: {Sessions} old sessions, {Notes} notes, {Folders} folders, {Tags} tags, {Shares} shares and {Users} accounts removed.", sessions, removed.Notes, removed.Folders, removed.Tags, removed.Shares, users);
     }
 }
 
@@ -208,7 +194,7 @@ public sealed class ForcePasswordChange(RequestDelegate next)
         var path = context.Request.Path;
         if (current.Snapshot is { MustChangePassword: true }
             && !path.StartsWithSegments("/Account") && !path.StartsWithSegments("/health")
-            && !path.StartsWithSegments("/matui") && !path.StartsWithSegments("/css") && !path.StartsWithSegments("/js") && !path.StartsWithSegments("/img"))
+            && !path.StartsWithSegments("/matui") && !path.StartsWithSegments("/_content") && !path.StartsWithSegments("/img"))
         {
             context.Response.Redirect("/Account");
             return;

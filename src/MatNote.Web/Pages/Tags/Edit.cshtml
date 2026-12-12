@@ -6,7 +6,7 @@
 
 <form class="mat-form" method="post" novalidate>
     <input type="hidden" name="Id" value="@Model.Id" />
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("tag")<span class="mat-card__title">Tag</span></div>
         <div class="mat-card__body">
@@ -16,6 +16,6 @@
             </div>
         </div>
     </div>
-    <mn-buttons save="Save tag" back="/Tags" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="Delete tag"
+    <mn-buttons save="Save tag" back="@(N.Base)/Tags" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="Delete tag"
                 delete-confirm="@(Model.NoteCount > 0 ? $"Delete this tag? It is removed from {Model.NoteCount} notes; the notes stay." : "Delete this tag?")" />
 </form>

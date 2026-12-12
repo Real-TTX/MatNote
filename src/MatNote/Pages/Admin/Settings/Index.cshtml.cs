@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Admin.Settings;
 
 /// <summary>The state of the app and its settings (kept in <c>config/app.json</c>): registration, sessions, the size of uploads, the trash, the public address, the time zone.</summary>
-public sealed class IndexModel(AppDbContext db, ConfigStore<AppConfig> config, AppPaths paths, MaintenanceService maintenance) : AppPageModel
+public sealed class IndexModel(AppDbContext db, PersonDataService people, ConfigStore<AppConfig> config, AppPaths paths, MaintenanceService maintenance) : AppPageModel
 {
     [BindProperty] public bool AllowRegistration { get; set; }
 
@@ -148,8 +148,7 @@ public sealed class IndexModel(AppDbContext db, ConfigStore<AppConfig> config, A
         }
 
         Users = await db.Users.CountAsync();
-        NoteCount = await db.Notes.CountAsync();
-        FileBytes = await db.Notes.SumAsync(n => n.FileSize) + await db.NoteAttachments.SumAsync(a => a.Size);
+        (NoteCount, FileBytes) = await people.TotalsAsync();
         LastBackup = await db.BackupRuns.AsNoTracking().OrderByDescending(r => r.StartDate).FirstOrDefaultAsync();
         Crumbs(("Administration", null), ("System", null));
     }

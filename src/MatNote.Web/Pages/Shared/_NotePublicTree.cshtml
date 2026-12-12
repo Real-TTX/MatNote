@@ -14,7 +14,7 @@
         <ul class="mn-tree__list">
             @foreach (var child in node.Children)
             {
-                <partial name="_PublicTree" model="(child, Model.Active, Model.BaseUrl)" />
+                <partial name="_NotePublicTree" model="(child, Model.Active, Model.BaseUrl)" />
             }
         </ul>
     }

@@ -1,0 +1,41 @@
+@model NoteScripts
+@*
+    MatNote's part of the end of a page, drawn after MatUi's script: by the host's layout (NoteScripts.Full) and by MatNote's own layouts (Embed, Public).
+    It brings MatNote's icons, the base address of its pages for the scripts (data-matnote-base, js/host.js: MatNoteHost.page(path)), the anti-forgery token
+    the scripts send, and MatNote's scripts. In its own layouts it also shows the message of the last save (a toast).
+*@
+@Html.Raw(NoteAssets.AppIcons)
+<div id="mn-shell" data-matnote-base="@N.Base" hidden></div>
+@if (Model != NoteScripts.Public)
+{
+    <form hidden data-matnote-token>@Html.AntiForgeryToken()</form>
+}
+@if (Model != NoteScripts.Full)
+{
+    if (TempData["Flash"] is string flash)
+    {
+        <div data-toast="@flash" data-tone="success" hidden></div>
+    }
+
+    if (TempData["FlashError"] is string flashError)
+    {
+        <div data-toast="@flashError" data-tone="danger" hidden></div>
+    }
+}
+<script src="~/_content/MatNote.Web/js/host.js" asp-append-version="true"></script>
+<script src="~/_content/MatNote.Web/js/app.js" asp-append-version="true"></script>
+@if (Model == NoteScripts.Full)
+{
+    <script src="~/_content/MatNote.Web/js/contextmenu.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/dragout.js" asp-append-version="true"></script>
+}
+@if (Model == NoteScripts.Embed)
+{
+    <script src="~/_content/MatNote.Web/js/embed.js" asp-append-version="true"></script>
+}
+@if (Model != NoteScripts.Public)
+{
+    <script src="~/_content/MatNote.Web/js/compose.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/duplicate.js" asp-append-version="true"></script>
+}
+<script src="~/_content/MatNote.Web/js/params.js" asp-append-version="true"></script>

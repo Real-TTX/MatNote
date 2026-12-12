@@ -23,7 +23,7 @@
                     @Ui.Icon(a.Icon)
                     @if (Model.CanDownload)
                     {
-                        <a class="mn-attach__name" href="@Model.Url(a.Id)" download>@a.FileName</a>
+                        <a class="mn-attach__name" href="@N.To(Model.Url(a.Id))" download>@a.FileName</a>
                     }
                     else
                     {

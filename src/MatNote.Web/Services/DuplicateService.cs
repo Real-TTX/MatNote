@@ -11,7 +11,7 @@ namespace MatNote.Services;
 /// where it is; they build their own notes from it with links). A copy is a new note with "(copy)" after the title; links in a copied folder that point inside it point at the copies,
 /// links to other notes stay as they are. Shares are not copied.
 /// </summary>
-public sealed partial class DuplicateService(AppDbContext db, NoteService notes, AttachmentService attachments, INoteFileStore store, FolderService folders, FolderImporter importer)
+public sealed partial class DuplicateService(NoteDb db, NoteService notes, AttachmentService attachments, INoteFileStore store, FolderService folders, FolderImporter importer)
 {
     [GeneratedRegex(@"^(.*?) \(copy(?: (\d+))?\)$", RegexOptions.Singleline)]
     private static partial Regex CopySuffix();

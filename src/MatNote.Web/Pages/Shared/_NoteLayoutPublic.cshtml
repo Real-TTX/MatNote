@@ -1,7 +1,8 @@
-@inject Assets Toolkit
+@inject INoteHost Host
 @{
     // A shared link, seen by someone without an account (the role "anonymous"): the name of the app, who shared it, the content. No menu, no account.
     var title = ViewData["Title"] as string ?? Ui.AppName;
+    var look = Host.Look;
 }
 <!DOCTYPE html>
 <html lang="en" data-app="@Ui.AppId" data-look="airy">
@@ -13,19 +14,17 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
     <title>@title · @Ui.AppName</title>
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
-    <link rel="manifest" href="~/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
-    <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="@look.Favicon" />
+    <script src="@look.ToolkitBoot"></script>
+    <link rel="stylesheet" href="@look.ToolkitCss" />
+    <partial name="_NoteHead" />
 </head>
 <body>
     <a class="mat-skip" href="#main">Skip to the content</a>
-    @Html.Raw(Toolkit.Sprite)
+    @Html.Raw(look.ToolkitSprite)
     <div class="mn-public@(ViewData["Wide"] is true ? " mn-public--wide" : "")">
         <header class="mn-public__head">
-            <a href="/" aria-label="@Ui.AppName">@Ui.Logo()</a>
+            <a href="@N.Home" aria-label="@Ui.AppName">@Ui.Logo()</a>
             <div>
                 <strong>@Ui.AppName</strong>
                 @if (ViewData["SharedBy"] is string sharedBy)
@@ -49,8 +48,7 @@
         </main>
         <footer class="mat-footer mat-footer--plain"><p class="mat-footer__text">@Ui.AppName · notes you can share</p></footer>
     </div>
-    <script src="~/matui/matui.js" asp-append-version="true"></script>
-    <script src="~/js/app.js" asp-append-version="true"></script>
-    <script src="~/js/params.js" asp-append-version="true"></script>
+    <script src="@look.ToolkitScript"></script>
+    <partial name="_NoteScripts" model="NoteScripts.Public" />
 </body>
 </html>

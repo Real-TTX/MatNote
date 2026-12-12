@@ -49,7 +49,7 @@
 
   function add(body, targetTitle) {
     body.set('__RequestVerificationToken', token());
-    fetch('/Notes/Reference?id=' + encodeURIComponent(current.id), { method: 'POST', credentials: 'same-origin', body: body })
+    fetch(MatNoteHost.base + '/Notes/Reference?id=' + encodeURIComponent(current.id), { method: 'POST', credentials: 'same-origin', body: body })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (a) { return { status: r.status, answer: a }; }); })
       .then(function (r) {
         if (!r.answer.ok) { toast(r.answer.error || 'That did not work.', 'danger'); return; }
@@ -165,7 +165,7 @@
   function load() {
     var list = dialog.querySelector('#mn-compose-list');
     var q = dialog.querySelector('#mn-compose-q').value.trim();
-    fetch('/Notes/Lookup?mine=true&exclude=' + encodeURIComponent(current.id) + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+    fetch(MatNoteHost.base + '/Notes/Lookup?mine=true&exclude=' + encodeURIComponent(current.id) + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (items) {
         list.textContent = '';

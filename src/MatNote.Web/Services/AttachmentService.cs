@@ -11,7 +11,7 @@ public sealed record AttachmentView(long Id, string FileName, long Size, DateTim
 /// Files attached to a note: any number of them, of any type, next to the text. They follow the access of the note (read: list and download; edit: add and remove) and are
 /// deleted for good when the note is. Every one is only ever delivered as a download.
 /// </summary>
-public sealed class AttachmentService(AppDbContext db, NoteService notes)
+public sealed class AttachmentService(NoteDb db, NoteService notes)
 {
     public const int MaxPerNote = 50;
 

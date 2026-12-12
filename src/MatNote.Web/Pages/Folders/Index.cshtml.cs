@@ -7,7 +7,7 @@ namespace MatNote.Pages.Folders;
 public sealed record FolderRow(long Id, string Path, string Name, string? Color, int Depth, int Notes, int Subfolders, bool Shared, DateTime Updated);
 
 /// <summary>The folders of the signed-in person: toolbar, table, pagination and the action to add one. Every folder opens its notes; editing is a page of its own.</summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -71,7 +71,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
         Toolbar = new ToolbarModel
         {
             Id = "folders",
-            Action = "/Folders",
+            Action = To("/Folders"),
             Label = "Folders",
             Search = q,
             SearchField = true,

@@ -10,7 +10,7 @@ namespace MatNote.Pages.Notes;
 /// "Add to a note": puts a LINK to a note (one the person may only read, for example a snippet that was shared with them) at the end of one of their own text notes, or of a new one.
 /// Nothing is copied: the note stays where it is and as it is, the page and the export show its current text where the link is. JSON back (no page of its own).
 /// </summary>
-public sealed class ReferenceModel(AccessService access, NoteService notes, CurrentUser me, INotePreview preview) : PageModel
+public sealed class ReferenceModel(AccessService access, NoteService notes, CurrentPerson me, INotePreview preview) : PageModel
 {
     public async Task<IActionResult> OnPostAsync(long id, long? to, string? title)
     {
@@ -66,7 +66,7 @@ public sealed class ReferenceModel(AccessService access, NoteService notes, Curr
         content ??= string.Empty;
         if (type == NoteType.RichText)
         {
-            return content + $"<p><a class=\"mn-note-link\" data-note-id=\"{source.Id}\" href=\"/Notes/View?id={source.Id}\">{Ui.HtmlEncode(source.Title)}</a></p>";
+            return content + $"<p><a class=\"mn-note-link\" data-note-id=\"{source.Id}\" href=\"{NoteLinkForm.Of(source.Id)}\">{Ui.HtmlEncode(source.Title)}</a></p>";
         }
 
         var title = source.Title.Replace('[', '(').Replace(']', ')').Replace('\r', ' ').Replace('\n', ' ');

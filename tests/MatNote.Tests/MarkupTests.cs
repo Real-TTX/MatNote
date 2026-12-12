@@ -21,10 +21,13 @@ public partial class MarkupTests
         return dir?.FullName ?? throw new InvalidOperationException("MatNote.slnx not found");
     }
 
-    private static string Src(string relative) => Path.Combine(Root, "src", "MatNote", relative);
+    /// <summary>The two projects with pages: the product (MatNote.Web) and the standalone shell (MatNote).</summary>
+    private static readonly string[] Projects = ["MatNote.Web", "MatNote"];
+
+    private static IEnumerable<string> Src(string relative) => Projects.Select(p => Path.Combine(Root, "src", p, relative));
 
     public static IEnumerable<object[]> Views()
-        => Directory.GetFiles(Src("Pages"), "*.cshtml", SearchOption.AllDirectories).Select(f => new object[] { Path.GetRelativePath(Root, f) });
+        => Src("Pages").SelectMany(d => Directory.GetFiles(d, "*.cshtml", SearchOption.AllDirectories)).Select(f => new object[] { Path.GetRelativePath(Root, f) });
 
     private static string Read(string relative) => File.ReadAllText(Path.Combine(Root, relative));
 
@@ -62,10 +65,10 @@ public partial class MarkupTests
     [Fact]
     public void Every_icon_that_is_used_exists_in_a_sprite()
     {
-        var sprite = Read("src/MatNote/wwwroot/matui/matui-icons.svg") + Read("src/MatNote/wwwroot/img/app-icons.svg");
+        var sprite = Read("src/MatNote/wwwroot/matui/matui-icons.svg") + Read("src/MatNote.Web/Resources/app-icons.svg");
         var known = IconDefinition().Matches(sprite).Select(m => m.Groups[1].Value).ToHashSet();
         var used = new HashSet<string>();
-        foreach (var file in Directory.GetFiles(Src(string.Empty), "*.*", SearchOption.AllDirectories).Where(f => (f.EndsWith(".cs") || f.EndsWith(".cshtml") || f.EndsWith("editor.js")) && !f.Contains("Migrations") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
+        foreach (var file in Src(string.Empty).SelectMany(d => Directory.GetFiles(d, "*.*", SearchOption.AllDirectories)).Where(f => (f.EndsWith(".cs") || f.EndsWith(".cshtml") || f.EndsWith("editor.js")) && !f.Contains("Migrations") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
         {
             var text = File.ReadAllText(file);
             foreach (Match m in IconCall().Matches(text)) { used.Add(m.Groups[1].Value); }
@@ -84,7 +87,7 @@ public partial class MarkupTests
     [Fact]
     public void The_app_stylesheet_has_one_literal_colour_at_most_the_accent()
     {
-        var css = Read("src/MatNote/wwwroot/css/app.css");
+        var css = Read("src/MatNote.Web/wwwroot/css/app.css");
         var colours = LiteralColour().Matches(css).Select(m => m.Value.ToLowerInvariant()).Distinct().ToList();
         Assert.Equal(["#c34f00"], colours);
     }
@@ -98,7 +101,7 @@ public partial class MarkupTests
             return 0.2126 * Ch(1) + 0.7152 * Ch(3) + 0.0722 * Ch(5);
         }
 
-        var accent = Regex.Match(Read("src/MatNote/wwwroot/css/app.css"), @"--mat-app-accent:\s*(#[0-9a-fA-F]{6})").Groups[1].Value;
+        var accent = Regex.Match(Read("src/MatNote.Web/wwwroot/css/app.css"), @"--mat-app-accent:\s*(#[0-9a-fA-F]{6})").Groups[1].Value;
         Assert.True(1.05 / (L(accent) + 0.05) >= 4.5, accent + " is too light for white text");
         var r = Convert.ToInt32(accent.Substring(1, 2), 16); var g = Convert.ToInt32(accent.Substring(3, 2), 16); var b = Convert.ToInt32(accent.Substring(5, 2), 16);
         Assert.True(r > 150 && g is > 40 and < 130 && b < 40, accent + " is not orange");
@@ -144,7 +147,7 @@ public partial class MarkupTests
                 continue; // a table inside a card of an edit page, not a list page
             }
 
-            Assert.True(text.Contains("_Toolbar") && text.Contains("_Pager"), $"{view} is a list without a toolbar or a pager");
+            Assert.True(text.Contains("_NoteToolbar") && text.Contains("_NotePager"), $"{view} is a list without a toolbar or a pager");
         }
     }
 

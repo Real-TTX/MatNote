@@ -2,7 +2,7 @@
 @model MatNote.Pages.Public.ShareModel
 @using MatNote.Services.Export
 @{
-    Layout = "_LayoutPublic";
+    Layout = "_NoteLayoutPublic";
     var note = Model.Note;
 }
 
@@ -12,7 +12,7 @@
 {
     @:<div class="mn-explorer">
         <nav class="mn-explorer__tree" aria-label="Folders of this link">
-            <ul class="mn-tree__list mn-tree__list--root"><partial name="_PublicTree" model="(Model.Tree!, Model.Folder, Model.BaseUrl)" /></ul>
+            <ul class="mn-tree__list mn-tree__list--root"><partial name="_NotePublicTree" model="(Model.Tree!, Model.Folder, Model.BaseUrl)" /></ul>
         </nav>
     @:<div class="mn-explorer__main">
 }
@@ -66,7 +66,7 @@
                     <p>@(Model.Share.AllowExport ? "There is no preview for this kind of file. Download it to open it." : "There is no preview for this kind of file.")</p>
                 </div>
             }
-            <partial name="_Attachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, false, Model.Token, Model.Share.AllowExport)" />
+            <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, false, Model.Token, Model.Share.AllowExport)" />
         </div>
     </div>
 

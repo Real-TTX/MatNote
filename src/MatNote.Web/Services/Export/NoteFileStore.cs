@@ -15,7 +15,7 @@ public interface INoteFileStore
     Task<IReadOnlyList<(string Name, byte[] Data)>> GetAttachmentsAsync(long noteId, CancellationToken ct = default);
 }
 
-public sealed class DbNoteFileStore(AppDbContext db) : INoteFileStore
+public sealed class DbNoteFileStore(NoteDb db) : INoteFileStore
 {
     public async Task<byte[]?> GetFileAsync(long noteId, CancellationToken ct = default) =>
         await db.NoteFiles.AsNoTracking().Where(f => f.NoteId == noteId).Select(f => f.Data).FirstOrDefaultAsync(ct);

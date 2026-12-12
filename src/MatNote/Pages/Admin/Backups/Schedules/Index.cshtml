@@ -1,11 +1,11 @@
 @page "/Admin/Backups/Schedules"
 @model MatNote.Pages.Admin.Backups.Schedules.IndexModel
-@inject Clock Clock
+@inject ShellClock Clock
 
 <partial name="_Tabs" model='"schedules"' />
 
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -85,7 +85,7 @@
         </mn-table>
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="/Admin/Backups/Schedules/Edit">@Ui.Icon("plus")<span>New schedule</span></a>

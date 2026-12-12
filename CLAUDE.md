@@ -15,6 +15,31 @@ administrator manages accounts but has **no access to the notes of others** (`Ac
 Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (CSS + one script + an icon sprite,
 copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web port **2301**. UI language: English.
 
+## Product and shell (MatDesign docs/PRODUCT-MODULES.md, docs/CLOUD-MODULE.md)
+
+MatNote is two things in one repository: **the product** `src/MatNote.Web` (a Razor class library: its data `NoteDb` in the schema `matnote` with its own
+migrations, the business layer, the pages of notes, folders, tags, shares, trash and link shares, its scripts and styles under `_content/MatNote.Web/`) and
+**the standalone shell** `src/MatNote` (the deployable: `Program`, accounts, sessions, sign-in with TOTP, setup, account and security, administration of users,
+backups and the System page, the layout with MatNote's brand, the PWA, `/health`). MatCloud will host the same product through an adapter
+`src/MatNote.CloudModule` (step 3 of docs/CLOUD-MODULE.md, not built yet). A feature of MatNote lands in `MatNote.Web`. Rules (tests in
+`tests/MatNote.Tests/Product/ArchitectureTests.cs`):
+- **MatNote.Web knows no host**: no reference to MatCloud or the shell. It asks the seam `Hosting/INoteHost` (who acts as a `NoteActor`, the base path, the
+  layout, the look and the host's MatUi for its own layouts, the connection, the zone, the limits, the public address, the one person a share names by the exact
+  sign-in name), implemented once per host (`src/MatNote/Platform/StandaloneNoteHost.cs`). Pages read the person through `CurrentPerson`; below the pages
+  (Services/, Data/, Hosting/) nothing touches the request – page helpers that do (`NoteLinks`, `ListModels`, `PublicShareAccess`) are in `Controls/`.
+- **A person** is `matnote."Person"` with the host's account id, sign-in name and display name (`PeopleService`, made before every page of MatNote by
+  `PersonPageFilter` and when a share names a person); every table of MatNote points to it. The shell's `User` keeps the account. `PersonDataService` gives the
+  shell the numbers of a person and the erasure of an account's notes; `NoteHousekeeping` empties the trash.
+- **Addresses are free of a fixed base**: `asp-page`, or `N.To("/Notes/View?id=5")` / `N.Base` (`NoteLinks`, injected as `N` in `_ViewImports`), `To(...)` in
+  page models, `MatNoteHost.base` / `MatNoteHost.page()` in scripts (`js/host.js`, from `#mn-shell[data-matnote-base]`). A link stored **in a note's text**
+  keeps its form `/Notes/View?id=42` with `data-note-id` (`NoteLinkForm`): data, rewritten by the id wherever a text is shown.
+- **Layouts**: MatNote's pages are drawn in the host's layout (`INoteHost.Layout`, a `_ViewStart` in each folder of the product: a host's `Pages/_ViewStart`
+  must never decide); the host's layout draws `_NoteHead` (stylesheet), `_NoteMenu` (MatNote's items of the menu, inside the host's `<ul>`) and
+  `_NoteScripts` (icons, `#mn-shell`, anti-forgery token, scripts) after MatUi's script. The note pane (`_NoteLayoutEmbed`) and link shares
+  (`_NoteLayoutPublic`) are MatNote's own layouts with the host's MatUi (`INoteHost.Look`). Every shared partial of the product is called `_Note…` (a host's
+  partial of the same name would win).
+- The standalone MatNote takes MatNote.Web as a project; **the shell has no line for MatCloud**.
+
 ## Build / run / test
 
 - **Build:** `dotnet build MatNote.slnx` (note: `.slnx`). SDK 10 (`global.json`). Expected: 0 warnings, 0 errors.
@@ -23,15 +48,27 @@ copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web
   assistant again). Dev stack: `docker-compose.dev.yml` = `matnote` + `postgres` + `pgadmin`; app on **http://localhost:2301**, pgAdmin on 2302 (no sign-in, database password
   `matnote`). CSS, JS and cshtml are baked into the image: rebuild after a change. The dev network has an explicit subnet (`10.253.23.0/24`): this PC runs out of Docker address pools.
 - **Release stack:** `docker-compose.yml` = `matnote` + `postgres`, image `ghcr.io/real-ttx/matnote`, two volumes (`matnote-data`, `matnote-db`). Keep it that simple.
-- **Real tests are end to end against the container** (Playwright with the installed Edge, see the `screenshots` skill): look at the screenshot instead of trusting computed styles.
+- **Real tests are end to end** (`tests/e2e`: `npm install`, then `node run.mjs http://localhost:2301`; Playwright with its own headless shell – never an
+  installed Edge or Chrome on Windows): look at the screenshot instead of trusting computed styles. Without the container: `dotnet run --project src/MatNote`
+  with `MATNOTE_DB`, `MATNOTE_DATA` and `ASPNETCORE_ENVIRONMENT=Development` (only then does `dotnet run` serve the library's `_content/` files).
   Check 390 px (phone) and dark mode for every new page. Git Bash: `MSYS_NO_PATHCONV=1` for arguments that start with `/`. Write files with the editor tools, not with heredocs that
   contain apostrophes or backticks.
-- **Migrations:** `dotnet ef migrations add <Name> -p src/MatNote -o Data/Migrations` (a design-time factory exists: no database needed). They are applied at start-up.
+- **Migrations:** MatNote's data `dotnet ef migrations add <Name> -p src/MatNote.Web -s src/MatNote.Web -o Data/Migrations --context NoteDb` (schema `matnote`,
+  history `matnote.__EFMigrationsHistory`, run by every host); the shell's accounts `dotnet ef migrations add <Name> -p src/MatNote -s src/MatNote -o Data/Migrations --context AppDbContext`
+  (schema public, its history named `public.__EFMigrationsHistory`: the database user is called `matnote`, so `search_path` would find MatNote.Web's first).
+  At start-up the shell's run first (its `MoveToMatnote` moved the old tables into `matnote` once and marked MatNote.Web's `Initial` as done), then MatNote.Web's.
+  `Product/MigrationTests` (PostgreSQL in `MATNOTE_TEST_DB`; CI has a postgres service, a computer a throwaway container on ve-docker-2) compares the moved
+  schema with MatNote.Web's own, moves a database of real shape there and back, and restores a backup from before the move.
 
 ## Map
 
 ```
-src/MatNote
+src/MatNote.Web              THE product (namespaces MatNote.*): Hosting/ (INoteHost, NoteActor, NoteLook, MatNoteWeb = AddMatNoteWeb/AddMatNotePages/
+                             MigrateMatNoteAsync/PageNames/PrefixPages, PersonPageFilter, NoteAssets, Clock), Data/ (Entities incl. Person, NoteDb, Audit, Migrations),
+                             Services/, Controls/, Pages/ (Notes incl. Home = "/", Folders, Tags, Shares, Trash, Public, the _Note… partials and layouts),
+                             Resources/app-icons.svg (embedded), wwwroot/css, wwwroot/js. Below: where a file of the product is named src/MatNote/..., read src/MatNote.Web/...
+src/MatNote                  the standalone shell: Program, Infrastructure, Data/ (ShellEntities: User, UserSession, BackupRun; AppDbContext; Migrations),
+                             Platform/StandaloneNoteHost, Services/ (Auth, Backup, Config with ShellClock, Assets), Pages/ (Account, Admin, Error, _Layout, _LayoutAuth, _Menu), wwwroot (matui, img, favicon)
   Program.cs                 composition root: services, cookie auth, razor pages conventions, middleware
   Infrastructure.cs          DatabaseInfo, HealthCheck (--healthcheck for Docker), Database.MigrateWithRetry, SetupRedirect, ForcePasswordChange, SecurityHeaders (CSP: no inline script/style),
                              MaintenanceService (old sessions, trash), EmptyStringBinderProvider

@@ -13,6 +13,7 @@ WORKDIR /src
 # Restore first (better layer caching).
 COPY ["global.json", "Directory.Build.props", "./"]
 COPY ["src/MatNote/MatNote.csproj", "src/MatNote/"]
+COPY ["src/MatNote.Web/MatNote.Web.csproj", "src/MatNote.Web/"]
 RUN dotnet restore "src/MatNote/MatNote.csproj"
 
 COPY src src

@@ -1,6 +1,5 @@
 @inject Assets Toolkit
 @inject CurrentUser Me
-@inject MenuService Menus
 @{
     // A page fills these in: Title, PageSub (one line under it), Crumbs (the breadcrumb: a list of (Text, Url?) after the name of the app),
     // Width ("narrow" or "wide"), OwnHead (the page draws its own head). ActiveFolder / ActiveNav name the item of the menu the page belongs to.
@@ -10,7 +9,6 @@
     var crumbs = ViewData["Crumbs"] as IReadOnlyList<(string Text, string? Url)> ?? [];
     var width = ViewData["Width"] as string;
     var ownHead = ViewData["OwnHead"] is true;
-    var menu = await Menus.GetAsync();
     var themeAttr = user.Theme is "light" or "dark" ? $" data-theme=\"{user.Theme}\"" : string.Empty;
 }
 <!DOCTYPE html>
@@ -26,11 +24,11 @@
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
     <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <partial name="_NoteHead" />
 </head>
 <body>
     <a class="mat-skip" href="#main">Skip to the content</a>
-    @Html.Raw(Toolkit.Sprite)
+    @Html.Raw(Toolkit.ToolkitSprite)
 
     <div class="mat-app">
         <aside class="mat-nav" id="mat-nav">
@@ -45,7 +43,7 @@
                 <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-nav__close" data-nav-close aria-label="Close the menu">@Ui.Icon("x")</button>
             </div>
 
-            <partial name="_Menu" model="menu" />
+            <partial name="_Menu" />
 
             <div class="mat-nav__foot">
                 <div class="mat-nav__account">
@@ -137,9 +135,6 @@
         </form>
     </div>
 
-    @* the anti-forgery token of the page: the scripts (theme button, share dialogs) send it with their requests *@
-    <form hidden>@Html.AntiForgeryToken()</form>
-
     @if (TempData["Flash"] is string flash)
     {
         <div data-toast="@flash" data-tone="success" hidden></div>
@@ -151,12 +146,8 @@
     }
 
     <script src="~/matui/matui.js" asp-append-version="true"></script>
-    <script src="~/js/app.js" asp-append-version="true"></script>
-    <script src="~/js/contextmenu.js" asp-append-version="true"></script>
-    <script src="~/js/dragout.js" asp-append-version="true"></script>
-    <script src="~/js/compose.js" asp-append-version="true"></script>
-    <script src="~/js/duplicate.js" asp-append-version="true"></script>
-    <script src="~/js/params.js" asp-append-version="true"></script>
+    @* MatNote's icons, the base of its pages, the anti-forgery token the scripts send (theme button, share dialogs) and its scripts *@
+    <partial name="_NoteScripts" model="NoteScripts.Full" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -50,10 +50,14 @@ public sealed class SecretProtector(IDataProtectionProvider provider)
     }
 }
 
-/// <summary>Dates are kept in UTC and shown in the time zone of the app.</summary>
-public sealed class Clock(ConfigStore<AppConfig> config)
+
+/// <summary>
+/// The clock of the shell (its own pages, the backups and their schedules, a singleton): the zone of the System page, else the zone of the container. MatNote's
+/// pages use MatNote.Web's <see cref="Clock"/>, which asks the host (the standalone host answers with <see cref="ZoneClock.Zone"/> of this one).
+/// </summary>
+public sealed class ShellClock(ConfigStore<AppConfig> config) : ZoneClock
 {
-    public TimeZoneInfo Zone
+    public override TimeZoneInfo Zone
     {
         get
         {
@@ -73,12 +77,4 @@ public sealed class Clock(ConfigStore<AppConfig> config)
             return TimeZoneInfo.Local;
         }
     }
-
-    public DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
-
-    public DateTime ToUtc(DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone);
-
-    public string Format(DateTime? utc) => utc is null ? string.Empty : ToLocal(utc.Value).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-
-    public string FormatDate(DateTime? utc) => utc is null ? string.Empty : ToLocal(utc.Value).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }

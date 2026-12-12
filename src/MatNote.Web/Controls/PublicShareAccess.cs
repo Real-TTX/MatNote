@@ -1,14 +1,15 @@
 using MatNote.Data;
+using MatNote.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
-namespace MatNote.Services;
+namespace MatNote.Controls;
 
 /// <summary>
 /// The anonymous side: a person with a link (no account) reads what was shared, nothing else. A link can have a password; after the right one a short-lived,
 /// signed cookie for this link says so. Every note or folder asked for through a link must be inside what that link shares.
 /// </summary>
-public sealed class PublicShareAccess(ShareService shares, AppDbContext db, IDataProtectionProvider provider)
+public sealed class PublicShareAccess(ShareService shares, NoteDb db, IDataProtectionProvider provider)
 {
     private static readonly TimeSpan UnlockTime = TimeSpan.FromHours(8);
     private readonly ITimeLimitedDataProtector _protector = provider.CreateProtector("MatNote.ShareUnlock.v1").ToTimeLimitedDataProtector();

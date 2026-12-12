@@ -7,7 +7,7 @@ namespace MatNote.Pages.Admin.Users;
 public sealed record UserRow(long Id, string DisplayName, string Username, UserRole Role, bool IsActive, bool Locked, bool Totp, DateTime? LastLogin, int Notes);
 
 /// <summary>The accounts. An administrator manages accounts (who, which role, enabled or not, two-step verification) and sees how many notes each has: never what is in them.</summary>
-public sealed class IndexModel(AppDbContext db) : AppPageModel
+public sealed class IndexModel(AppDbContext db, PersonDataService people) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -64,7 +64,6 @@ public sealed class IndexModel(AppDbContext db) : AppPageModel
         var rows = query.Select(u => new
         {
             u.Id, u.DisplayName, u.Username, u.Role, u.IsActive, Locked = u.LockoutUntil > now, Totp = u.TotpEnabled, LastLogin = u.LastLoginDate,
-            Notes = db.Notes.Count(n => n.OwnerId == u.Id),
         });
         rows = (sort, descending) switch
         {
@@ -78,7 +77,9 @@ public sealed class IndexModel(AppDbContext db) : AppPageModel
 
         var matching = await rows.CountAsync();
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(matching / (double)PageSize)));
-        Items = (await rows.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync()).Select(r => new UserRow(r.Id, r.DisplayName, r.Username, r.Role, r.IsActive, r.Locked, r.Totp, r.LastLogin, r.Notes)).ToList();
+        var shown = await rows.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+        var notes = await people.NoteCountsAsync([.. shown.Select(r => r.Id)]);
+        Items = shown.Select(r => new UserRow(r.Id, r.DisplayName, r.Username, r.Role, r.IsActive, r.Locked, r.Totp, r.LastLogin, notes.GetValueOrDefault(r.Id))).ToList();
 
         Toolbar = new ToolbarModel
         {

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Folders;
 
 /// <summary>Create or change a folder. Delete is here, not in the list (LIST-08).</summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me, FolderService folders) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long? Id { get; set; }
 

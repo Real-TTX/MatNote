@@ -46,7 +46,7 @@ public sealed record SharedScope(IReadOnlyDictionary<long, SharePermission> Note
 /// Another person has only what is shared with them: Read (see, copy, export) or Edit (also change title and content), for a note or for a folder
 /// with everything inside it. An administrator has no access to the notes of others: the user management is not a way to read them.
 /// </summary>
-public sealed class AccessService(AppDbContext db, CurrentUser current)
+public sealed class AccessService(NoteDb db, CurrentPerson current)
 {
     private SharedScope? _scope;
 
@@ -62,7 +62,7 @@ public sealed class AccessService(AppDbContext db, CurrentUser current)
         return _scope;
     }
 
-    public static async Task<SharedScope> LoadScopeAsync(AppDbContext db, long userId)
+    public static async Task<SharedScope> LoadScopeAsync(NoteDb db, long userId)
     {
         var now = DateTime.UtcNow;
         var shares = await db.Shares.AsNoTracking()
@@ -164,7 +164,7 @@ public sealed class AccessService(AppDbContext db, CurrentUser current)
     }
 
     /// <summary>Is the note inside a share of a link (the note itself, or a folder with the note inside it, at any depth)?</summary>
-    public static async Task<bool> LinkCoversAsync(AppDbContext db, Share share, Note note)
+    public static async Task<bool> LinkCoversAsync(NoteDb db, Share share, Note note)
     {
         if (share.NoteId is { } shared)
         {

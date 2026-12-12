@@ -11,7 +11,7 @@
 @if (node.Children.Count == 0)
 {
     <li>
-        <a class="mat-nav__item @(active ? "is-active" : "")" href="/Notes?folder=@node.Id" aria-current="@(active ? "page" : null)">
+        <a class="mat-nav__item @(active ? "is-active" : "")" href="@(N.Base)/Notes?folder=@node.Id" aria-current="@(active ? "page" : null)">
             @Ui.Icon("folder", colour: node.Color)<span>@node.Name</span>
             @if (node.Count > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@node.Count</span> }
         </a>
@@ -22,7 +22,7 @@ else
     var subId = $"nav-sub-f{node.Id}";
     <li class="mat-nav__branch mn-branch @(open ? "is-open" : "")">
         <div class="mn-folder-row">
-            <a class="mat-nav__item @(active ? "is-active" : "")" href="/Notes?folder=@node.Id" aria-current="@(active ? "page" : null)">
+            <a class="mat-nav__item @(active ? "is-active" : "")" href="@(N.Base)/Notes?folder=@node.Id" aria-current="@(active ? "page" : null)">
                 @Ui.Icon("folder", colour: node.Color)<span>@node.Name</span>
                 @if (node.Count > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@node.Count</span> }
             </a>
@@ -32,7 +32,7 @@ else
             <ul class="mat-nav__list">
                 @foreach (var child in node.Children)
                 {
-                    <partial name="_FolderNode" model="(child, Model.Active)" />
+                    <partial name="_NoteFolderNode" model="(child, Model.Active)" />
                 }
             </ul>
         </div>

@@ -12,7 +12,7 @@ public sealed record HistoryRow(VersionRow Version, string Who, string What);
 /// The history of a text note: the earlier states MatNotes kept (see <see cref="VersionPolicy"/>: not at every autosave), what changed since one of them, a version saved on purpose, and putting an
 /// old state back. For someone who may edit the note. Who saved a state is shown as "You", the owner by name, and for anybody else as "Another editor": editors do not learn about each other.
 /// </summary>
-public sealed class HistoryModel(CurrentUser me, AccessService access, NoteVersionService versions, NoteService notes, INotePreview preview, AppDbContext db) : AppPageModel
+public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVersionService versions, NoteService notes, INotePreview preview, NoteDb db) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
 
@@ -113,13 +113,13 @@ public sealed class HistoryModel(CurrentUser me, AccessService access, NoteVersi
         ViewData["Title"] = "History of " + Note.Title;
         ViewData["ActiveNav"] = Note.OwnerId == me.RequiredId ? "all" : "shares";
         Crumbs(("Notes", "/Notes"), (Note.Title, $"/Notes/View?id={Note.Id}"), ("History", null));
-        var owner = await db.Users.AsNoTracking().Where(u => u.Id == Note.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
+        var owner = await db.People.AsNoTracking().Where(u => u.Id == Note.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
         var names = new Dictionary<long, string>();
         if (Note.OwnerId == me.RequiredId)
         {
             // the owner knows everybody who may edit (they named them)
             var authors = (await versions.ListAsync(Note.Id)).Select(v => v.AuthorId).Append(Note.UpdateUserId).OfType<long>().Distinct().ToList();
-            names = await db.Users.AsNoTracking().Where(u => authors.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+            names = await db.People.AsNoTracking().Where(u => authors.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName);
         }
 
         string Who(long? author) => author is null ? "Unknown"
@@ -147,7 +147,7 @@ public sealed class HistoryModel(CurrentUser me, AccessService access, NoteVersi
             return;
         }
 
-        PreviewHtml = preview.RenderText(new Note { Type = Note.Type, Content = SelectedVersion.Content }, noteId => $"/Notes/View?id={noteId}{EmbedQuery}");
+        PreviewHtml = preview.RenderText(new Note { Type = Note.Type, Content = SelectedVersion.Content }, noteId => To($"/Notes/View?id={noteId}{EmbedQuery}"));
         TitleBefore = SelectedVersion.Title != Note.Title ? SelectedVersion.Title : null;
         var all = TextDiff.Lines(VersionText.Of(Note.Type, SelectedVersion.Content), VersionText.Of(Note.Type, Note.Content));
         NoChanges = all is not null && all.All(l => l.Op == ' ') && TitleBefore is null;

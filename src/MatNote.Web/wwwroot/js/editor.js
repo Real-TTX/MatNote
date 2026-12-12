@@ -424,7 +424,7 @@
 
   var embedded = doc.body.getAttribute('data-embed') === 'true';
 
-  function noteUrl(id) { return '/Notes/View?id=' + id + (embedded ? '&embed=1' : ''); }
+  function noteUrl(id) { return MatNoteHost.base + '/Notes/View?id=' + id + (embedded ? '&embed=1' : ''); }
 
   // opens a note in this window after what is typed has been saved (autosave.js)
   function openNote(id) {
@@ -523,7 +523,7 @@
     pickTimer = setTimeout(function () {
       var dlg = $('[data-note-link-dialog]');
       var exclude = dlg ? dlg.getAttribute('data-exclude') : '';
-      fetch('/Notes/Lookup?q=' + encodeURIComponent(state.query) + (exclude ? '&exclude=' + encodeURIComponent(exclude) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      fetch(MatNoteHost.base + '/Notes/Lookup?q=' + encodeURIComponent(state.query) + (exclude ? '&exclude=' + encodeURIComponent(exclude) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (items) {
           if (pick !== state) { return; }

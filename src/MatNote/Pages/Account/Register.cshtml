@@ -12,7 +12,7 @@
     </div>
 
     <form class="mat-form" method="post" novalidate>
-        <partial name="_FormSummary" model="ViewData.ModelState" />
+        <partial name="_NoteFormSummary" model="ViewData.ModelState" />
         <mn-field name="DisplayName" label="Your name" required autocomplete="name" value="@Model.DisplayName" autofocus msg-required="Please tell us your name." />
         <mn-field name="Username" label="User name" required autocomplete="username" value="@Model.Username" hint="You sign in with it." msg-required="Please choose a user name." />
         <mn-field name="Email" kind="email" label="E-mail" optional autocomplete="email" value="@Model.Email" />

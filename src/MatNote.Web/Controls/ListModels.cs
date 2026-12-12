@@ -1,6 +1,6 @@
 using System.Web;
 
-namespace MatNote.Services;
+namespace MatNote.Controls;
 
 public sealed record FilterOption(string Value, string Label);
 

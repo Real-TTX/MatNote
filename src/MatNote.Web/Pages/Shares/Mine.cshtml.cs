@@ -7,7 +7,7 @@ namespace MatNote.Pages.Shares;
 public sealed record MyShareRow(long Id, ShareKind Kind, string Name, string TargetKind, NoteType? Type, string? WithUser, string? WithDisplayName, SharePermission Permission, bool HasPassword, DateTime Created, DateTime? Expires, int Views, Guid Token);
 
 /// <summary>What the signed-in person shared: with users and by link. Editing (and stopping) a share is a page of its own.</summary>
-public sealed class MineModel(AppDbContext db, CurrentUser me, ShareService shares) : AppPageModel
+public sealed class MineModel(NoteDb db, CurrentPerson me, ShareService shares) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -17,7 +17,7 @@ public sealed class MineModel(AppDbContext db, CurrentUser me, ShareService shar
 
     public List<MyShareRow> Items { get; private set; } = [];
 
-    public string LinkUrl(MyShareRow row) => shares.LinkUrl(Request, new Share { Token = row.Token });
+    public string LinkUrl(MyShareRow row) => shares.LinkUrl(RequestRoot, new Share { Token = row.Token });
 
     public async Task OnGetAsync()
     {
@@ -87,7 +87,7 @@ public sealed class MineModel(AppDbContext db, CurrentUser me, ShareService shar
         Toolbar = new ToolbarModel
         {
             Id = "mine",
-            Action = "/Shares/Mine",
+            Action = To("/Shares/Mine"),
             Label = "Shared by me",
             Search = q,
             SearchField = true,

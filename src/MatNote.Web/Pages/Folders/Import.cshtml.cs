@@ -9,7 +9,7 @@ namespace MatNote.Pages.Folders;
 /// Imports a zip into the folders of the signed-in person: a folder that was exported as a MatNotes archive (with types, tags, favorites and links), or any zip of files
 /// (directories become folders, files become notes). Always their own, always as new notes: nothing that is there is changed.
 /// </summary>
-public sealed class ImportModel(CurrentUser me, FolderService folders, NoteService notes, FolderImporter importer) : AppPageModel
+public sealed class ImportModel(CurrentPerson me, FolderService folders, NoteService notes, FolderImporter importer) : AppPageModel
 {
     private const long MaxZipBytes = 600L * 1024 * 1024;
 

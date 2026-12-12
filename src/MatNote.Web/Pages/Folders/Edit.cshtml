@@ -9,12 +9,12 @@
 
 @if (!Model.IsNew)
 {
-    <partial name="_ItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(true, Model.Id!.Value, "folder")' />
+    <partial name="_NoteItemTabs" model='new MatNote.Pages.Shared.ItemTabsModel(true, Model.Id!.Value, "folder")' />
 }
 
 <form class="mat-form" method="post" novalidate>
     <input type="hidden" name="Id" value="@Model.Id" />
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">Folder</span></div>
         <div class="mat-card__body">
@@ -25,11 +25,11 @@
             </div>
         </div>
     </div>
-    <mn-buttons save="Save folder" back="/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="Delete folder" delete-confirm="@deleteText">
+    <mn-buttons save="Save folder" back="@(N.Base)/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="Delete folder" delete-confirm="@deleteText">
         @if (!Model.IsNew)
         {
             <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="folder:@Model.Id" data-tip="Make a copy of this folder with everything inside it">@Ui.Icon("layers")<span>Duplicate</span></button>
-            <a class="mat-btn mat-btn--secondary" href="/Folders/Export?id=@Model.Id">@Ui.Icon("download")<span>Export as zip</span></a>
+            <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Export?id=@Model.Id">@Ui.Icon("download")<span>Export as zip</span></a>
         }
     </mn-buttons>
 </form>

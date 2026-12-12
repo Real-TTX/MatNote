@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Services;
 
 /// <summary>Saving, deleting and restoring notes: what has to happen around the text of a note (sanitizing, search text, tags, links, the file).</summary>
-public sealed class NoteService(AppDbContext db, INotePreview preview, ConfigStore<AppConfig> config, NoteVersionService versions)
+public sealed class NoteService(NoteDb db, INotePreview preview, INoteHost host, NoteVersionService versions)
 {
     public const int MaxTextLength = 5_000_000;
     public const int MaxTitleLength = 250;
@@ -29,7 +29,7 @@ public sealed class NoteService(AppDbContext db, INotePreview preview, ConfigSto
         };
     }
 
-    public long MaxFileBytes => Math.Clamp(config.Value.MaxUploadMb, 1, 500) * 1024L * 1024L;
+    public long MaxFileBytes => Math.Clamp(host.Limits.MaxUploadMb, 1, 500) * 1024L * 1024L;
 
     /// <summary>The message for a file that is not allowed, or <c>null</c>.</summary>
     public string? CheckFile(IFormFile file)
@@ -39,7 +39,7 @@ public sealed class NoteService(AppDbContext db, INotePreview preview, ConfigSto
             return "The file is empty.";
         }
 
-        return file.Length > MaxFileBytes ? $"The file is too big. The limit is {config.Value.MaxUploadMb} MB." : null;
+        return file.Length > MaxFileBytes ? $"The file is too big. The limit is {host.Limits.MaxUploadMb} MB." : null;
     }
 
     /// <summary>

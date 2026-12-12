@@ -1,6 +1,6 @@
 @page "/Admin/System"
 @model MatNote.Pages.Admin.Settings.IndexModel
-@inject Clock Clock
+@inject ShellClock Clock
 @{
     ViewData["Title"] = "System";
     ViewData["PageSub"] = "The state of the app and its settings.";
@@ -36,7 +36,7 @@
 </div>
 
 <form class="mat-form" method="post" asp-page="/Admin/Settings/Index" novalidate>
-    <partial name="_FormSummary" model="ViewData.ModelState" />
+    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("settings")<span class="mat-card__title">Settings</span></div>
         <div class="mat-card__body">

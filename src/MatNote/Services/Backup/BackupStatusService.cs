@@ -11,7 +11,7 @@ public sealed record ScheduleState(BackupSchedule Schedule, string TargetName, D
 /// half minute) and the moment the schedule was last changed (so a slot that lay before the change is not made up for). A slot that was missed while the app was off
 /// therefore runs ONCE at the start, and then the schedule is back in its rhythm.
 /// </summary>
-public sealed class BackupStatusService(AppDbContext db, ConfigStore<BackupConfig> config, Clock clock)
+public sealed class BackupStatusService(AppDbContext db, ConfigStore<BackupConfig> config, ShellClock clock)
 {
     public async Task<List<ScheduleState>> GetAsync(CancellationToken ct = default)
     {

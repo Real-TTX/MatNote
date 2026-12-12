@@ -1,13 +1,13 @@
 @page "/Admin/Users"
 @model MatNote.Pages.Admin.Users.IndexModel
-@inject Clock Clock
+@inject ShellClock Clock
 @{
     ViewData["Title"] = "Users";
     ViewData["PageSub"] = "Who can sign in. Notes stay private: administrators see how many a person has, never what is in them.";
 }
 
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -41,7 +41,7 @@
         </mn-table>
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="/Admin/Users/Edit">@Ui.Icon("plus")<span>New user</span></a>

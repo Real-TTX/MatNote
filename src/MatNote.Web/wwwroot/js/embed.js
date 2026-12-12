@@ -33,7 +33,7 @@
   function tell(extra) {
     if (!parentWindow) { return; }
     var id = document.body.getAttribute('data-note-id');
-    var message = { mn: 'pane', id: id ? Number(id) : null, mode: location.pathname === '/Notes/Edit' ? 'edit' : location.pathname === '/Notes/View' ? 'view' : null };
+    var message = { mn: 'pane', id: id ? Number(id) : null, mode: location.pathname === MatNoteHost.base + '/Notes/Edit' ? 'edit' : location.pathname === MatNoteHost.base + '/Notes/View' ? 'view' : null };
     Object.keys(extra || {}).forEach(function (key) { message[key] = extra[key]; });
     parentWindow.postMessage(message, location.origin);
   }

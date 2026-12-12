@@ -43,7 +43,7 @@ public static class VersionPolicy
 }
 
 /// <summary>The history of a text note: versions that are kept when it makes sense (not at every autosave), listed, compared, saved on purpose and restored.</summary>
-public sealed class NoteVersionService(AppDbContext db, CurrentUser me)
+public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
 {
     public async Task<List<VersionRow>> ListAsync(long noteId)
         => await db.NoteVersions.AsNoTracking().Where(v => v.NoteId == noteId).OrderByDescending(v => v.StateDate).ThenByDescending(v => v.Id)

@@ -9,7 +9,7 @@
 <partial name="_ShareTabs" model="@("with-me")" />
 
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -53,5 +53,5 @@
         </mn-table>
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
 </div>

@@ -7,7 +7,7 @@
 }
 
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -17,7 +17,7 @@
             <p>@(Model.Toolbar.SearchActive ? "Change the search or reset it." : "Notes you delete wait here before they are removed for good.")</p>
             @if (Model.Toolbar.SearchActive)
             {
-                <a class="mat-btn mat-btn--secondary" href="/Trash">@Ui.Icon("refresh")<span>Reset the search</span></a>
+                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Trash">@Ui.Icon("refresh")<span>Reset the search</span></a>
             }
         </div>
     }
@@ -47,7 +47,7 @@
         </mn-table>
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
 
     @if (Model.Total > 0)
     {

@@ -11,7 +11,7 @@ namespace MatNote.Pages.Notes;
 /// Create or change a note: a page of its own (no editing in a dialog). A note has a type that is chosen once: rich text, plain text, markdown, or a file
 /// (Word, Excel, PDF or any other). Someone who may only edit a shared note changes its title and text, nothing else.
 /// </summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me, AccessService access, NoteService notes, FolderService folders, Clock clock, AttachmentService attachments) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, NoteService notes, FolderService folders, Clock clock, AttachmentService attachments) : AppPageModel
 {
     public static readonly Choice[] Kinds =
     [

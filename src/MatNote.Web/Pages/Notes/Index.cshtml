@@ -9,7 +9,7 @@
         ViewData["PageClass"] = "mn-split-page";
     }
 
-    var newNote = Model.FolderId is { } f && Model.CanAddHere ? $"/Notes/Edit?folder={f}" : "/Notes/Edit";
+    var newNote = N.To(Model.FolderId is { } f && Model.CanAddHere ? $"/Notes/Edit?folder={f}" : "/Notes/Edit");
 }
 
 <div class="mat-page__head mn-listhead">
@@ -25,8 +25,8 @@
     }
     @if (Model.OwnFolder)
     {
-        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Folders/Edit?parent=@Model.FolderId">@Ui.Icon("folder-plus")<span>New subfolder</span></a>
-        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Folders/Edit?id=@Model.FolderId">@Ui.Icon("edit")<span>Edit folder</span></a>
+        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?parent=@Model.FolderId">@Ui.Icon("folder-plus")<span>New subfolder</span></a>
+        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?id=@Model.FolderId">@Ui.Icon("edit")<span>Edit folder</span></a>
     }
     <div class="mat-seg mn-layout-switch" role="group" aria-label="Layout">
         <button type="button" class="mat-seg__btn" data-layout="split" aria-pressed="@(Model.IsSplit ? "true" : "false")" aria-label="List and note side by side" data-tip="List and note side by side">@Ui.Icon("sidebar")</button>
@@ -38,7 +38,7 @@
 <div class="@(Model.IsSplit ? "mn-split" : "")" @(Model.IsSplit ? "data-split" : "")>
 <div class="@(Model.IsSplit ? "mn-split__list" : "")" data-file-drop="@(Model.CanAddHere ? "true" : "false")" data-folder="@Model.FolderId">
 <div class="mat-list">
-    <partial name="_Toolbar" model="Model.Toolbar" />
+    <partial name="_NoteToolbar" model="Model.Toolbar" />
 
     <div data-split-rows>
     @if (Model.Items.Count == 0)
@@ -71,7 +71,7 @@
                 @foreach (var n in Model.Items)
                 {
                     <li class="mn-note-item@(n.Id == Model.SelectedId ? " is-selected" : "")" data-note-id="@n.Id" data-own="@(n.Own ? "true" : null)" data-can-edit="@(n.Own && Ui.IsText(n.Type) ? "true" : null)" data-fav="@(n.Favorite ? "true" : null)" data-file="@(Ui.IsText(n.Type) ? null : "true")" data-title="@n.Title" data-type="@n.Type" data-filename="@n.FileName" data-edit="@(n.Own && Ui.IsText(n.Type) ? "true" : null)">
-                        <a class="mn-note-item__link" href="/Notes/View?id=@n.Id" data-open-pane aria-current="@(n.Id == Model.SelectedId ? "true" : null)">
+                        <a class="mn-note-item__link" href="@(N.Base)/Notes/View?id=@n.Id" data-open-pane aria-current="@(n.Id == Model.SelectedId ? "true" : null)">
                             @Ui.Icon(Ui.TypeIcon(n.Type))
                             <span class="mn-note-item__text">
                                 <span class="mn-note-item__title"><span>@n.Title</span>@if (n.Favorite) { <span class="mn-star" title="Favorite">@Ui.Icon("star")<span class="mat-sr-only">Favorite</span></span> }</span>
@@ -101,7 +101,7 @@
                             <div class="mat-table__name">
                                 @Ui.Icon(Ui.TypeIcon(n.Type))
                                 <span>
-                                    <span class="mn-note-title"><a href="/Notes/View?id=@n.Id" data-open-pane>@n.Title</a>@if (n.Favorite) { <span class="mn-star" title="Favorite">@Ui.Icon("star")<span class="mat-sr-only">Favorite</span></span> }</span>
+                                    <span class="mn-note-title"><a href="@(N.Base)/Notes/View?id=@n.Id" data-open-pane>@n.Title</a>@if (n.Favorite) { <span class="mn-star" title="Favorite">@Ui.Icon("star")<span class="mat-sr-only">Favorite</span></span> }</span>
                                     @if (!n.Own) { <small>Shared by @n.OwnerName</small> }
                                     else if (n.Tags.Count > 0)
                                     {
@@ -115,10 +115,10 @@
                         <td data-label="Changed" class="mat-mono">@Clock.Format(n.Updated)</td>
                         <td class="mat-table__cell-actions mn-wide-col">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Notes/View?id=@n.Id" aria-label="Open @n.Title" data-tip="Open">@Ui.Icon("eye")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/View?id=@n.Id" aria-label="Open @n.Title" data-tip="Open">@Ui.Icon("eye")</a>
                                 @if (n.Own)
                                 {
-                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Notes/Edit?id=@n.Id" aria-label="Edit @n.Title" data-tip="Edit">@Ui.Icon("edit")</a>
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/Edit?id=@n.Id" aria-label="Edit @n.Title" data-tip="Edit">@Ui.Icon("edit")</a>
                                 }
                             </div>
                         </td>
@@ -129,7 +129,7 @@
         }
     }
 
-    <partial name="_Pager" model="Model.Pager" />
+    <partial name="_NotePager" model="Model.Pager" />
     </div>
 </div>
 </div>
@@ -142,5 +142,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/filedrop.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/filedrop.js" asp-append-version="true"></script>
 }

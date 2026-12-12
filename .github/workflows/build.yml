@@ -19,6 +19,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # PostgreSQL for the tests of the migrations (tests/MatNote.Tests/Product/MigrationTests: MATNOTE_TEST_DB)
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: matnote
+          POSTGRES_PASSWORD: matnote
+          POSTGRES_DB: matnote
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U matnote"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -55,6 +71,8 @@ jobs:
 
       - name: Test
         # The GitHubActions logger shows every failed test as an annotation of the run (and in the summary of a pull request).
+        env:
+          MATNOTE_TEST_DB: Host=localhost;Port=5432;Username=matnote;Password=matnote;Database=matnote
         run: dotnet test MatNote.slnx -c Release --no-build --verbosity normal --logger GitHubActions
 
       - name: Resolve version string

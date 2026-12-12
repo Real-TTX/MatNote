@@ -43,7 +43,7 @@
     body.append('Favorite', 'false');
     body.append('Stamp', '0');
     body.append('Upload', file, file.name);
-    return fetch('/Notes/Edit' + (folder ? '?folder=' + encodeURIComponent(folder) : ''), { method: 'POST', credentials: 'same-origin', body: body }).then(function (r) {
+    return fetch(MatNoteHost.base + '/Notes/Edit' + (folder ? '?folder=' + encodeURIComponent(folder) : ''), { method: 'POST', credentials: 'same-origin', body: body }).then(function (r) {
       var id = /[?&]id=(\d+)/.exec(r.url);
       if (!r.ok || !id) { throw new Error('not saved'); }
       return id[1];
@@ -56,7 +56,7 @@
     body.append('__RequestVerificationToken', token());
     body.append('Into', folder);
     body.append('Archive', file, file.name);
-    return fetch('/Folders/Import', { method: 'POST', credentials: 'same-origin', body: body }).then(function (r) { return r.text(); }).then(function (html) {
+    return fetch(MatNoteHost.base + '/Folders/Import', { method: 'POST', credentials: 'same-origin', body: body }).then(function (r) { return r.text(); }).then(function (html) {
       var page = new DOMParser().parseFromString(html, 'text/html');
       var done = page.querySelector('.mat-alert--success');
       if (!done) { var error = page.querySelector('.mat-error'); throw new Error(error ? error.textContent.trim() : 'not imported'); }
@@ -89,7 +89,7 @@
       toast(made.length === 1 ? 'Note created from the file.' : made.length + ' notes created from the files.');
       if (frame && window.matchMedia('(min-width: 1100px)').matches) {
         // the last one opens beside the list; the list picks up the new rows when the pane reports it
-        frame.contentWindow.location.replace('/Notes/View?id=' + made[made.length - 1] + '&embed=1');
+        frame.contentWindow.location.replace(MatNoteHost.base + '/Notes/View?id=' + made[made.length - 1] + '&embed=1');
       } else {
         location.reload();
       }

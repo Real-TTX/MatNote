@@ -15,7 +15,7 @@ public sealed class BackupService(
     BackupTargetFactory targets,
     AppPaths paths,
     DatabaseInfo database,
-    Clock clock,
+    ShellClock clock,
     IHostApplicationLifetime lifetime,
     ILogger<BackupService> logger)
 {
@@ -157,7 +157,7 @@ public sealed class BackupService(
             created = new DateTime(created.Ticks - created.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
             var name = BackupFileName.Create(schedule.Id, created);
 
-            await BackupArchive.BuildAsync(zipPath, paths.Temp, schedule, created, paths, PgConnection.Parse(database.ConnectionString), db, ct);
+            await BackupArchive.BuildAsync(zipPath, paths.Temp, schedule, created, paths, PgConnection.Parse(database.ConnectionString), db, scope.ServiceProvider.GetRequiredService<NoteDb>(), ct);
             var size = new FileInfo(zipPath).Length;
             await using (var file = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
             {

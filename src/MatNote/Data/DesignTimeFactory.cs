@@ -8,7 +8,7 @@ public sealed class DesignTimeFactory : IDesignTimeDbContextFactory<AppDbContext
 {
     public AppDbContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=localhost;Database=matnote;Username=matnote;Password=design-time").Options;
+        var options = (DbContextOptions<AppDbContext>)AppDbContext.Use(new DbContextOptionsBuilder<AppDbContext>(), "Host=localhost;Database=matnote;Username=matnote;Password=design-time").Options;
         return new AppDbContext(options);
     }
 }

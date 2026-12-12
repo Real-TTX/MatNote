@@ -8,7 +8,7 @@ namespace MatNote.Pages.Trash;
 public sealed record TrashRow(long Id, string Title, NoteType Type, DateTime Deleted);
 
 /// <summary>The notes that were deleted: they stay here for a while (the setting of the administrator) and can be restored. Only the owner sees them.</summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me, NoteService notes, ConfigStore<AppConfig> config) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me, NoteService notes, INoteHost host) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -18,7 +18,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, NoteService note
 
     public List<TrashRow> Items { get; private set; } = [];
 
-    public int Days => Math.Max(1, config.Value.TrashDays);
+    public int Days => Math.Max(1, host.Limits.TrashDays);
 
     public int Total { get; private set; }
 
@@ -57,7 +57,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me, NoteService note
         Toolbar = new ToolbarModel
         {
             Id = "trash",
-            Action = "/Trash",
+            Action = To("/Trash"),
             Label = "Trash",
             Search = q,
             SearchField = true,

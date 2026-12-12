@@ -371,7 +371,7 @@ public class PreviewTests
     public void AddExport_registers_the_exporter_and_the_preview()
     {
         var services = new ServiceCollection();
-        services.AddDbContext<AppDbContext>(o => o.UseNpgsql("Host=localhost;Database=none")); // never opened: nothing is queried
+        services.AddDbContext<NoteDb>(o => o.UseNpgsql("Host=localhost;Database=none")); // never opened: nothing is queried
         services.AddExport();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         using var scope = provider.CreateScope();

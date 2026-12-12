@@ -11,7 +11,7 @@ namespace MatNote.Pages.Folders;
 /// Exports a folder with everything inside it as one zip: the notes in the chosen format, in directories like the folders, or as a MatNotes archive that can be imported again
 /// (<see cref="FolderArchive"/>: the notes as they are kept, with their types, tags, favorites, attachments and links).
 /// </summary>
-public sealed class ExportModel(AppDbContext db, CurrentUser me, AccessService access, FolderService folders, INoteExporter exporter, INoteFileStore store) : AppPageModel
+public sealed class ExportModel(NoteDb db, CurrentPerson me, AccessService access, FolderService folders, INoteExporter exporter, INoteFileStore store) : AppPageModel
 {
     public static readonly ExportFormat[] Formats = [ExportFormat.Markdown, ExportFormat.Txt, ExportFormat.Html, ExportFormat.Docx, ExportFormat.Pdf, ExportFormat.Rtf];
 

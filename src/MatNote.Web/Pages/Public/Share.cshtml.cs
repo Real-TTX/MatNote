@@ -28,7 +28,7 @@ public sealed class PublicTreeNode(long id, string name)
 /// A shared link, opened by anyone who has it. It shows one note, or a folder with its notes (and the notes in it), read only. It gives away nothing else:
 /// not who else has access, not the folders around it, not the other notes of the owner.
 /// </summary>
-public sealed class ShareModel(PublicShareAccess pub, AppDbContext db, INotePreview preview, INoteExporter exporter, AttachmentService attachments) : PageModel
+public sealed class ShareModel(PublicShareAccess pub, NoteDb db, INotePreview preview, INoteExporter exporter, AttachmentService attachments, NoteLinks links) : PageModel
 {
     [FromRoute] public string Token { get; set; } = string.Empty;
 
@@ -61,7 +61,7 @@ public sealed class ShareModel(PublicShareAccess pub, AppDbContext db, INotePrev
 
     public IReadOnlyList<AttachmentView> Attachments { get; private set; } = [];
 
-    public string BaseUrl => "/s/" + Token;
+    public string BaseUrl => links.To("/s/" + Token);
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -78,7 +78,7 @@ public sealed class ShareModel(PublicShareAccess pub, AppDbContext db, INotePrev
 
         Share = share!;
         var firstVisit = NoteId is null && Folder is null;
-        OwnerName = await db.Users.AsNoTracking().Where(u => u.Id == Share.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
+        OwnerName = await db.People.AsNoTracking().Where(u => u.Id == Share.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
         ViewData["SharedBy"] = OwnerName;
 
         if (Share.NoteId is { } shared)

@@ -11,7 +11,7 @@ namespace MatNote.Pages.Notes;
 /// Each note says where it is linked already, so that a list shows what is in use: <c>linked</c> = how many other notes link to it and <c>linkedIn</c> = the titles of the first
 /// three (only notes the person may see, never <c>exclude</c>: the note that is written); with <c>mine</c> <c>contains</c> = the note links to <c>exclude</c> already.
 /// </summary>
-public sealed class LookupModel(AppDbContext db, AccessService access, CurrentUser me) : PageModel
+public sealed class LookupModel(NoteDb db, AccessService access, CurrentPerson me) : PageModel
 {
     private const int TitlesShown = 3;
 

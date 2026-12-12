@@ -30,10 +30,10 @@
     var id = row.getAttribute('data-note-id');
     var type = row.getAttribute('data-type') || '';
     var title = row.getAttribute('data-title') || 'note';
-    var view = '/Notes/View?id=' + id;
-    if (TEXT[type]) { return { mime: TEXT[type][1], name: clean(title) + TEXT[type][0], path: '/Notes/Export?id=' + id + '&format=Txt&raw=true', view: view }; }
+    var view = MatNoteHost.base + '/Notes/View?id=' + id;
+    if (TEXT[type]) { return { mime: TEXT[type][1], name: clean(title) + TEXT[type][0], path: MatNoteHost.base + '/Notes/Export?id=' + id + '&format=Txt&raw=true', view: view }; }
     var fileName = row.getAttribute('data-filename') || title;
-    return { mime: 'application/octet-stream', name: fileName, path: '/Notes/File?id=' + id, view: view };
+    return { mime: 'application/octet-stream', name: fileName, path: MatNoteHost.base + '/Notes/File?id=' + id, view: view };
   }
 
   document.addEventListener('dragstart', function (e) {
@@ -44,12 +44,12 @@
       offer(e, n.mime, n.name, n.path, n.view);
       return;
     }
-    var link = e.target.closest('.mat-nav a[href^="/Notes?folder="]');
+    var link = e.target.closest('.mat-nav a[href^="' + MatNoteHost.base + '/Notes?folder="]');
     if (link) {
       var id = /[?&]folder=(\d+)/.exec(link.getAttribute('href'));
       if (!id) { return; }
       var name = (link.querySelector('span') || link).textContent;
-      offer(e, 'application/zip', clean(name) + '.matnotes.zip', '/Folders/Export?id=' + id[1] + '&download=true&mode=Archive', '/Notes?folder=' + id[1]);
+      offer(e, 'application/zip', clean(name) + '.matnotes.zip', MatNoteHost.base + '/Folders/Export?id=' + id[1] + '&download=true&mode=Archive', MatNoteHost.base + '/Notes?folder=' + id[1]);
     }
   });
 })();

@@ -19,20 +19,20 @@
   }
 
   function show(kind, answer) {
-    if (kind === 'folder') { location.href = '/Notes?folder=' + answer.id; return; }
+    if (kind === 'folder') { location.href = MatNoteHost.base + '/Notes?folder=' + answer.id; return; }
     toast('Duplicated as “' + answer.title + '”.');
     if (embedded) {
       // in the pane: the copy opens here, the list beside it gets the new row
       try { window.parent.document.dispatchEvent(new CustomEvent('mn:refresh-list')); } catch (e) { /* the list is not reachable */ }
-      location.href = '/Notes/View?id=' + answer.id + '&embed=1';
+      location.href = MatNoteHost.base + '/Notes/View?id=' + answer.id + '&embed=1';
       return;
     }
     var frame = document.querySelector('[data-split] iframe');
     if (frame && window.matchMedia('(min-width: 1100px)').matches) {
-      frame.contentWindow.location.replace('/Notes/View?id=' + answer.id + '&embed=1');
+      frame.contentWindow.location.replace(MatNoteHost.base + '/Notes/View?id=' + answer.id + '&embed=1');
       document.dispatchEvent(new CustomEvent('mn:refresh-list'));
     } else {
-      location.href = '/Notes/View?id=' + answer.id;
+      location.href = MatNoteHost.base + '/Notes/View?id=' + answer.id;
     }
   }
 
@@ -46,7 +46,7 @@
     // what is typed and not saved yet goes into the copy too: save it first (the edit mode; elsewhere there is nothing to save)
     var saved = kind === 'note' && window.mnSaveNow ? window.mnSaveNow() : Promise.resolve();
     saved.then(function () {
-      return fetch((kind === 'folder' ? '/Folders/Duplicate' : '/Notes/Duplicate') + '?id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body });
+      return fetch((kind === 'folder' ? MatNoteHost.base + '/Folders/Duplicate' : MatNoteHost.base + '/Notes/Duplicate') + '?id=' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', body: body });
     })
       .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.json(); })
       .then(function (answer) { busy = false; show(kind, answer); })

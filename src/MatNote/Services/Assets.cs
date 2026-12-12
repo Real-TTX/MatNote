@@ -1,22 +1,28 @@
 using System.Security.Cryptography;
 using System.Text;
+using MatNote.Hosting;
 
 namespace MatNote.Services;
 
 /// <summary>
-/// The static files the pages put inline or version: the two icon sprites (the toolkit's and the app's own, which must be in the page for <c>&lt;use href="#..."&gt;</c>)
-/// and a hash of the files of the toolkit, for the <c>?v=</c> of their addresses.
+/// The static files the shell's pages put inline or version: the icon sprite of the toolkit (MatUi, copied into wwwroot/matui) and MatNote's own
+/// (<see cref="NoteAssets.AppIcons"/>), which must be in the page for <c>&lt;use href="#..."&gt;</c>, and a hash of the files of the toolkit, for the <c>?v=</c> of their addresses.
 /// </summary>
 public sealed class Assets
 {
     public Assets(IWebHostEnvironment env)
     {
-        Sprite = Read(env, "matui/matui-icons.svg") + Read(env, "img/app-icons.svg");
-        var parts = new[] { "matui/matui.css", "matui/matui.js", "matui/matui.boot.js", "css/app.css", "js/app.js", "js/editor.js" };
+        ToolkitSprite = Read(env, "matui/matui-icons.svg");
+        Sprite = ToolkitSprite + NoteAssets.AppIcons;
+        var parts = new[] { "matui/matui.css", "matui/matui.js", "matui/matui.boot.js" };
         Hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(parts.Select(p => Read(env, p))))))[..10].ToLowerInvariant();
         IconNames = System.Text.RegularExpressions.Regex.Matches(Sprite, "id=\"mat-i-([a-z0-9-]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
     }
 
+    /// <summary>MatUi's sprite alone (MatNote's own pages add MatNote's icons themselves).</summary>
+    public string ToolkitSprite { get; }
+
+    /// <summary>MatUi's sprite and MatNote's icons: what the shell's own pages (sign-in, account, administration) put inline.</summary>
     public string Sprite { get; }
 
     public string Hash { get; }

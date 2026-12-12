@@ -17,7 +17,7 @@
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
     <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <partial name="_NoteHead" />
 </head>
 <body>
     <a class="mat-skip" href="#main">Skip to the content</a>
@@ -29,7 +29,8 @@
         </footer>
     </main>
     <script src="~/matui/matui.js" asp-append-version="true"></script>
-    <script src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/host.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/app.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

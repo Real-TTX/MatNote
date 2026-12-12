@@ -7,7 +7,7 @@ namespace MatNote.Pages.Tags;
 public sealed record TagRow(long Id, string Name, string? Color, int Notes, DateTime Updated);
 
 /// <summary>The tags of the signed-in person: toolbar above (search, sort), the table, the pagination under it and the action to add one below.</summary>
-public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
+public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
 {
     private const int PageSize = 25;
 
@@ -49,7 +49,7 @@ public sealed class IndexModel(AppDbContext db, CurrentUser me) : AppPageModel
         Toolbar = new ToolbarModel
         {
             Id = "tags",
-            Action = "/Tags",
+            Action = To("/Tags"),
             Label = "Tags",
             Search = q,
             SearchField = true,
