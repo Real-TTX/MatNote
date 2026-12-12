@@ -11,7 +11,7 @@ namespace MatNote.CloudModule;
 /// finds the one person a share names, its layout draws the pages under <c>/Note</c>, its database carries the schema <c>matnote</c>, its MatUi (the package)
 /// draws MatNote's own full pages.
 /// </summary>
-public sealed class CloudNoteHost(ICloudAccounts accounts, CloudPerson person, IModuleShell shell, IModuleDatabase database, IConfiguration configuration, IWebHostEnvironment environment) : INoteHost
+public sealed class CloudNoteHost(ICloudAccounts accounts, CloudPerson person, IModuleShell shell, IModuleDatabase database, IServiceProvider services) : INoteHost
 {
     private static string? _sprite;
 
@@ -43,9 +43,15 @@ public sealed class CloudNoteHost(ICloudAccounts accounts, CloudPerson person, I
     public TimeZoneInfo TimeZone => shell.TimeZone;
 
     /// <summary>MatCloud's limits of the module: <c>Modules:Note:MaxUploadMb</c> (50) and <c>Modules:Note:TrashDays</c> (30) of its configuration.</summary>
-    public NoteLimits Limits => new(
-        configuration.GetValue("Modules:Note:MaxUploadMb", 50),
-        configuration.GetValue("Modules:Note:TrashDays", 30));
+    public NoteLimits Limits
+    {
+        get
+        {
+            // asked when needed: the container MatCloud migrates the modules' contexts with has no configuration
+            var configuration = services.GetService<IConfiguration>();
+            return new(configuration?.GetValue("Modules:Note:MaxUploadMb", 50) ?? 50, configuration?.GetValue("Modules:Note:TrashDays", 30) ?? 30);
+        }
+    }
 
     /// <summary>Null: a link share is built on the address of the request, which is MatCloud's public address behind its proxy (the contract gives it only asynchronously).</summary>
     public string? PublicUrl => null;
@@ -70,8 +76,8 @@ public sealed class CloudNoteHost(ICloudAccounts accounts, CloudPerson person, I
 
     private string ReadSprite()
     {
-        var file = environment.WebRootFileProvider.GetFileInfo(UiAssets.Sprite.TrimStart('/'));
-        if (!file.Exists)
+        var file = services.GetService<IWebHostEnvironment>()?.WebRootFileProvider.GetFileInfo(UiAssets.Sprite.TrimStart('/'));
+        if (file is null || !file.Exists)
         {
             return string.Empty;
         }

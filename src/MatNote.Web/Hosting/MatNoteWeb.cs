@@ -67,6 +67,9 @@ public static class MatNoteWeb
             }
         });
         conventions.AllowAnonymousToFolder("/Public");
+
+        // the start page of MatNote is the host's start page (the standalone MatNote at "/")
+        conventions.AddPageRoute("/Notes/Home", string.Empty);
     }
 
     /// <summary>The endpoints of MatNote's pages (the live list, behind the host's sign-in) at <see cref="NoteAddresses.BrowserApi"/>. The API for apps the host maps itself
@@ -80,6 +83,9 @@ public static class MatNoteWeb
         using var scope = services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<NoteDb>().Database.MigrateAsync(ct);
     }
+
+    /// <summary>MatNote's start page: <c>/Notes/Home</c>, also at the host's base path (<c>/</c> in the standalone MatNote, <c>/Note</c> in MatCloud).</summary>
+    public const string HomePage = "/Notes/Home";
 
     /// <summary>The Razor Pages of MatNote.Web, as page names (<c>/Notes/View</c>, <c>/Public/Share</c>): what a host serves of MatNote, and checks against its own pages.</summary>
     public static IReadOnlyList<string> PageNames { get; } = [.. new RazorCompiledItemLoader().LoadItems(typeof(MatNoteWeb).Assembly)
@@ -111,6 +117,12 @@ public static class MatNoteWeb
                     var path = (route.Template ?? string.Empty).TrimStart('~').TrimStart('/');
                     route.Template = path.Length == 0 ? trimmed : trimmed + "/" + path;
                 }
+            }
+
+            // MatNote's start page is also the base path itself (/Note): no page of MatNote names "/", which is the host's
+            if (model.ViewEnginePath == HomePage)
+            {
+                model.Selectors.Add(new SelectorModel { AttributeRouteModel = new AttributeRouteModel { Template = trimmed } });
             }
         });
     }
