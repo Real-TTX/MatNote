@@ -8,7 +8,7 @@ namespace MatNote.Localization;
 /// <summary>
 /// The texts the browser needs: the attributes of &lt;html&gt; that MatUi reads for its own dialogs and messages (lang, data-dlg-*, data-msg-required, data-copied;
 /// only MatNote's own layouts, the host's layout writes its own), and every key that starts with <c>Js.</c> as a JSON block for the scripts
-/// (<c>MatNoteHost.t('Js.Saved')</c> in <c>js/host.js</c>; a <c>type="application/json"</c> block is never executed, the CSP stays strict).
+/// (<c>MatNoteHost.t(key)</c> in <c>js/host.js</c>; a <c>type="application/json"</c> block is never executed, the CSP stays strict).
 /// </summary>
 public static class ClientTexts
 {

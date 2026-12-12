@@ -107,7 +107,8 @@ public sealed partial class TextCatalogTests
         foreach (var file in SourceFiles(".cshtml"))
         {
             var relative = Path.GetRelativePath(ProductSource, file).Replace('\\', '/');
-            var source = CommentRegex().Replace(File.ReadAllText(file), string.Empty);
+            // what Razor computes goes first (a ">" in @(a > b) is no tag); the markup inside code blocks (@{ … }, @if { … }) stays
+            var source = StripRazor(CommentRegex().Replace(File.ReadAllText(file), string.Empty), keepBlocks: true);
             foreach (var text in TextNodes(source).Concat(AttributeTexts(source)))
             {
                 if (!Allowed.Any(a => a.File == relative && a.Text == text))
@@ -167,7 +168,7 @@ public sealed partial class TextCatalogTests
     }
 
     /// <summary>Takes out what Razor computes: <c>@L["…"]</c>, <c>@(…)</c>, <c>@Model.X(…)[…]</c>, and HTML entities.</summary>
-    private static string StripRazor(string text)
+    private static string StripRazor(string text, bool keepBlocks = false)
     {
         var sb = new StringBuilder();
         for (var i = 0; i < text.Length; i++)
@@ -205,6 +206,10 @@ public sealed partial class TextCatalogTests
                         }
                     }
                 }
+            }
+            else if (text[j] == '{' && keepBlocks)
+            {
+                // a code block: its code is told apart line by line (LooksLikeCode), its markup is scanned
             }
             else if (text[j] is '(' or '{' or '[')
             {
@@ -282,7 +287,7 @@ public sealed partial class TextCatalogTests
 
     /// <summary>What stands between two tags in a code block of Razor (<c>} else {</c>, <c>var x = …;</c>), not text.</summary>
     private static bool LooksLikeCode(string text)
-        => text.StartsWith('}') || text.StartsWith('{') || text.EndsWith('{') || text.EndsWith(';') || text.EndsWith(')') && !text.Contains(' ')
+        => text.StartsWith('}') || text.StartsWith('{') || text.EndsWith('{') || text.EndsWith(';') || text.EndsWith(')') && !text.Contains(' ') && !text.StartsWith('(')
            || CodeLineRegex().IsMatch(text);
 
     private static SortedSet<string> UsedKeys()
@@ -322,7 +327,7 @@ public sealed partial class TextCatalogTests
     [GeneratedRegex(@">([^<>]+)<")]
     private static partial Regex TextNodeRegex();
 
-    [GeneratedRegex("""\s(?<name>[a-z][a-z0-9-]*)="(?<value>[^"]*)"\s*""")]
+    [GeneratedRegex(@"\s(?<name>[a-z][a-z0-9-]*)=""(?<value>[^""]*)""")]
     private static partial Regex AttributeRegex();
 
     [GeneratedRegex(@"^data-[a-z-]*(label|text|title|msg|message|tip|confirm|placeholder)[a-z-]*$")]
@@ -337,6 +342,6 @@ public sealed partial class TextCatalogTests
     [GeneratedRegex(@"[A-Za-zÄÖÜäöüß]{2,}")]
     private static partial Regex WordRegex();
 
-    [GeneratedRegex(@"^(else|if|foreach|for|var|switch|case|break|return|using|await|void|string|bool|int)\b|^//|=>|==|!=|&&|\|\|")]
+    [GeneratedRegex(@"^(else|if|foreach|for|var|switch|case|break|return|using|await|void|string|bool|int|async|Task|static|private)\b|^//|=>|==|!=|&&|\|\|")]
     private static partial Regex CodeLineRegex();
 }
