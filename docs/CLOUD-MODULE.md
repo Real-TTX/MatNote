@@ -174,8 +174,9 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 - **Step 2 and 3 (after the go, 12.12.)**: the API for apps (docs/APP-API.md), live updates and the device name (gap list) are built; the adapter
   `MatNote.CloudModule` against `MatCloud.Modules` 1.2.0 with the move of the old items through `IGeneralSync` (they stay 90 days, then the module's
   housekeeping removes them; nobody reads them meanwhile: the app keeps no collection of the general sync); the packages `MatNote.Web` + `MatNote.CloudModule`
-  (workflow `module.yml`, tag `MatNote.Module/v<version>`). German (D1, a text catalog) comes on its own branch; MatCloud's side is a pull request that waits
-  for ThixNote's client (clients first). Not yet: ThixNote's client (step 5).
+  (workflow `module.yml`, tag `MatNote.Module/v<version>`). German (D1): MatNote.Web's text catalog (English and German, the request's UI culture; MatCloud's adapter sets
+  its host's language), module 1.1.0. MatCloud's side is a pull request that waits for ThixNote's client (clients first). Not yet: ThixNote's client (step 5),
+  MatUi's Razor kit in place of the `mn-*` controls (once the kit speaks both languages and has picker, tags and colour).
 - **MatUi's Razor kit** (MatUi 0.16+, MatDesign `docs/RAZOR.md`: `<mat-field>`, `<mat-buttons>`, `<mat-table>`, `<mat-tabs>`, `_MatToolbar`, `_MatPager`,
   `_MatEmpty`, `_MatFormSummary`, `UiHtml`, `UiDates`, `UiPageModel`) replaces MatNote.Web's own controls (`<mn-field>`, `<mn-buttons>`, `<mn-table>`, `<mn-tabs>`,
   `_NoteToolbar`, `_NotePager`, `_NoteFormSummary`, parts of `Ui`), which MatNote had before the kit existed – no product library keeps such helpers. It goes

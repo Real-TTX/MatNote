@@ -4,7 +4,7 @@
     the lists, the folders, the tags, the trash) inside MatCloud's panel. On MatCloud's other pages, where the switcher only might open it, no query of MatNote
     runs: the plain entries.
 *@
-<nav class="mat-nav__scroll" aria-label="Notizen" data-nav-panel="note" hidden="@(!Model)">
+<nav class="mat-nav__scroll" aria-label="@L["Menu.Group.Notes"]" data-nav-panel="note" hidden="@(!Model)">
     <ul class="mat-nav__list">
         @if (Model)
         {
@@ -12,9 +12,9 @@
         }
         else
         {
-            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Home")">@Ui.Icon("home")<span>Notizen</span></a></li>
-            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Index")">@Ui.Icon("file-text")<span>Alle Notizen</span></a></li>
-            <li><a class="mat-nav__item" href="@Url.Page("/Shares/Index")">@Ui.Icon("share")<span>Freigaben</span></a></li>
+            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Home")">@Ui.Icon("home")<span>@L["Menu.Home"]</span></a></li>
+            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Index")">@Ui.Icon("file-text")<span>@L["Menu.AllNotes"]</span></a></li>
+            <li><a class="mat-nav__item" href="@Url.Page("/Shares/Index")">@Ui.Icon("share")<span>@L["Menu.Shares"]</span></a></li>
         }
     </ul>
 </nav>

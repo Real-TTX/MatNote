@@ -315,7 +315,7 @@ public sealed partial class TextCatalogTests
         => string.Join(',', PlaceholderRegex().Matches(text).Select(m => m.Value).Distinct().Order(StringComparer.Ordinal));
 
     // L["Key"], Text.T("Key"), MatNoteHost.t('Js.Key'), and keys written as plain strings (a ternary L[x ? "A.B" : "C.D"]): every quoted Area.Thing of the catalog's areas
-    [GeneratedRegex("""(?<!=)["'](?<key>(Common|Notes|History|Protected|Attachments|Menu|Folders|Tags|Shares|Trash|Public|Types|Export|Import|Messages|Js)\.[A-Za-z0-9.]+)["']""")]
+    [GeneratedRegex("""(?<!=)["'](?<key>(Common|Notes|History|Protected|Attachments|Menu|Folders|Tags|Shares|Trash|Public|Types|Export|Import|Messages|Js|Api)\.[A-Za-z0-9.]+)["']""")]
     private static partial Regex KeyRegex();
 
     [GeneratedRegex(@"\{\d+\}")]

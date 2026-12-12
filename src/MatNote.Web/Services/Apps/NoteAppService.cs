@@ -1,5 +1,6 @@
 using System.Text;
 using MatNote.Data;
+using MatNote.Localization;
 using Microsoft.EntityFrameworkCore;
 using ThixNote.Domain;
 
@@ -29,7 +30,7 @@ public sealed record AppResult<T>(T? Value, int Status = 200, string? Error = nu
 {
     public static AppResult<T> Ok(T value, int status = 200) => new(value, status);
 
-    public static AppResult<T> NotFound() => new(default, 404, "not_found", "This note or folder does not exist.");
+    public static AppResult<T> NotFound() => new(default, 404, "not_found", Text.T("Api.NotFound"));
 
     public static AppResult<T> Invalid(string field, string message) => new(default, 422, "invalid", message, field);
 
@@ -138,7 +139,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
 
         if (input.FolderId is { } folderId && !await OwnFolderAsync(folderId, ct))
         {
-            return AppResult<AppNote>.Invalid("folderId", "This folder does not exist.");
+            return AppResult<AppNote>.Invalid("folderId", Text.T("Api.FolderMissing"));
         }
 
         var note = new Note { OwnerId = owner, FolderId = input.FolderId, Title = title, CreateUserId = owner };
@@ -147,7 +148,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
             case "markdown" or "text" or null:
                 if ((input.Content ?? string.Empty).Length > NoteService.MaxTextLength)
                 {
-                    return AppResult<AppNote>.Invalid("content", "The text is too long.");
+                    return AppResult<AppNote>.Invalid("content", Text.T("Api.TextTooLong"));
                 }
 
                 note.Type = input.Type == "text" ? NoteType.PlainText : NoteType.Markdown;
@@ -157,18 +158,18 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
             case "protected":
                 if (Decode(input.Bytes) is not { } bytes || !ProtectedNotes.IsWellFormed(bytes))
                 {
-                    return AppResult<AppNote>.Invalid("bytes", "That is no note protected with a password.");
+                    return AppResult<AppNote>.Invalid("bytes", Text.T("Api.BytesInvalid"));
                 }
 
                 if (bytes.Length > notes.MaxFileBytes)
                 {
-                    return AppResult<AppNote>.Invalid("bytes", "The note is too big for this server.");
+                    return AppResult<AppNote>.Invalid("bytes", Text.T("Api.TooBig"));
                 }
 
                 await notes.SaveAsync(note, File(title + ProtectedNotes.Extension, bytes), null);
                 break;
             default:
-                return AppResult<AppNote>.Invalid("type", "An app makes Markdown, plain text or protected notes.");
+                return AppResult<AppNote>.Invalid("type", Text.T("Api.TypeUnknown"));
         }
 
         return AppResult<AppNote>.Ok((await RecordsAsync([note], ct))[0], 201);
@@ -190,17 +191,17 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
         if (input.Content is not null && note.Type == NoteType.Protected)
         {
             // a device that had the note as plain text never turns it back: it keeps its text apart (ThixNote's conflict copy)
-            return AppResult<AppNote>.Conflict((await RecordsAsync([note], ct))[0], "This note is protected with a password. The text was not saved.", "protected");
+            return AppResult<AppNote>.Conflict((await RecordsAsync([note], ct))[0], Text.T("Api.ProtectedMeanwhile"), "protected");
         }
 
         if (input.Content is not null && note.Type is not (NoteType.Markdown or NoteType.PlainText))
         {
-            return AppResult<AppNote>.Invalid("content", "An app changes the text of Markdown and plain text notes only.");
+            return AppResult<AppNote>.Invalid("content", Text.T("Api.TextOnlyForText"));
         }
 
         if (input.Bytes is not null && note.Type != NoteType.Protected)
         {
-            return AppResult<AppNote>.Invalid("bytes", "Protect the note first (protect).");
+            return AppResult<AppNote>.Invalid("bytes", Text.T("Api.ProtectFirst"));
         }
 
         if (input.Title is not null)
@@ -218,12 +219,12 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
         {
             if (level != Access.Owner)
             {
-                return AppResult<AppNote>.Invalid("folderId", "Only the owner moves a note.");
+                return AppResult<AppNote>.Invalid("folderId", Text.T("Api.OwnerMoves"));
             }
 
             if (input.FolderId is { } folderId && !await OwnFolderAsync(folderId, ct))
             {
-                return AppResult<AppNote>.Invalid("folderId", "This folder does not exist.");
+                return AppResult<AppNote>.Invalid("folderId", Text.T("Api.FolderMissing"));
             }
 
             note.FolderId = input.NoFolder == true ? null : input.FolderId;
@@ -233,7 +234,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
         {
             if (input.Content.Length > NoteService.MaxTextLength)
             {
-                return AppResult<AppNote>.Invalid("content", "The text is too long.");
+                return AppResult<AppNote>.Invalid("content", Text.T("Api.TextTooLong"));
             }
 
             note.Content = input.Content;
@@ -243,7 +244,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
         {
             if (Decode(input.Bytes) is not { } bytes || await protectedNotes.SaveAsync(note, bytes, notes.MaxFileBytes) is { } problem)
             {
-                return AppResult<AppNote>.Invalid("bytes", "That is no note protected with a password, or it is too big.");
+                return AppResult<AppNote>.Invalid("bytes", Text.T("Api.BytesInvalidOrTooBig"));
             }
         }
 
@@ -261,7 +262,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
 
         if (revision is not null && RevisionOf(note.UpdateDate) != revision)
         {
-            return AppResult<long>.Conflict((await RecordsAsync([note], ct))[0], "This note was changed somewhere else in the meantime.");
+            return AppResult<long>.Conflict((await RecordsAsync([note], ct))[0], Text.T("Api.NoteChanged"));
         }
 
         await notes.DeleteAsync(note);
@@ -283,7 +284,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
 
         if (Decode(input.Bytes) is not { } bytes)
         {
-            return AppResult<AppNote>.Invalid("bytes", "That is no note protected with a password.");
+            return AppResult<AppNote>.Invalid("bytes", Text.T("Api.BytesInvalid"));
         }
 
         if (await protectedNotes.ProtectAsync(note, bytes, notes.MaxFileBytes) is { } problem)
@@ -346,7 +347,7 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
 
         if (input.Base is not null && RevisionOf(folder.UpdateDate) != input.Base)
         {
-            return AppResult<AppFolder>.Conflict(Folder(folder), "This folder was changed somewhere else in the meantime.");
+            return AppResult<AppFolder>.Conflict(Folder(folder), Text.T("Api.FolderChanged"));
         }
 
         if (input.Name is not null)
@@ -398,12 +399,12 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
     {
         if (string.IsNullOrEmpty(revision))
         {
-            return AppResult<AppNote>.Invalid("base", "Send the revision of the note you changed (base).");
+            return AppResult<AppNote>.Invalid("base", Text.T("Api.BaseMissing"));
         }
 
         return RevisionOf(note.UpdateDate) == revision
             ? null
-            : AppResult<AppNote>.Conflict((await RecordsAsync([note], ct))[0], "This note was changed somewhere else in the meantime.");
+            : AppResult<AppNote>.Conflict((await RecordsAsync([note], ct))[0], Text.T("Api.NoteChanged"));
     }
 
     private async Task<List<AppNote>> RecordsAsync(IReadOnlyList<Note> list, CancellationToken ct)
@@ -444,22 +445,22 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
         var refs = await folders.RefsAsync(owner);
         if (refs.All(r => r.Id != parent))
         {
-            return "This folder does not exist.";
+            return Text.T("Api.FolderMissing");
         }
 
         if (self is { } id && FolderTree.SelfAndDescendants(refs, id).Contains(parent))
         {
-            return "A folder cannot be moved into itself or into one of its subfolders.";
+            return Text.T("Api.FolderIntoItself");
         }
 
-        return FolderTree.PathTo(refs, parent).Count >= FolderService.MaxDepth ? $"Folders can be nested {FolderService.MaxDepth} levels deep." : null;
+        return FolderTree.PathTo(refs, parent).Count >= FolderService.MaxDepth ? Text.T("Api.FolderTooDeep", FolderService.MaxDepth) : null;
     }
 
     private static string? TitleProblem(string title)
-        => title.Length == 0 ? "Please give the note a title." : title.Length > NoteService.MaxTitleLength ? $"The title is too long ({NoteService.MaxTitleLength} characters at most)." : null;
+        => title.Length == 0 ? Text.T("Api.TitleMissing") : title.Length > NoteService.MaxTitleLength ? Text.T("Api.TitleTooLong", NoteService.MaxTitleLength) : null;
 
     private static string? FolderNameProblem(string name)
-        => name.Length == 0 ? "Please enter a name." : name.Length > 120 ? "The name is too long (120 characters at most)." : null;
+        => name.Length == 0 ? Text.T("Api.NameMissing") : name.Length > 120 ? Text.T("Api.NameTooLong", 120) : null;
 
     private static DateTime ParseRevision(string? revision)
         => long.TryParse(revision, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var micro) && micro > 0

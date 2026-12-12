@@ -1,0 +1,22 @@
+{
+  "Api.NotFound": { "en": "This note or folder does not exist.", "de": "Diese Notiz oder dieser Ordner existiert nicht." },
+  "Api.FolderMissing": { "en": "This folder does not exist.", "de": "Diesen Ordner gibt es nicht." },
+  "Api.TextTooLong": { "en": "The text is too long.", "de": "Der Text ist zu lang." },
+  "Api.BytesInvalidOrTooBig": { "en": "That is no note protected with a password, or it is too big.", "de": "Das ist keine mit Kennwort geschützte Notiz, oder sie ist zu groß." },
+  "Api.BytesInvalid": { "en": "That is no note protected with a password.", "de": "Das ist keine mit Kennwort geschützte Notiz." },
+  "Api.TooBig": { "en": "The note is too big for this server.", "de": "Die Notiz ist zu groß für diesen Server." },
+  "Api.TypeUnknown": { "en": "An app makes Markdown, plain text or protected notes.", "de": "Eine App legt Markdown-Notizen, Notizen mit reinem Text oder geschützte Notizen an." },
+  "Api.ProtectedMeanwhile": { "en": "This note is protected with a password. The text was not saved.", "de": "Diese Notiz ist mit einem Kennwort geschützt. Der Text wurde nicht gespeichert." },
+  "Api.TextOnlyForText": { "en": "An app changes the text of Markdown and plain text notes only.", "de": "Eine App ändert nur den Text von Markdown-Notizen und Notizen mit reinem Text." },
+  "Api.ProtectFirst": { "en": "Protect the note first (protect).", "de": "Schütze die Notiz zuerst (protect)." },
+  "Api.OwnerMoves": { "en": "Only the owner moves a note.", "de": "Nur wem die Notiz gehört, kann sie verschieben." },
+  "Api.NoteChanged": { "en": "This note was changed somewhere else in the meantime.", "de": "Diese Notiz wurde inzwischen woanders geändert." },
+  "Api.FolderChanged": { "en": "This folder was changed somewhere else in the meantime.", "de": "Dieser Ordner wurde inzwischen woanders geändert." },
+  "Api.BaseMissing": { "en": "Send the revision of the note you changed (base).", "de": "Schicke die Revision der Notiz mit, die du geändert hast (base)." },
+  "Api.FolderIntoItself": { "en": "A folder cannot be moved into itself or into one of its subfolders.", "de": "Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden." },
+  "Api.FolderTooDeep": { "en": "Folders can be nested {0} levels deep.", "de": "Ordner lassen sich {0} Ebenen tief verschachteln." },
+  "Api.TitleTooLong": { "en": "The title is too long ({0} characters at most).", "de": "Der Titel ist zu lang (höchstens {0} Zeichen)." },
+  "Api.TitleMissing": { "en": "Please give the note a title.", "de": "Bitte gib der Notiz einen Titel." },
+  "Api.NameMissing": { "en": "Please enter a name.", "de": "Bitte gib einen Namen ein." },
+  "Api.NameTooLong": { "en": "The name is too long ({0} characters at most).", "de": "Der Name ist zu lang (höchstens {0} Zeichen)." }
+}
