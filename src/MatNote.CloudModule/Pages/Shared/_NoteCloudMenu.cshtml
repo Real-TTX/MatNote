@@ -1,0 +1,20 @@
+@model bool
+@*
+    The menu of MatNote in MatCloud's switcher (ICloudModule.MenuPartial; the model says whether it is the open one): MatNote's own items (_NoteMenu: the main action,
+    the lists, the folders, the tags, the trash) inside MatCloud's panel. On MatCloud's other pages, where the switcher only might open it, no query of MatNote
+    runs: the plain entries.
+*@
+<nav class="mat-nav__scroll" aria-label="Notizen" data-nav-panel="note" hidden="@(!Model)">
+    <ul class="mat-nav__list">
+        @if (Model)
+        {
+            <partial name="_NoteMenu" />
+        }
+        else
+        {
+            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Home")">@Ui.Icon("home")<span>Notizen</span></a></li>
+            <li><a class="mat-nav__item" href="@Url.Page("/Notes/Index")">@Ui.Icon("file-text")<span>Alle Notizen</span></a></li>
+            <li><a class="mat-nav__item" href="@Url.Page("/Shares/Index")">@Ui.Icon("share")<span>Freigaben</span></a></li>
+        }
+    </ul>
+</nav>

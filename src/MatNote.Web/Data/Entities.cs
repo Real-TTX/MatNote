@@ -295,6 +295,9 @@ public sealed class NoteImport : Entity
 
     /// <summary>Names that were too long and were cut, folders deeper than MatNote allows that were merged into the one above.</summary>
     public int Cut { get; set; }
+
+    /// <summary>When the host removed the old items of the source (MatCloud: 90 days after the move); null while they are kept.</summary>
+    public DateTime? SourceRemovedDate { get; set; }
 }
 
 /// <summary>The key a moved note or folder had in its old store, and its id in MatNote: a device renames its copy once (<c>GET legacy-ids</c>); kept 90 days.</summary>

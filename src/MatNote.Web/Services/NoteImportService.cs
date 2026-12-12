@@ -129,6 +129,25 @@ public sealed class NoteImportService(NoteDb db, Export.INotePreview preview)
         return result;
     }
 
+    /// <summary>Whether the notes of the source moved for the person already (cheap: a host asks it at every visit).</summary>
+    public Task<bool> DoneAsync(long personId, string source, CancellationToken ct = default)
+        => db.NoteImports.AnyAsync(i => i.PersonId == personId && i.Source == source, ct);
+
+    /// <summary>The new id of a moved note or folder by its old key (<c>note</c> or <c>folder</c>), while the old keys are kept.</summary>
+    public async Task<long?> NewIdAsync(long personId, string kind, string oldKey, CancellationToken ct = default)
+        => await db.LegacyIds.AsNoTracking().Where(l => l.PersonId == personId && l.Kind == kind && l.OldKey == oldKey).Select(l => (long?)l.NewId).FirstOrDefaultAsync(ct);
+
+    /// <summary>The people whose notes moved from <paramref name="source"/> longer ago than <paramref name="age"/> and whose old items are still kept there.</summary>
+    public async Task<IReadOnlyList<long>> SourcesToRemoveAsync(string source, TimeSpan age, CancellationToken ct = default)
+    {
+        var limit = DateTime.UtcNow - age;
+        return await db.NoteImports.AsNoTracking().Where(i => i.Source == source && i.SourceRemovedDate == null && i.CreateDate < limit).Select(i => i.PersonId).ToListAsync(ct);
+    }
+
+    /// <summary>The host removed the old items of the person's source.</summary>
+    public Task MarkSourceRemovedAsync(long personId, string source, CancellationToken ct = default)
+        => db.NoteImports.Where(i => i.PersonId == personId && i.Source == source).ExecuteUpdateAsync(s => s.SetProperty(i => i.SourceRemovedDate, DateTime.UtcNow), ct);
+
     /// <summary>The old keys of a person's moved notes and folders (kind, old key, new id), for a device that renames its copy once.</summary>
     public async Task<IReadOnlyList<(string Kind, string OldKey, long NewId)>> LegacyIdsAsync(long personId, CancellationToken ct = default)
         => (await db.LegacyIds.AsNoTracking().Where(l => l.PersonId == personId).OrderBy(l => l.Id).Select(l => new { l.Kind, l.OldKey, l.NewId }).ToListAsync(ct))

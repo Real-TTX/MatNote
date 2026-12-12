@@ -16,7 +16,10 @@
     <title>@title · @Ui.AppName</title>
     <link rel="icon" type="image/svg+xml" href="@look.Favicon" />
     <script src="@look.ToolkitBoot"></script>
-    <link rel="stylesheet" href="@look.ToolkitCss" />
+    @foreach (var css in look.ToolkitStylesheets)
+    {
+        <link rel="stylesheet" href="@css" />
+    }
     <partial name="_NoteHead" />
 </head>
 <body>

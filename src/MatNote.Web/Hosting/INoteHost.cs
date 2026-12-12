@@ -36,12 +36,12 @@ public sealed record NoteLimits(int MaxUploadMb, int TrashDays);
 /// </summary>
 /// <param name="Theme">system, light or dark (<c>data-theme</c>).</param>
 /// <param name="Scheme">The colour scheme (<c>data-scheme</c>): standard, paper, contrast or oled.</param>
-/// <param name="ToolkitCss">The address of <c>matui.css</c>.</param>
+/// <param name="ToolkitStylesheets">The addresses of MatUi's stylesheets, in their order (a copy's one <c>matui.css</c>, or the parts of the package).</param>
 /// <param name="ToolkitBoot">The address of <c>matui.boot.js</c>.</param>
 /// <param name="ToolkitScript">The address of <c>matui.js</c>.</param>
 /// <param name="ToolkitSprite">MatUi's icon sprite, inline (MatNote adds its own, <see cref="NoteAssets.AppIcons"/>).</param>
 /// <param name="Favicon">The address of the icon of the tab.</param>
-public sealed record NoteLook(string Theme, string Scheme, string ToolkitCss, string ToolkitBoot, string ToolkitScript, string ToolkitSprite, string Favicon);
+public sealed record NoteLook(string Theme, string Scheme, IReadOnlyList<string> ToolkitStylesheets, string ToolkitBoot, string ToolkitScript, string ToolkitSprite, string Favicon);
 
 /// <summary>
 /// The seam between MatNote and the one who hosts it: the standalone MatNote (<c>src/MatNote</c>) and MatCloud (through <c>MatNote.CloudModule</c>) implement it

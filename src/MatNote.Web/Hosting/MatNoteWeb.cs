@@ -29,6 +29,7 @@ public static class MatNoteWeb
         services.AddScoped<CurrentPerson>();
         services.AddScoped<Clock>();
         services.AddScoped<NoteLinks>();
+        services.AddSingleton<PeopleService.Cache>();
         services.AddScoped<PeopleService>();
         services.AddScoped<PersonDataService>();
         services.AddScoped<AccessService>();

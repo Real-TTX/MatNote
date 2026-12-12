@@ -350,6 +350,9 @@ namespace MatNote.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTime?>("SourceRemovedDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
 

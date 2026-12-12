@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/MatNote/MatNote.csproj" />
     <Project Path="src/MatNote.Web/MatNote.Web.csproj" />
+    <Project Path="src/MatNote.CloudModule/MatNote.CloudModule.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MatNote.Tests/MatNote.Tests.csproj" />
+    <Project Path="tests/MatNote.CloudModule.Tests/MatNote.CloudModule.Tests.csproj" />
   </Folder>
 </Solution>

@@ -20,8 +20,8 @@ copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web
 MatNote is two things in one repository: **the product** `src/MatNote.Web` (a Razor class library: its data `NoteDb` in the schema `matnote` with its own
 migrations, the business layer, the pages of notes, folders, tags, shares, trash and link shares, its scripts and styles under `_content/MatNote.Web/`) and
 **the standalone shell** `src/MatNote` (the deployable: `Program`, accounts, sessions, sign-in with TOTP, setup, account and security, administration of users,
-backups and the System page, the layout with MatNote's brand, the PWA, `/health`). MatCloud will host the same product through an adapter
-`src/MatNote.CloudModule` (step 3 of docs/CLOUD-MODULE.md, not built yet). A feature of MatNote lands in `MatNote.Web`. Rules (tests in
+backups and the System page, the layout with MatNote's brand, the PWA, `/health`). MatCloud hosts the same product through the adapter
+`src/MatNote.CloudModule` (as the packages `MatNote.Web` + `MatNote.CloudModule`). A feature of MatNote lands in `MatNote.Web`. Rules (tests in
 `tests/MatNote.Tests/Product/ArchitectureTests.cs`):
 - **MatNote.Web knows no host**: no reference to MatCloud or the shell. It asks the seam `Hosting/INoteHost` (who acts as a `NoteActor`, the base path, the
   layout, the look and the host's MatUi for its own layouts, the connection, the zone, the limits, the public address, the one person a share names by the exact
@@ -39,6 +39,15 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   (`_NoteLayoutPublic`) are MatNote's own layouts with the host's MatUi (`INoteHost.Look`). Every shared partial of the product is called `_Note…` (a host's
   partial of the same name would win).
 - The standalone MatNote takes MatNote.Web as a project; **the shell has no line for MatCloud**.
+- **The adapter** `src/MatNote.CloudModule` (`NoteModule : ICloudModule`, app `note`, home `/Note`) compiles against MatCloud's contract `MatCloud.Modules` and the
+  toolkit `MatUi` only (`$(MatCloudModulesVersion)`, `$(MatUiVersion)`, PrivateAssets="all", GitHub Packages through `nuget.config`) and the product:
+  `CloudNoteHost` (MatCloud's Actor → NoteActor, the names from the account the person filter read, `FindToShareWithAsync` → the person a share names, MatUi's
+  `UiAssets` for MatNote's own layouts), pages under `/Note` (`PrefixPages`), the API for apps `/api/v1/note` behind `IDeviceRoutes.ForApp`, the live list
+  `/live/note`, `NoteCulture` (the host's language as UI culture), `NotePersonFilter` (app on, pages for browsers only, person, the move of the old items at the
+  first visit: `NoteCloudImport` under `IGeneralSync.ChangeAsync`, removed after 90 days by `MaintainAsync`), `NoteRedirects` (old `/Note/View?key=`,
+  `/Note/Edit?key=` through `matnote."LegacyId"`), erasure = `PersonDataService.PurgeAsync`. No collection of the general sync (`SyncCollections` empty).
+  Tests: `tests/MatNote.CloudModule.Tests` (the contract's host services as fakes, `FakeCloud`). Workflow `module.yml` publishes `MatNote.Web` +
+  `MatNote.CloudModule` with one version (`MatNoteModuleVersion`) and tags `MatNote.Module/v<version>`; a change of the module needs a new version.
 - **The API for apps** (`Api/NoteApi.cs` = routes, `Services/Apps/NoteAppService.cs` = rules, docs/APP-API.md): ThixNote's sync – the change feed of the person's own notes
   and folders by revision (microseconds of `UpdateDate`), writes with `base` (409 with `current`), protected notes as their `.txts`, `shared`, `legacy-ids`. The host maps
   it behind its device guard (MatCloud: `/api/v1/note`; the standalone shell has no device sign-in yet). `Note.UpdateSource` = the device that wrote it last.

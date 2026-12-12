@@ -23,7 +23,7 @@ public sealed class StandaloneNoteHost(CurrentUser current, DatabaseInfo databas
     public NoteLook Look => new(
         current.Snapshot?.Theme ?? "system",
         current.Snapshot?.Scheme ?? "standard",
-        "/matui/matui.css?v=" + assets.Hash,
+        ["/matui/matui.css?v=" + assets.Hash],
         "/matui/matui.boot.js?v=" + assets.Hash,
         "/matui/matui.js?v=" + assets.Hash,
         assets.ToolkitSprite,

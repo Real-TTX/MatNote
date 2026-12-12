@@ -17,7 +17,10 @@
     <meta name="color-scheme" content="light dark" />
     <title>@title · @Ui.AppName</title>
     <script src="@look.ToolkitBoot"></script>
-    <link rel="stylesheet" href="@look.ToolkitCss" />
+    @foreach (var css in look.ToolkitStylesheets)
+    {
+        <link rel="stylesheet" href="@css" />
+    }
     <partial name="_NoteHead" />
 </head>
 <body class="mn-embed" data-embed="true" data-note-id="@noteId">

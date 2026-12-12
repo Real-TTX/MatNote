@@ -17,6 +17,14 @@
     <ThixNoteDomainVersion>1.1.0</ThixNoteDomainVersion>
   </PropertyGroup>
 
+  <!-- The module MatCloud takes (MatNote.Web + MatNote.CloudModule, one version, workflow module.yml, tag MatNote.Module/v<version>; docs/CLOUD-MODULE.md
+       step 3): SemVer of its own. The adapter compiles against MatCloud's contract and MatUi (both PrivateAssets="all": MatCloud supplies the assemblies). -->
+  <PropertyGroup>
+    <MatNoteModuleVersion>1.0.0</MatNoteModuleVersion>
+    <MatCloudModulesVersion>1.2.0</MatCloudModulesVersion>
+    <MatUiVersion>0.17.0</MatUiVersion>
+  </PropertyGroup>
+
   <!-- Versioning (single source of truth: Major/Minor below). CI overrides Channel / BuildNumber / BuildDate:
          release : <major>.<minor>.<build>-<date>   e.g. 0.1.42-20261014   (branch main)
          nightly : nightly-<build>-<date>                                  (branch dev)
