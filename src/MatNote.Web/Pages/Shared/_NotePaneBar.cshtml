@@ -12,7 +12,7 @@
 <div class="mn-pane-bar">
     @if (Model.TitleField)
     {
-        <input class="mn-pane-bar__title mn-pane-bar__input" type="text" name="Title" form="note-form" value="@Model.Title" maxlength="250" placeholder="Title" aria-label="Title" autocomplete="off" autofocus="@string.IsNullOrEmpty(Model.Title)" />
+        <input class="mn-pane-bar__title mn-pane-bar__input" type="text" name="Title" form="note-form" value="@Model.Title" maxlength="250" placeholder="@L["Common.Title"]" aria-label="@L["Common.Title"]" autocomplete="off" autofocus="@string.IsNullOrEmpty(Model.Title)" />
     }
     else
     {
@@ -20,28 +20,28 @@
     }
     @if (Model.TitleField && Model.Autosave)
     {
-        <span class="mn-autosave" data-autosave-status role="status">@Ui.Icon("check-circle")<span>Autosave is on</span></span>
+        <span class="mn-autosave" data-autosave-status role="status">@Ui.Icon("check-circle")<span>@L["Notes.PaneBar.Autosave"]</span></span>
     }
     @if (Model.TitleField)
     {
-        <button type="submit" form="note-form" class="mat-btn mat-btn--ghost mat-btn--icon" data-save-now aria-label="Save now" data-tip="Save now (Ctrl+S)">@Ui.Icon("save")</button>
+        <button type="submit" form="note-form" class="mat-btn mat-btn--ghost mat-btn--icon" data-save-now aria-label="@L["Notes.PaneBar.SaveNow"]" data-tip="@L["Notes.PaneBar.SaveNowTip"]">@Ui.Icon("save")</button>
     }
     @if (Model.CanEdit)
     {
-        <div class="mat-seg" role="group" aria-label="Mode" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)">
-            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/View?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/View?id={id}&embed=1" aria-pressed="@(Model.Editing || Model.Sharing || Model.History ? "false" : "true")">@Ui.Icon("eye")<span>View</span></a>
-            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/Edit?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/Edit?id={id}&embed=1" aria-pressed="@(Model.Editing ? "true" : "false")">@Ui.Icon("edit")<span>Edit</span></a>
-            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/History?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/History?id={id}&embed=1" aria-pressed="@(Model.History ? "true" : "false")" aria-label="History" data-tip="History: earlier states of this note">@Ui.Icon("history")<span class="mat-sr-only">History</span></a>
+        <div class="mat-seg" role="group" aria-label="@L["Notes.PaneBar.Mode"]" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)">
+            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/View?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/View?id={id}&embed=1" aria-pressed="@(Model.Editing || Model.Sharing || Model.History ? "false" : "true")">@Ui.Icon("eye")<span>@L["Notes.Tabs.View"]</span></a>
+            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/Edit?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/Edit?id={id}&embed=1" aria-pressed="@(Model.Editing ? "true" : "false")">@Ui.Icon("edit")<span>@L["Common.Edit"]</span></a>
+            <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Notes/History?id={Model.Id}&embed=1")" data-href="@(N.Base)/Notes/History?id={id}&embed=1" aria-pressed="@(Model.History ? "true" : "false")" aria-label="@L["History.Name"]" data-tip="@L["Notes.PaneBar.HistoryTip"]">@Ui.Icon("history")<span class="mat-sr-only">@L["History.Name"]</span></a>
             @if (Model.CanShare)
             {
-                <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Shares/Edit?noteId={Model.Id}&embed=1")" data-href="@(N.Base)/Shares/Edit?noteId={id}&embed=1" aria-pressed="@(Model.Sharing ? "true" : "false")">@Ui.Icon("share")<span>Share</span></a>
+                <a class="mat-seg__btn mn-pane-bar__mode" href="@(fresh ? "#" : $"/Shares/Edit?noteId={Model.Id}&embed=1")" data-href="@(N.Base)/Shares/Edit?noteId={id}&embed=1" aria-pressed="@(Model.Sharing ? "true" : "false")">@Ui.Icon("share")<span>@L["Common.Share"]</span></a>
             }
         </div>
     }
     @if (Model.TitleField && Model.CanDelete)
     {
         @* duplicate in the edit mode too (duplicate.js saves what is unsaved first); a new note gets its id with the first save *@
-        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)" data-duplicate="note:@(fresh ? "" : Model.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))" aria-label="Duplicate" data-tip="Make a copy of this note: same folder, tags and attachments">@Ui.Icon("layers")</button>
-        <button type="submit" form="note-form" class="mat-btn mat-btn--ghost mat-btn--icon mn-danger" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)" formnovalidate formaction="?handler=Delete" data-confirm="Move this note to the trash? You can restore it from there." data-confirm-ok="Move to trash" aria-label="Delete note" data-tip="Delete note">@Ui.Icon("trash")</button>
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)" data-duplicate="note:@(fresh ? "" : Model.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))" aria-label="@L["Common.Duplicate"]" data-tip="@L["Notes.DuplicateTip"]">@Ui.Icon("layers")</button>
+        <button type="submit" form="note-form" class="mat-btn mat-btn--ghost mat-btn--icon mn-danger" hidden="@(fresh ? "hidden" : null)" data-after-create="@(fresh ? "true" : null)" formnovalidate formaction="?handler=Delete" data-confirm="@L["Notes.DeleteConfirm"]" data-confirm-ok="@L["Notes.DeleteOk"]" aria-label="@L["Notes.Delete"]" data-tip="@L["Notes.Delete"]">@Ui.Icon("trash")</button>
     }
 </div>

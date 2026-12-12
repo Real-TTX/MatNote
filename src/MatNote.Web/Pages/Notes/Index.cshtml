@@ -20,17 +20,17 @@
     <div class="mn-listhead__tools">
     @if (Model.CanAddHere)
     {
-        <a class="mat-btn mat-btn--primary mat-btn--sm mn-newnote" href="@newNote" data-open-pane>@Ui.Icon("file-plus")<span>New note</span></a>
-        <label class="mat-btn mat-btn--secondary mat-btn--sm" data-tip="Or drop files on the list">@Ui.Icon("upload")<span>Upload files</span><input class="mat-sr-only" type="file" multiple data-upload-input aria-label="Upload files as notes" /></label>
+        <a class="mat-btn mat-btn--primary mat-btn--sm mn-newnote" href="@newNote" data-open-pane>@Ui.Icon("file-plus")<span>@L["Notes.New"]</span></a>
+        <label class="mat-btn mat-btn--secondary mat-btn--sm" data-tip="@L["Notes.Index.UploadTip"]">@Ui.Icon("upload")<span>@L["Notes.Index.Upload"]</span><input class="mat-sr-only" type="file" multiple data-upload-input aria-label="@L["Notes.Index.UploadLabel"]" /></label>
     }
     @if (Model.OwnFolder)
     {
-        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?parent=@Model.FolderId">@Ui.Icon("folder-plus")<span>New subfolder</span></a>
-        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?id=@Model.FolderId">@Ui.Icon("edit")<span>Edit folder</span></a>
+        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?parent=@Model.FolderId">@Ui.Icon("folder-plus")<span>@L["Notes.Index.NewSubfolder"]</span></a>
+        <a class="mat-btn mat-btn--secondary mat-btn--sm" href="@(N.Base)/Folders/Edit?id=@Model.FolderId">@Ui.Icon("edit")<span>@L["Notes.Index.EditFolder"]</span></a>
     }
-    <div class="mat-seg mn-layout-switch" role="group" aria-label="Layout">
-        <button type="button" class="mat-seg__btn" data-layout="split" aria-pressed="@(Model.IsSplit ? "true" : "false")" aria-label="List and note side by side" data-tip="List and note side by side">@Ui.Icon("sidebar")</button>
-        <button type="button" class="mat-seg__btn" data-layout="list" aria-pressed="@(Model.IsSplit ? "false" : "true")" aria-label="Only the list" data-tip="Only the list">@Ui.Icon("list")</button>
+    <div class="mat-seg mn-layout-switch" role="group" aria-label="@L["Notes.Index.Layout"]">
+        <button type="button" class="mat-seg__btn" data-layout="split" aria-pressed="@(Model.IsSplit ? "true" : "false")" aria-label="@L["Notes.Index.Layout.Split"]" data-tip="@L["Notes.Index.Layout.Split"]">@Ui.Icon("sidebar")</button>
+        <button type="button" class="mat-seg__btn" data-layout="list" aria-pressed="@(Model.IsSplit ? "false" : "true")" aria-label="@L["Notes.Index.Layout.List"]" data-tip="@L["Notes.Index.Layout.List"]">@Ui.Icon("list")</button>
     </div>
     </div>
 </div>
@@ -47,19 +47,19 @@
             <span class="mat-empty__icon">@Ui.Icon(Model.Toolbar.SearchActive || Model.Toolbar.ActiveFilters > 0 ? "search" : "file-text")</span>
             @if (Model.Toolbar.SearchActive || Model.Toolbar.ActiveFilters > 0)
             {
-                <div class="mat-empty__title">No note matches</div>
-                <p>Change the search or the filters, or reset them.</p>
-                <a class="mat-btn mat-btn--secondary" href="@Model.Toolbar.UrlReset()">@Ui.Icon("refresh")<span>Reset the tools</span></a>
+                <div class="mat-empty__title">@L["Notes.Index.NoMatch.Title"]</div>
+                <p>@L["Notes.Index.NoMatch.Text"]</p>
+                <a class="mat-btn mat-btn--secondary" href="@Model.Toolbar.UrlReset()">@Ui.Icon("refresh")<span>@L["Notes.Index.NoMatch.Reset"]</span></a>
             }
             else if (Model.IsFavorites)
             {
-                <div class="mat-empty__title">No favorites yet</div>
-                <p>Open a note and press the star to keep it close.</p>
+                <div class="mat-empty__title">@L["Notes.Index.NoFavorites.Title"]</div>
+                <p>@L["Notes.Index.NoFavorites.Text"]</p>
             }
             else
             {
-                <div class="mat-empty__title">Nothing here yet</div>
-                <p>Write a note, paste a prompt, or upload a document.</p>
+                <div class="mat-empty__title">@L["Notes.Index.Empty.Title"]</div>
+                <p>@L["Notes.Index.Empty.Text"]</p>
             }
         </div>
     }
@@ -67,17 +67,17 @@
     {
         @if (Model.IsSplit)
         {
-            <ul class="mn-notelist" aria-label="Notes">
+            <ul class="mn-notelist" aria-label="@L["Notes.Notes"]">
                 @foreach (var n in Model.Items)
                 {
                     <li class="mn-note-item@(n.Id == Model.SelectedId ? " is-selected" : "")" data-note-id="@n.Id" data-own="@(n.Own ? "true" : null)" data-can-edit="@(n.Own && Ui.IsText(n.Type) ? "true" : null)" data-fav="@(n.Favorite ? "true" : null)" data-file="@(Ui.IsText(n.Type) ? null : "true")" data-title="@n.Title" data-type="@n.Type" data-filename="@n.FileName" data-edit="@(n.Own && Ui.IsText(n.Type) ? "true" : null)">
                         <a class="mn-note-item__link" href="@(N.Base)/Notes/View?id=@n.Id" data-open-pane aria-current="@(n.Id == Model.SelectedId ? "true" : null)">
                             @Ui.Icon(Ui.TypeIcon(n.Type))
                             <span class="mn-note-item__text">
-                                <span class="mn-note-item__title"><span>@n.Title</span>@if (n.Favorite) { <span class="mn-star" title="Favorite">@Ui.Icon("star")<span class="mat-sr-only">Favorite</span></span> }</span>
+                                <span class="mn-note-item__title"><span>@n.Title</span>@if (n.Favorite) { <span class="mn-star" title="@L["Common.Favorite"]">@Ui.Icon("star")<span class="mat-sr-only">@L["Common.Favorite"]</span></span> }</span>
                                 <span class="mn-note-item__meta">
                                     <span>@Clock.Format(n.Updated)</span>
-                                    @if (!n.Own) { <span>Shared by @n.OwnerName</span> }
+                                    @if (!n.Own) { <span>@L["Notes.Index.SharedBy", n.OwnerName]</span> }
                                     else if (n.FolderName is not null) { <span>@n.FolderName</span> }
                                     @foreach (var t in n.Tags) { <span class="mat-tag" data-colour="@t.Color">@t.Name</span> }
                                 </span>
@@ -89,20 +89,20 @@
         }
         else
         {
-        <mn-table caption="Notes">
+        <mn-table caption="@L["Notes.Notes"]">
             <thead>
-                <tr><th scope="col">Note</th><th scope="col" class="mat-hide-md mn-wide-col">Folder</th><th scope="col" class="mat-hide-sm mn-wide-col">Type</th><th scope="col">Changed</th><th scope="col" class="mn-wide-col"><span class="mat-sr-only">Actions</span></th></tr>
+                <tr><th scope="col">@L["Notes.Note"]</th><th scope="col" class="mat-hide-md mn-wide-col">@L["Common.Folder"]</th><th scope="col" class="mat-hide-sm mn-wide-col">@L["Common.Type"]</th><th scope="col">@L["Notes.Index.Changed"]</th><th scope="col" class="mn-wide-col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var n in Model.Items)
                 {
                     <tr data-note-id="@n.Id" data-own="@(n.Own ? "true" : null)" data-can-edit="@(n.Own && Ui.IsText(n.Type) ? "true" : null)" data-fav="@(n.Favorite ? "true" : null)" data-file="@(Ui.IsText(n.Type) ? null : "true")" data-title="@n.Title" data-type="@n.Type" data-filename="@n.FileName" class="@(n.Id == Model.SelectedId ? "is-selected" : "")">
-                        <td data-label="Note">
+                        <td data-label="@L["Notes.Note"]">
                             <div class="mat-table__name">
                                 @Ui.Icon(Ui.TypeIcon(n.Type))
                                 <span>
-                                    <span class="mn-note-title"><a href="@(N.Base)/Notes/View?id=@n.Id" data-open-pane>@n.Title</a>@if (n.Favorite) { <span class="mn-star" title="Favorite">@Ui.Icon("star")<span class="mat-sr-only">Favorite</span></span> }</span>
-                                    @if (!n.Own) { <small>Shared by @n.OwnerName</small> }
+                                    <span class="mn-note-title"><a href="@(N.Base)/Notes/View?id=@n.Id" data-open-pane>@n.Title</a>@if (n.Favorite) { <span class="mn-star" title="@L["Common.Favorite"]">@Ui.Icon("star")<span class="mat-sr-only">@L["Common.Favorite"]</span></span> }</span>
+                                    @if (!n.Own) { <small>@L["Notes.Index.SharedBy", n.OwnerName]</small> }
                                     else if (n.Tags.Count > 0)
                                     {
                                         <span class="mn-tags">@foreach (var t in n.Tags) { <span class="mat-tag" data-colour="@t.Color">@t.Name</span> }</span>
@@ -110,15 +110,15 @@
                                 </span>
                             </div>
                         </td>
-                        <td data-label="Folder" class="mat-hide-md mn-wide-col">@n.FolderName</td>
-                        <td data-label="Type" class="mat-hide-sm mn-wide-col"><span class="mat-pill mat-pill--plain">@Ui.TypeName(n.Type)</span>@if (n.FileSize > 0) { <small class="mat-muted"> @Ui.Size(n.FileSize)</small> }</td>
-                        <td data-label="Changed" class="mat-mono">@Clock.Format(n.Updated)</td>
+                        <td data-label="@L["Common.Folder"]" class="mat-hide-md mn-wide-col">@n.FolderName</td>
+                        <td data-label="@L["Common.Type"]" class="mat-hide-sm mn-wide-col"><span class="mat-pill mat-pill--plain">@Ui.TypeName(n.Type)</span>@if (n.FileSize > 0) { <small class="mat-muted"> @Ui.Size(n.FileSize)</small> }</td>
+                        <td data-label="@L["Notes.Index.Changed"]" class="mat-mono">@Clock.Format(n.Updated)</td>
                         <td class="mat-table__cell-actions mn-wide-col">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/View?id=@n.Id" aria-label="Open @n.Title" data-tip="Open">@Ui.Icon("eye")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/View?id=@n.Id" aria-label="@L["Notes.Index.OpenNote", n.Title]" data-tip="@L["Common.Open"]">@Ui.Icon("eye")</a>
                                 @if (n.Own)
                                 {
-                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/Edit?id=@n.Id" aria-label="Edit @n.Title" data-tip="Edit">@Ui.Icon("edit")</a>
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes/Edit?id=@n.Id" aria-label="@L["Notes.Index.EditNote", n.Title]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
                                 }
                             </div>
                         </td>
@@ -136,7 +136,7 @@
 @if (Model.IsSplit)
 {
     <div class="mn-split__pane">
-        <iframe class="mn-split__frame" name="note-pane" title="Note" src="@Model.PaneSrc"></iframe>
+        <iframe class="mn-split__frame" name="note-pane" title="@L["Notes.Note"]" src="@Model.PaneSrc"></iframe>
     </div>
 }
 </div>

@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -79,7 +80,7 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
 
         note.IsFavorite = !note.IsFavorite;
         await db.SaveChangesAsync();
-        Flash(note.IsFavorite ? "Added to your favorites." : "Removed from your favorites.");
+        Flash(note.IsFavorite ? Text.T("Notes.View.Favorited") : Text.T("Notes.View.Unfavorited"));
         return RedirectToPage(new { id = Id, embed = EmbedValue });
     }
 
@@ -125,7 +126,7 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
 
         ViewData["Title"] = note.Title;
         ViewData["ActiveNav"] = IsOwner ? "all" : "shares";
-        var crumbs = new List<(string, string?)> { ("Notes", "/Notes") };
+        var crumbs = new List<(string, string?)> { (Text.T("Notes.Notes"), "/Notes") };
         if (IsOwner && note.FolderId is { } f)
         {
             var path = await folders.PathAsync(f, me.RequiredId);
@@ -138,15 +139,15 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
 
     public static string FormatName(ExportFormat format) => format switch
     {
-        ExportFormat.Original => "The file as it is",
-        ExportFormat.Txt => "Plain text (.txt)",
-        ExportFormat.Markdown => "Markdown (.md)",
-        ExportFormat.Html => "Web page (.html)",
-        ExportFormat.Rtf => "Rich Text Format (.rtf)",
-        ExportFormat.Docx => "Word document (.docx)",
-        ExportFormat.Pdf => "PDF (.pdf)",
-        ExportFormat.Csv => "Table (.csv)",
-        ExportFormat.Json => "Data (.json)",
+        ExportFormat.Original => Text.T("Notes.Format.Original"),
+        ExportFormat.Txt => Text.T("Notes.Format.Txt"),
+        ExportFormat.Markdown => Text.T("Notes.Format.Markdown"),
+        ExportFormat.Html => Text.T("Notes.Format.Html"),
+        ExportFormat.Rtf => Text.T("Notes.Format.Rtf"),
+        ExportFormat.Docx => Text.T("Notes.Format.Docx"),
+        ExportFormat.Pdf => Text.T("Notes.Format.Pdf"),
+        ExportFormat.Csv => Text.T("Notes.Format.Csv"),
+        ExportFormat.Json => Text.T("Notes.Format.Json"),
         _ => format.ToString(),
     };
 }

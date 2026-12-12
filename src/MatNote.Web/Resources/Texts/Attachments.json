@@ -1,0 +1,8 @@
+{
+  "Attachments.Title": { "en": "Attachments", "de": "Anhänge" },
+  "Attachments.Add": { "en": "Add files", "de": "Dateien hinzufügen" },
+  "Attachments.AddTip": { "en": "Or drop files anywhere on the page", "de": "Oder Dateien irgendwo auf die Seite ziehen" },
+  "Attachments.RemoveFile": { "en": "Remove {0}", "de": "{0} entfernen" },
+  "Attachments.Hint": { "en": "Drop files here or anywhere on the page. They stay with this note.", "de": "Zieh Dateien hierher oder irgendwo auf die Seite. Sie bleiben bei dieser Notiz." },
+  "Attachments.NotSaved": { "en": "The file could not be saved.", "de": "Die Datei konnte nicht gespeichert werden." }
+}

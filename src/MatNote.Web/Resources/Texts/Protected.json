@@ -1,0 +1,21 @@
+{
+  "Protected.Label": { "en": "Protected text", "de": "Geschützter Text" },
+  "Protected.Lead": { "en": "This note is protected with a password. It opens here, in your browser: the password and the text never reach the server.", "de": "Diese Notiz ist mit einem Kennwort geschützt. Sie öffnet sich hier, in deinem Browser: Kennwort und Text erreichen den Server nie." },
+  "Protected.SaveHint": { "en": "Saved only when you press Save: the text is encrypted with the password in this browser first.", "de": "Wird erst gespeichert, wenn du „Speichern“ drückst: Der Text wird zuerst in diesem Browser mit dem Kennwort verschlüsselt." },
+  "Protected.Save": { "en": "Save the protected text", "de": "Geschützten Text speichern" },
+  "Protected.NewPassword": { "en": "New password", "de": "Neues Kennwort" },
+  "Protected.Unprotect": { "en": "Remove the protection", "de": "Schutz entfernen" },
+  "Protected.UnprotectConfirm": { "en": "Remove the protection? The text becomes a Markdown note that the server stores as it is.", "de": "Schutz entfernen? Der Text wird zu einer Markdown-Notiz, die der Server so speichert, wie sie ist." },
+  "Protected.Lock": { "en": "Lock", "de": "Sperren" },
+
+  "Protected.WithPassword": { "en": "Protect with a password", "de": "Mit einem Kennwort schützen" },
+  "Protected.WithPasswordTip": { "en": "Encrypt the text with a password in this browser: the server keeps only the encrypted file", "de": "Den Text in diesem Browser mit einem Kennwort verschlüsseln: Der Server behält nur die verschlüsselte Datei" },
+
+  "Protected.Dialog.About": { "en": "The text is encrypted here, in your browser, and the server keeps only the encrypted file – the same as a .txts of ThixNote. Without the password nobody can open it again, not even an administrator. Earlier versions of the text are deleted; backups made before still hold it.", "de": "Der Text wird hier verschlüsselt, in deinem Browser, und der Server behält nur die verschlüsselte Datei – genau wie eine .txts von ThixNote. Ohne das Kennwort kann sie niemand mehr öffnen, auch kein Administrator. Frühere Versionen des Textes werden gelöscht; Sicherungen von vorher enthalten ihn noch." },
+  "Protected.Dialog.Repeat": { "en": "Password again", "de": "Kennwort wiederholen" },
+  "Protected.Dialog.Protect": { "en": "Protect", "de": "Schützen" },
+
+  "Protected.Unreadable": { "en": "The encrypted note is not readable.", "de": "Die verschlüsselte Notiz ist nicht lesbar." },
+  "Protected.Conflict.Save": { "en": "This note was changed somewhere else in the meantime. Nothing was saved: copy your text, then reload the note.", "de": "Diese Notiz wurde inzwischen woanders geändert. Nichts wurde gespeichert: Kopiere deinen Text und lade die Notiz dann neu." },
+  "Protected.Conflict.Protect": { "en": "This note was changed somewhere else in the meantime. Reload it before you protect it.", "de": "Diese Notiz wurde inzwischen woanders geändert. Lade sie neu, bevor du sie schützt." }
+}

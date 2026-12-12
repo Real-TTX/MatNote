@@ -43,28 +43,28 @@ else if (!Model.IsNew)
 
     @if (!Model.IsOwner)
     {
-        <div class="mat-alert mat-alert--info">@Ui.Icon("share")<div class="mat-alert__body">This note was shared with you. You can change its title and its text.</div></div>
+        <div class="mat-alert mat-alert--info">@Ui.Icon("share")<div class="mat-alert__body">@L["Notes.Edit.SharedInfo"]</div></div>
     }
 
     <div class="mat-card mn-edit-card">
-        <div class="mat-card__head">@Ui.Icon(Model.IsNew ? "file-plus" : Ui.TypeIcon(Model.Type))<span class="mat-card__title">@(Model.IsNew ? "New note" : Ui.TypeName(Model.Type))</span></div>
+        <div class="mat-card__head">@Ui.Icon(Model.IsNew ? "file-plus" : Ui.TypeIcon(Model.Type))<span class="mat-card__title">@(Model.IsNew ? L["Notes.New"].Value : Ui.TypeName(Model.Type))</span></div>
         <div class="mat-card__body mn-edit-body">
             <div class="mat-form__grid mn-edit-meta">
                 @if (!Model.Embed)
                 {
-                    <mn-field name="Title" label="Title" required full value="@Model.Title" maxlength="250" autofocus msg-required="Please give the note a title." />
+                    <mn-field name="Title" label="@L["Common.Title"]" required full value="@Model.Title" maxlength="250" autofocus msg-required="@L["Notes.Edit.TitleRequired"]" />
                 }
 
                 @if (Model.IsNew)
                 {
-                    <mn-field name="Kind" kind="select" label="Type" full value="@Model.Kind" options="EditModel.Kinds" hint="The type is chosen once. A text file you upload becomes a text note." />
+                    <mn-field name="Kind" kind="select" label="@L["Common.Type"]" full value="@Model.Kind" options="EditModel.Kinds" hint="@L["Notes.Edit.Kind.Hint"]" />
                 }
 
                 @if (Model.IsOwner)
                 {
-                    <mn-field name="Folder" kind="picker" label="Folder" optional value="@Model.Folder" options="Model.FolderChoices" placeholder="No folder" picker="search clearable" />
-                    <mn-field name="Tags" kind="tags" label="Tags" optional value="@Model.Tags" options="Model.TagChoices" placeholder="Add a tag" hint="Press Enter or a comma to add one; a new name makes a new tag." />
-                    <mn-field name="Favorite" kind="switch" label="Favorite" full="@(!Model.Embed)" value="@Model.Favorite.ToString()" />
+                    <mn-field name="Folder" kind="picker" label="@L["Common.Folder"]" optional value="@Model.Folder" options="Model.FolderChoices" placeholder="@L["Notes.Edit.NoFolder"]" picker="search clearable" />
+                    <mn-field name="Tags" kind="tags" label="@L["Common.Tags"]" optional value="@Model.Tags" options="Model.TagChoices" placeholder="@L["Notes.Edit.AddTag"]" hint="@L["Notes.Edit.TagsHint"]" />
+                    <mn-field name="Favorite" kind="switch" label="@L["Common.Favorite"]" full="@(!Model.Embed)" value="@Model.Favorite.ToString()" />
                 }
             </div>
 
@@ -73,11 +73,11 @@ else if (!Model.IsNew)
                 @if (Model.IsNew || Model.Type == NoteType.RichText)
                 {
                     <div class="mat-field mat-field--full@(Model.ErrorFor("Content") is null ? "" : " is-invalid")" @Html.Raw(Model.IsNew ? "data-show-if=\"#Kind\" data-show-value=\"RichText\"" : "")>
-                        <label class="mat-label" for="RichContent">Text</label>
+                        <label class="mat-label" for="RichContent">@L["Notes.Text"]</label>
                         <div class="mn-editor" data-editor>
-                            <textarea class="mat-textarea mn-editor__source mat-mono" id="RichContent" name="Content" rows="14" aria-label="Text of the note">@Model.Content</textarea>
+                            <textarea class="mat-textarea mn-editor__source mat-mono" id="RichContent" name="Content" rows="14" aria-label="@L["Notes.Edit.TextLabel"]">@Model.Content</textarea>
                         </div>
-                        <span class="mat-hint mn-hint-note">Type <kbd>[[</kbd> or use the link button in the bar to link another note: when you export this note, the linked note is copied into it. <kbd>Ctrl</kbd> + click opens a link. Write <code>{{name}}</code> (or <code>{{name|default}}</code>) for a value that is asked when the note is copied or exported.</span>
+                        <span class="mat-hint mn-hint-note">@L["Notes.Edit.Hint.Type"] <kbd>[[</kbd> @L["Notes.Edit.Hint.RichLink"] <kbd>@L["Notes.Edit.Hint.Ctrl"]</kbd> @L["Notes.Edit.Hint.Click"] @L["Notes.Edit.Hint.Write"] <code>{{name}}</code> @L["Notes.Edit.Hint.ValueOr"] <code>{{name|default}}</code>@L["Notes.Edit.Hint.Value"]</span>
                         <span class="mat-error" aria-live="polite">@Model.ErrorFor("Content")</span>
                     </div>
                 }
@@ -85,26 +85,26 @@ else if (!Model.IsNew)
                 @if (Model.IsNew || Model.Type is NoteType.PlainText or NoteType.Markdown)
                 {
                     <div class="mat-field mat-field--full@(Model.ErrorFor("Content") is null ? "" : " is-invalid")" @Html.Raw(Model.IsNew ? "data-show-if=\"#Kind\" data-show-value=\"PlainText,Markdown\"" : "")>
-                        <label class="mat-label" for="TextContent">Text</label>
+                        <label class="mat-label" for="TextContent">@L["Notes.Text"]</label>
                         @if (Model.Embed)
                         {
                             <div class="mn-ribbon">
-                                <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-note-link-open="#TextContent" data-tip="Link a note (or type [[)">@Ui.Icon("note-link")<span>Link a note</span></button>
+                                <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-note-link-open="#TextContent" data-tip="@L["Notes.Edit.LinkNoteTip"]">@Ui.Icon("note-link")<span>@L["Notes.Edit.LinkNote"]</span></button>
                             </div>
                         }
-                        <textarea class="mat-textarea mat-mono" id="TextContent" name="Content" rows="16" aria-label="Text of the note" data-note-links="#TextContent-links">@Model.Content</textarea>
-                        <div class="mn-links" id="TextContent-links" aria-label="Linked notes" hidden></div>
+                        <textarea class="mat-textarea mat-mono" id="TextContent" name="Content" rows="16" aria-label="@L["Notes.Edit.TextLabel"]" data-note-links="#TextContent-links">@Model.Content</textarea>
+                        <div class="mn-links" id="TextContent-links" aria-label="@L["Notes.LinkedNotes"]" hidden></div>
                         <span class="mat-hint mn-hint-note">
-                            Type <kbd>[[</kbd> to link a note (written as <code>[Title](note:ID)</code>), or
-                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-note-link-open="#TextContent">@Ui.Icon("note-link")<span>choose a note</span></button>.
-                            Write <code>{{name}}</code> (or <code>{{name|default}}</code>) for a value that is asked when the note is copied or exported.
+                            @L["Notes.Edit.Hint.Type"] <kbd>[[</kbd> @L["Notes.Edit.Hint.PlainLink"] <code>@L["Notes.Edit.Hint.PlainSyntax"]</code>@L["Notes.Edit.Hint.PlainOr"]
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-note-link-open="#TextContent">@Ui.Icon("note-link")<span>@L["Notes.Edit.Hint.Choose"]</span></button>.
+                            @L["Notes.Edit.Hint.Write"] <code>{{name}}</code> @L["Notes.Edit.Hint.ValueOr"] <code>{{name|default}}</code>@L["Notes.Edit.Hint.Value"]
                         </span>
                         <span class="mat-error" aria-live="polite">@Model.ErrorFor("Content")</span>
                         @if (canProtect)
                         {
                             <div class="mat-btn-row mat-btn-row--plain">
                                 <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="protect-dialog" data-protect-mode="protect" aria-haspopup="dialog"
-                                        data-tip="Encrypt the text with a password in this browser: the server keeps only the encrypted file">@Ui.Icon("lock")<span>Protect with a password</span></button>
+                                        data-tip="@L["Protected.WithPasswordTip"]">@Ui.Icon("lock")<span>@L["Protected.WithPassword"]</span></button>
                             </div>
                         }
                     </div>
@@ -117,14 +117,14 @@ else if (!Model.IsNew)
                 else if (isFile || Model.IsNew)
                 {
                     <div class="mat-field mat-field--full@(Model.ErrorFor("Upload") is null ? "" : " is-invalid")" @Html.Raw(Model.IsNew ? "data-show-if=\"#Kind\" data-show-value=\"File\"" : "")>
-                        <label class="mat-label" for="Upload">@(Model.IsNew ? "File" : "Replace the file") @if (Model.IsNew) { <span class="mat-req" aria-hidden="true">*</span> } else { <span class="mat-opt">(optional)</span> }</label>
+                        <label class="mat-label" for="Upload">@(Model.IsNew ? L["Notes.Edit.File"] : L["Notes.Edit.ReplaceFile"]) @if (Model.IsNew) { <span class="mat-req" aria-hidden="true">*</span> } else { <span class="mat-opt">(@L["Common.Optional"])</span> }</label>
                         <input class="mat-input" type="file" id="Upload" name="Upload" aria-describedby="Upload-hint Upload-error" />
                         <span class="mat-hint" id="Upload-hint">
                             @if (!Model.IsNew && Model.Existing is { FileName: not null } existing)
                             {
-                                <text>Now: <strong>@existing.FileName</strong> (@Ui.Size(existing.FileSize)). </text>
+                                <text>@L["Notes.Edit.FileNow"] <strong>@existing.FileName</strong> (@Ui.Size(existing.FileSize)). </text>
                             }
-                            Word (.docx), Excel (.xlsx), PDF or any other file, up to the limit of this server.
+                            @L["Notes.Edit.FileHint"]
                         </span>
                         <span class="mat-error" id="Upload-error" aria-live="polite">@Model.ErrorFor("Upload")</span>
                     </div>
@@ -142,14 +142,14 @@ else if (!Model.IsNew)
     {
         @if (autosave)
         {
-            <p class="mn-autosave" data-autosave-status role="status">@Ui.Icon("check-circle")<span>Changes are saved while you type.</span></p>
+            <p class="mn-autosave" data-autosave-status role="status">@Ui.Icon("check-circle")<span>@L["Notes.Edit.Autosave"]</span></p>
         }
 
-        <mn-buttons save="Save note" back="@back" delete-handler="@(Model.IsNew || !Model.IsOwner ? null : "Delete")" delete-label="Delete note" delete-ok="Move to trash"
-                    delete-confirm="Move this note to the trash? You can restore it from there.">
+        <mn-buttons save="@L["Notes.Edit.Save"]" back="@back" delete-handler="@(Model.IsNew || !Model.IsOwner ? null : "Delete")" delete-label="@L["Notes.Delete"]" delete-ok="@L["Notes.DeleteOk"]"
+                    delete-confirm="@L["Notes.DeleteConfirm"]">
             @if (!Model.IsNew && Model.IsOwner)
             {
-                <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="note:@Model.Id" data-tip="Make a copy of this note: same folder, tags and attachments">@Ui.Icon("layers")<span>Duplicate</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="note:@Model.Id" data-tip="@L["Notes.DuplicateTip"]">@Ui.Icon("layers")<span>@L["Common.Duplicate"]</span></button>
             }
         </mn-buttons>
     }
@@ -161,19 +161,19 @@ else if (!Model.IsNew)
         <div class="mat-dialog__form">
             <div class="mat-dialog__head">
                 @Ui.Icon("note-link")
-                <h2 class="mat-dialog__title" id="note-link-title">Link to a note</h2>
-                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">@Ui.Icon("x")</button>
+                <h2 class="mat-dialog__title" id="note-link-title">@L["Notes.Edit.LinkDialog.Title"]</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="@L["Common.Close"]">@Ui.Icon("x")</button>
             </div>
             <div class="mat-dialog__body">
                 <div class="mat-field">
-                    <label class="mat-label" for="note-link-q">Search your notes</label>
-                    <input class="mat-input" type="search" id="note-link-q" autocomplete="off" placeholder="A title" />
+                    <label class="mat-label" for="note-link-q">@L["Notes.Edit.LinkDialog.Search"]</label>
+                    <input class="mat-input" type="search" id="note-link-q" autocomplete="off" placeholder="@L["Notes.Edit.LinkDialog.Placeholder"]" />
                 </div>
-                <ul class="mn-lookup__list" aria-label="Notes"></ul>
+                <ul class="mn-lookup__list" aria-label="@L["Notes.Notes"]"></ul>
             </div>
             <div class="mat-dialog__foot">
                 <div class="mat-btn-row mat-btn-row--plain">
-                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>@L["Common.Cancel"]</button>
                 </div>
             </div>
         </div>
