@@ -169,6 +169,10 @@ namespace MatNote.Data.Migrations
                     b.Property<DateTime>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("UpdateSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<short>("UpdateState")
                         .HasColumnType("smallint");
 
@@ -345,6 +349,9 @@ namespace MatNote.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("SourceRemovedDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("UpdateDate")
                         .HasColumnType("timestamp with time zone");

@@ -9,10 +9,20 @@ namespace MatNote.Services;
 /// MatNote's people (<see cref="Person"/>): a row per account of the host that acts in MatNote or is named by a share, with the account's id, sign-in name and
 /// display name as the host gives them. The row is made (or its names brought up to date) before a page of MatNote runs and when a share names a person.
 /// </summary>
-public sealed class PeopleService(NoteDb db)
+public sealed class PeopleService(NoteDb db, PeopleService.Cache known)
 {
-    // what is known to be in the database already, so a page asks once per process and change of name (one instance: MatNote and MatCloud each run as one)
-    private static readonly ConcurrentDictionary<long, (string Username, string DisplayName)> Known = new();
+    /// <summary>What is known to be in the database already, so a page asks once per application and change of name (a singleton of the host's container).</summary>
+    public sealed class Cache
+    {
+        private readonly ConcurrentDictionary<long, (string Username, string DisplayName)> _known = new();
+
+        public bool Has(long id, (string, string) names) => _known.TryGetValue(id, out var k) && k == names;
+
+        public void Set(long id, (string, string) names) => _known[id] = names;
+
+        /// <summary>Forgets one person (their row was deleted).</summary>
+        public void Forget(long id) => _known.TryRemove(id, out _);
+    }
 
     public Task EnsureAsync(NoteActor actor, CancellationToken ct = default) => EnsureAsync(actor.PersonId, actor.SignInName, actor.DisplayName, ct);
 
@@ -22,7 +32,7 @@ public sealed class PeopleService(NoteDb db)
     {
         username = Cut(username, 254);
         displayName = Cut(displayName, 120);
-        if (Known.TryGetValue(id, out var known) && known == (username, displayName))
+        if (known.Has(id, (username, displayName)))
         {
             return;
         }
@@ -48,11 +58,8 @@ public sealed class PeopleService(NoteDb db)
             db.ChangeTracker.Clear();
         }
 
-        Known[id] = (username, displayName);
+        known.Set(id, (username, displayName));
     }
-
-    /// <summary>Forgets what is cached (a test that starts with an empty database).</summary>
-    internal static void Forget() => Known.Clear();
 
     private static string Cut(string text, int max) => text.Length <= max ? text : text[..max];
 }

@@ -1,0 +1,24 @@
+@inject INoteHost Host
+@*
+    The layout of MatNote's pages inside any host's layout (MatDesign docs/PRODUCT-MODULES.md section 1): the host draws its shell (menu, bar, brand, the page's
+    title from ViewData), this one adds what every page of MatNote needs after the host's MatUi script – its icons, where its pages and its live address are,
+    the anti-forgery token and its scripts (_NoteScripts) – and hands the page's sections TopActions and Scripts through. A host that draws _NoteScripts itself on
+    its other pages (the standalone MatNote) skips it while ViewData["MatNote.Layout"] is set.
+*@
+@{
+    Layout = Host.Layout;
+    ViewData["MatNote.Layout"] = true;
+}
+@if (IsSectionDefined("TopActions"))
+{
+    @section TopActions {
+        @await RenderSectionAsync("TopActions", required: false)
+    }
+}
+
+@RenderBody()
+
+@section Scripts {
+    <partial name="_NoteScripts" model="NoteScripts.Full" />
+    @await RenderSectionAsync("Scripts", required: false)
+}

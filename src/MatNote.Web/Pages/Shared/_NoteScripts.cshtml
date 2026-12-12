@@ -1,4 +1,5 @@
 @model NoteScripts
+@inject NoteAddresses Addresses
 @*
     MatNote's part of the end of a page, drawn after MatUi's script: by the host's layout (NoteScripts.Full) and by MatNote's own layouts (Embed, Public).
     It brings MatNote's icons, the texts of the scripts (#mn-texts: the catalog's Js.* keys in the request's language, read with MatNoteHost.t), the base address of its pages for the scripts (data-matnote-base, js/host.js: MatNoteHost.page(path)), the anti-forgery token
@@ -6,7 +7,7 @@
 *@
 @Html.Raw(NoteAssets.AppIcons)
 @ClientTexts.Script()
-<div id="mn-shell" data-matnote-base="@N.Base" hidden></div>
+<div id="mn-shell" data-matnote-base="@N.Base" data-matnote-live="@(Context.Request.PathBase + Addresses.BrowserApi)" hidden></div>
 @if (Model != NoteScripts.Public)
 {
     <form hidden data-matnote-token>@Html.AntiForgeryToken()</form>
@@ -29,6 +30,7 @@
 {
     <script src="~/_content/MatNote.Web/js/contextmenu.js" asp-append-version="true"></script>
     <script src="~/_content/MatNote.Web/js/dragout.js" asp-append-version="true"></script>
+    <script src="~/_content/MatNote.Web/js/live.js" asp-append-version="true"></script>
 }
 @if (Model == NoteScripts.Embed)
 {

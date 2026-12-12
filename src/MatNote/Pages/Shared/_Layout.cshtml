@@ -146,8 +146,12 @@
     }
 
     <script src="~/matui/matui.js" asp-append-version="true"></script>
-    @* MatNote's icons, the base of its pages, the anti-forgery token the scripts send (theme button, share dialogs) and its scripts *@
-    <partial name="_NoteScripts" model="NoteScripts.Full" />
+    @* MatNote's icons, the base of its pages, the anti-forgery token the scripts send (theme button, share dialogs) and its scripts: MatNote's pages bring them with
+       their _NoteLayout (in the section Scripts), the shell's own pages get them here *@
+    @if (ViewData["MatNote.Layout"] is not true)
+    {
+        <partial name="_NoteScripts" model="NoteScripts.Full" />
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

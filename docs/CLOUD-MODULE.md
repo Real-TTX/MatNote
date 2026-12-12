@@ -25,16 +25,14 @@ MatNote takes the package **`ThixNote.Domain`** (version `$(ThixNoteDomainVersio
 writes no second implementation of what it covers:
 
 - **the format of a protected note** (`NoteEncryption`): the server never encrypts or decrypts, but it refuses bytes that are not a protected note, and
-  it asks the package for that (`ProtectedNotes.IsWellFormed`: the package reads the header; MatNote does not know the layout). The browser code that
+  it asks the package for that (`NoteEncryption.IsWellFormed` of ThixNote.Domain 1.1: the magic, a whole header, iterations; MatNote does not know the layout). The browser code that
   opens and saves a protected note (`note-crypt-core.js`) moves into MatNote and is held to the package by its fixtures (`fixtures/encryption.json` of
   the package, run in Node by a test, as MatCloud does today). After the switch MatCloud's copy is deleted with `MatCloud.Apps.Note`: then there is one
   browser implementation (MatNote) and one C# implementation (`ThixNote.Domain`), and the fixtures keep them alike.
 - **the items of the general sync** (`NoteData`, `NoteItems`: JSON, content hash): only the import of MatCloud's old items reads them (section 3). The
   content hash of a protected note is the package's (`NoteItems.HashOf`); MatNote's `NoteFile.Sha256` is the same value (SHA-256, lower-case hex).
 
-Not covered by the package and so MatNote's own: everything about a database note (types, folders as rows, tags, links, shares, history). A follow-up
-for ThixNote.Domain 1.1 (not part of this work): a real member `NoteEncryption.IsWellFormed(bytes)` (header and iterations), so MatNote stops asking
-through `Decrypt` with an empty key.
+Not covered by the package and so MatNote's own: everything about a database note (types, folders as rows, tags, links, shares, history).
 
 ### 1.2 Protected notes in MatNote: the server can never read one
 
@@ -173,14 +171,18 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 - **ThixNote.Domain** (1.1) is taken as the package; **protected notes** (1.2) are built as described, with the browser code held to the package's fixtures.
 - **The import** (1.4, product side): `NoteImportService` (tables `matnote."NoteImport"` and `matnote."LegacyId"`, migration `NoteImports`; the housekeeping forgets
   the old keys after 90 days). The adapter that reads MatCloud's items and calls it is step 3/4.
-- Not yet: the app API, live updates and the device name (gap list), German (D1), the adapter, ThixNote's client.
+- **Step 2 and 3 (after the go, 12.12.)**: the API for apps (docs/APP-API.md), live updates and the device name (gap list) are built; the adapter
+  `MatNote.CloudModule` against `MatCloud.Modules` 1.2.0 with the move of the old items through `IGeneralSync` (they stay 90 days, then the module's
+  housekeeping removes them; nobody reads them meanwhile: the app keeps no collection of the general sync); the packages `MatNote.Web` + `MatNote.CloudModule`
+  (workflow `module.yml`, tag `MatNote.Module/v<version>`). German (D1, a text catalog) comes on its own branch; MatCloud's side is a pull request that waits
+  for ThixNote's client (clients first). Not yet: ThixNote's client (step 5).
 - **MatUi's Razor kit** (MatUi 0.16+, MatDesign `docs/RAZOR.md`: `<mat-field>`, `<mat-buttons>`, `<mat-table>`, `<mat-tabs>`, `_MatToolbar`, `_MatPager`,
   `_MatEmpty`, `_MatFormSummary`, `UiHtml`, `UiDates`, `UiPageModel`) replaces MatNote.Web's own controls (`<mn-field>`, `<mn-buttons>`, `<mn-table>`, `<mn-tabs>`,
   `_NoteToolbar`, `_NotePager`, `_NoteFormSummary`, parts of `Ui`), which MatNote had before the kit existed – no product library keeps such helpers. It goes
   together with German (D1), because the kit's texts are German: switched alone it would make the English standalone MatNote half German. Two kinds of
   `<mn-field>` the kit does not have, `picker` (a searchable select) and `tags`, and the `colour` field, go to MatUi first (a change of MatDesign) or stay
   MatNote's until then. The adapter (step 3) is built on `MatCloud.Modules` 1.2.0 (`IGeneralSync` for the import, `Stylesheets`/`Scripts` for `_NoteHead`/`_NoteScripts`).
-- Follow-ups outside MatNote: ThixNote.Domain 1.1 with a member `NoteEncryption.IsWellFormed` (header and iterations); the catalog's name of ThixNote (D8).
+- ThixNote.Domain 1.1.0 (ThixNote dev 99d6cf4) brought `NoteEncryption.IsWellFormed`; MatNote takes it. Outside MatNote: the catalog's name of ThixNote (D8).
 
 ## 5. Decisions for the owner
 

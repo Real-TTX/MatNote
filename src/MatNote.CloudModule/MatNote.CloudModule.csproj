@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The adapter of MatNote for MatCloud (MatDesign docs/PRODUCT-MODULES.md, docs/CLOUD-MODULE.md step 3): NoteModule : ICloudModule translates MatCloud's
+       accounts, routes and housekeeping into MatNote.Web. It compiles against the contract MatCloud.Modules and the toolkit MatUi only (PrivateAssets="all":
+       MatCloud supplies the assemblies) and against the product; never MatCloud.Core. Packed with MatNote.Web under one version by the workflow module.yml
+       (tag MatNote.Module/v<version>). -->
+  <PropertyGroup>
+    <RootNamespace>MatNote.CloudModule</RootNamespace>
+    <AssemblyName>MatNote.CloudModule</AssemblyName>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Version>$(MatNoteModuleVersion)</Version>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <Description>MatNote as MatCloud's module "note": the adapter.</Description>
+    <RepositoryUrl>https://github.com/Real-TTX/MatNote</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MatCloud.Modules" Version="$(MatCloudModulesVersion)" PrivateAssets="all" />
+    <PackageReference Include="MatUi" Version="$(MatUiVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MatNote.Web\MatNote.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatNote.CloudModule.Tests" />
+  </ItemGroup>
+
+</Project>

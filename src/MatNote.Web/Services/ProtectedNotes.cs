@@ -20,32 +20,8 @@ public sealed class ProtectedNotes(NoteDb db, NoteService notes)
 
     public const string ContentType = "application/octet-stream";
 
-    /// <summary>
-    /// Whether the bytes are a protected note of ThixNote's format. The package reads the header (MatNote does not know the layout): an empty key is refused for its
-    /// salt only after the header was read, so a well-formed file says "wrong password" and anything else "no such file". Nothing is derived or decrypted.
-    /// (ThixNote.Domain 1.1 may offer this as a member of its own.)
-    /// </summary>
-    public static bool IsWellFormed(byte[]? bytes)
-    {
-        if (bytes is null || !NoteEncryption.LooksEncrypted(bytes))
-        {
-            return false;
-        }
-
-        try
-        {
-            NoteEncryption.Decrypt(bytes, new EncryptionKey([], [], 0));
-            return false;
-        }
-        catch (InvalidPasswordException)
-        {
-            return true;
-        }
-        catch (InvalidNoteFileException)
-        {
-            return false;
-        }
-    }
+    /// <summary>Whether the bytes are a protected note of ThixNote's format: the package decides (the magic, a whole header, iterations; nothing is derived or decrypted).</summary>
+    public static bool IsWellFormed(byte[]? bytes) => NoteEncryption.IsWellFormed(bytes);
 
     /// <summary>A file name is a protected note when it ends with .txts and its bytes are well-formed (an upload, an import, a copy).</summary>
     public static bool IsProtectedFile(string? fileName, byte[]? bytes)

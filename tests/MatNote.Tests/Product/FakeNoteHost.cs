@@ -19,7 +19,7 @@ internal sealed class FakeNoteHost(string connectionString) : INoteHost
 
     public string Layout => "_Layout";
 
-    public NoteLook Look => new("system", "standard", "/matui.css", "/matui.boot.js", "/matui.js", string.Empty, "/favicon.svg");
+    public NoteLook Look => new("system", "standard", ["/matui.css"], "/matui.boot.js", "/matui.js", string.Empty, "/favicon.svg");
 
     public string ConnectionString { get; } = connectionString;
 
@@ -45,7 +45,6 @@ internal sealed class FakeNoteHost(string connectionString) : INoteHost
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<NoteDb>().Database.MigrateAsync();
-        Services.PeopleService.Forget();
         if (Actor is { } actor)
         {
             await scope.ServiceProvider.GetRequiredService<Services.PeopleService>().EnsureAsync(actor);

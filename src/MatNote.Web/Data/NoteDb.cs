@@ -1,5 +1,7 @@
+using System.Data.Common;
 using MatNote.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace MatNote.Data;
 
@@ -10,9 +12,12 @@ namespace MatNote.Data;
 /// <see cref="SaveChangesAsync(bool, CancellationToken)"/> with the person who acts), and a record with an <c>UpdateState</c> is deleted softly
 /// (0 = deleted, 1 = created, 2 = updated).
 /// </summary>
-public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = null) : DbContext(options)
+public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = null, Services.NoteSignals? signals = null) : DbContext(options)
 {
     public const string Schema = "matnote";
+
+    // whose live list is told once the transaction of these saves is committed (a list that reloads before would not see them)
+    private readonly List<long> _pending = [];
 
     public DbSet<Person> People => Set<Person>();
 
@@ -43,6 +48,8 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
     /// <summary>The options of MatNote's context on the host's PostgreSQL: the history of its migrations is in its own schema.</summary>
     public static DbContextOptionsBuilder Use(DbContextOptionsBuilder options, string connectionString)
         => options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.AddInterceptors(CommitSignals.Instance);
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -77,6 +84,7 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
             e.Property(x => x.Title).HasMaxLength(250);
             e.Property(x => x.FileName).HasMaxLength(260);
             e.Property(x => x.ContentType).HasMaxLength(150);
+            e.Property(x => x.UpdateSource).HasMaxLength(100);
             e.HasQueryFilter(x => x.UpdateState != SoftEntity.Deleted);
         });
 
@@ -170,13 +178,102 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        Audit.Stamp(ChangeTracker, host?.Actor?.PersonId);
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        var touched = Before();
+        var count = base.SaveChanges(acceptAllChangesOnSuccess);
+        Signal(touched);
+        return count;
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        Audit.Stamp(ChangeTracker, host?.Actor?.PersonId);
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        var touched = Before();
+        var count = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        Signal(touched);
+        return count;
+    }
+
+    /// <summary>Tells the live lists now, or after the commit of the transaction the saves are in.</summary>
+    private void Signal(List<long> touched)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            signals?.Changed(touched);
+        }
+        else
+        {
+            _pending.AddRange(touched);
+        }
+    }
+
+    private void Committed(bool done)
+    {
+        if (done)
+        {
+            signals?.Changed(_pending);
+        }
+
+        _pending.Clear();
+    }
+
+    /// <summary>Tells the live lists after a commit (and forgets after a rollback).</summary>
+    private sealed class CommitSignals : DbTransactionInterceptor
+    {
+        public static readonly CommitSignals Instance = new();
+
+        public override void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData) => (eventData.Context as NoteDb)?.Committed(true);
+
+        public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            (eventData.Context as NoteDb)?.Committed(true);
+            return Task.CompletedTask;
+        }
+
+        public override void TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData) => (eventData.Context as NoteDb)?.Committed(false);
+
+        public override Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            (eventData.Context as NoteDb)?.Committed(false);
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// The audit columns, where a note was written (the device of the API for apps, or a browser), and whose live list is to be told: the owners of the notes,
+    /// folders and tags that change, and the people a changed share names.
+    /// </summary>
+    private List<long> Before()
+    {
+        var actor = host?.Actor;
+        Audit.Stamp(ChangeTracker, actor?.PersonId);
+        var touched = new List<long>();
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            switch (entry.Entity)
+            {
+                case Note note:
+                    // what was written (a new note, its title, its text, its file), not a favourite or a move
+                    if (entry.State == EntityState.Added || (entry.State == EntityState.Modified
+                        && (entry.Property(nameof(Note.Title)).IsModified || entry.Property(nameof(Note.Content)).IsModified || entry.Property(nameof(Note.FileSize)).IsModified)))
+                    {
+                        note.UpdateSource = actor?.Channel == NoteChannel.Device ? actor.DeviceName : null;
+                    }
+
+                    touched.Add(note.OwnerId);
+                    break;
+                case Folder folder:
+                    touched.Add(folder.OwnerId);
+                    break;
+                case Share share:
+                    touched.Add(share.OwnerId);
+                    if (share.SharedWithUserId is { } with)
+                    {
+                        touched.Add(with);
+                    }
+
+                    break;
+            }
+        }
+
+        return touched;
     }
 }

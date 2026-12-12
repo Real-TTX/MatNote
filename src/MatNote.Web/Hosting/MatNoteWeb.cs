@@ -20,8 +20,12 @@ namespace MatNote.Hosting;
 public static class MatNoteWeb
 {
     /// <summary>MatNote's services. The host registers its <see cref="INoteHost"/> (scoped) itself.</summary>
-    public static IServiceCollection AddMatNoteWeb(this IServiceCollection services)
+    public static IServiceCollection AddMatNoteWeb(this IServiceCollection services, Action<NoteAddresses>? addresses = null)
     {
+        var where = new NoteAddresses();
+        addresses?.Invoke(where);
+        services.AddSingleton(where);
+        services.AddSingleton<NoteSignals>();
         services.AddHttpContextAccessor();
         // the views' L: MatNote's own catalog, in the UI culture the host gave the request (a host's own localizers stay untouched)
         services.AddSingleton<IStringLocalizer<SharedResource>, CatalogLocalizer<SharedResource>>();
@@ -29,6 +33,7 @@ public static class MatNoteWeb
         services.AddScoped<CurrentPerson>();
         services.AddScoped<Clock>();
         services.AddScoped<NoteLinks>();
+        services.AddSingleton<PeopleService.Cache>();
         services.AddScoped<PeopleService>();
         services.AddScoped<PersonDataService>();
         services.AddScoped<AccessService>();
@@ -39,6 +44,7 @@ public static class MatNoteWeb
         services.AddScoped<NoteService>();
         services.AddScoped<ProtectedNotes>();
         services.AddScoped<NoteImportService>();
+        services.AddScoped<Services.Apps.NoteAppService>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<FolderImporter>();
         services.AddScoped<DuplicateService>();
@@ -65,7 +71,15 @@ public static class MatNoteWeb
             }
         });
         conventions.AllowAnonymousToFolder("/Public");
+
+        // the start page of MatNote is the host's start page (the standalone MatNote at "/")
+        conventions.AddPageRoute("/Notes/Home", string.Empty);
     }
+
+    /// <summary>The endpoints of MatNote's pages (the live list, behind the host's sign-in) at <see cref="NoteAddresses.BrowserApi"/>. The API for apps the host maps itself
+    /// behind its device tokens (<see cref="Api.NoteApi.MapNoteAppApi"/>).</summary>
+    public static void MapMatNoteWeb(this IEndpointRouteBuilder routes)
+        => Api.NoteApi.MapNoteBrowserApi(routes, routes.ServiceProvider.GetRequiredService<NoteAddresses>().BrowserApi);
 
     /// <summary>Runs MatNote's migrations (schema matnote, history matnote.__EFMigrationsHistory) on the host's database.</summary>
     public static async Task MigrateMatNoteAsync(this IServiceProvider services, CancellationToken ct = default)
@@ -73,6 +87,9 @@ public static class MatNoteWeb
         using var scope = services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<NoteDb>().Database.MigrateAsync(ct);
     }
+
+    /// <summary>MatNote's start page: <c>/Notes/Home</c>, also at the host's base path (<c>/</c> in the standalone MatNote, <c>/Note</c> in MatCloud).</summary>
+    public const string HomePage = "/Notes/Home";
 
     /// <summary>The Razor Pages of MatNote.Web, as page names (<c>/Notes/View</c>, <c>/Public/Share</c>): what a host serves of MatNote, and checks against its own pages.</summary>
     public static IReadOnlyList<string> PageNames { get; } = [.. new RazorCompiledItemLoader().LoadItems(typeof(MatNoteWeb).Assembly)
@@ -104,6 +121,12 @@ public static class MatNoteWeb
                     var path = (route.Template ?? string.Empty).TrimStart('~').TrimStart('/');
                     route.Template = path.Length == 0 ? trimmed : trimmed + "/" + path;
                 }
+            }
+
+            // MatNote's start page is also the base path itself (/Note): no page of MatNote names "/", which is the host's
+            if (model.ViewEnginePath == HomePage)
+            {
+                model.Selectors.Add(new SelectorModel { AttributeRouteModel = new AttributeRouteModel { Template = trimmed } });
             }
         });
     }

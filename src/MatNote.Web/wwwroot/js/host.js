@@ -11,6 +11,7 @@
   }());
   window.MatNoteHost = {
     base: base,
+    live: (shell && shell.getAttribute('data-matnote-live')) || '',
     page: function (path) { return base + path; },
     t: function (key) {
       var text = Object.prototype.hasOwnProperty.call(texts, key) ? texts[key] : key;

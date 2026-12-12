@@ -10,6 +10,12 @@
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <GenerateEmbeddedFilesManifest>false</GenerateEmbeddedFilesManifest>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- packed with MatNote.CloudModule under one version (MatNoteModuleVersion, workflow module.yml); the standalone app has its own version -->
+    <Version>$(MatNoteModuleVersion)</Version>
+    <IsPackable>true</IsPackable>
+    <PackageId>MatNote.Web</PackageId>
+    <Description>MatNote, the product: notes, folders, sharing, protected notes – a Razor class library for a host (the standalone MatNote, MatCloud).</Description>
+    <RepositoryUrl>https://github.com/Real-TTX/MatNote</RepositoryUrl>
   </PropertyGroup>
 
   <ItemGroup>
