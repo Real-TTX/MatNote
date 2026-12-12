@@ -2,8 +2,8 @@
 @model MatNote.Pages.Trash.IndexModel
 @inject Clock Clock
 @{
-    ViewData["Title"] = "Trash";
-    ViewData["PageSub"] = $"Deleted notes stay here for {Model.Days} days. Restore a note, or delete it for good.";
+    ViewData["Title"] = L["Trash.Title"].Value;
+    ViewData["PageSub"] = L["Trash.Index.Sub", Model.Days].Value;
 }
 
 <div class="mat-list">
@@ -13,32 +13,32 @@
     {
         <div class="mat-empty">
             <span class="mat-empty__icon">@Ui.Icon(Model.Toolbar.SearchActive ? "search" : "trash")</span>
-            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? "No note matches" : "The trash is empty")</div>
-            <p>@(Model.Toolbar.SearchActive ? "Change the search or reset it." : "Notes you delete wait here before they are removed for good.")</p>
+            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? L["Trash.Index.Empty.NoMatch"] : L["Trash.Index.Empty.Title"])</div>
+            <p>@(Model.Toolbar.SearchActive ? L["Trash.Index.Empty.ChangeSearch"] : L["Trash.Index.Empty.Text"])</p>
             @if (Model.Toolbar.SearchActive)
             {
-                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Trash">@Ui.Icon("refresh")<span>Reset the search</span></a>
+                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Trash">@Ui.Icon("refresh")<span>@L["Trash.Index.ResetSearch"]</span></a>
             }
         </div>
     }
     else
     {
-        <mn-table caption="Deleted notes">
+        <mn-table caption="@L["Trash.Index.Caption"]">
             <thead>
-                <tr><th scope="col">Note</th><th scope="col" class="mat-hide-sm">Type</th><th scope="col">Deleted</th><th scope="col" class="mat-hide-md">Removed for good in</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr>
+                <tr><th scope="col">@L["Trash.Index.Note"]</th><th scope="col" class="mat-hide-sm">@L["Common.Type"]</th><th scope="col">@L["Trash.Index.Deleted"]</th><th scope="col" class="mat-hide-md">@L["Trash.Index.RemovedIn"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var n in Model.Items)
                 {
                     <tr>
-                        <td data-label="Note"><div class="mat-table__name">@Ui.Icon(Ui.TypeIcon(n.Type))<span>@n.Title</span></div></td>
-                        <td data-label="Type" class="mat-hide-sm"><span class="mat-pill mat-pill--plain">@Ui.TypeName(n.Type)</span></td>
-                        <td data-label="Deleted" class="mat-mono">@Clock.Format(n.Deleted)</td>
-                        <td data-label="Removed in" class="mat-mono mat-hide-md">@Model.DaysLeft(n) days</td>
+                        <td data-label="@L["Trash.Index.Note"]"><div class="mat-table__name">@Ui.Icon(Ui.TypeIcon(n.Type))<span>@n.Title</span></div></td>
+                        <td data-label="@L["Common.Type"]" class="mat-hide-sm"><span class="mat-pill mat-pill--plain">@Ui.TypeName(n.Type)</span></td>
+                        <td data-label="@L["Trash.Index.Deleted"]" class="mat-mono">@Clock.Format(n.Deleted)</td>
+                        <td data-label="@L["Trash.Index.RemovedInShort"]" class="mat-mono mat-hide-md">@L["Trash.Index.Days", Model.DaysLeft(n)]</td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
-                                <form method="post" asp-page-handler="Restore"><input type="hidden" name="id" value="@n.Id" /><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="Restore @n.Title" data-tip="Restore">@Ui.Icon("restore")</button></form>
-                                <form method="post" asp-page-handler="Purge" class="mn-sep" data-confirm="Delete “@n.Title” for good? This cannot be undone." data-confirm-ok="Delete for good"><input type="hidden" name="id" value="@n.Id" /><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="Delete @n.Title for good" data-tip="Delete for good">@Ui.Icon("trash")</button></form>
+                                <form method="post" asp-page-handler="Restore"><input type="hidden" name="id" value="@n.Id" /><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@L["Trash.Index.RestoreNamed", n.Title]" data-tip="@L["Trash.Index.Restore"]">@Ui.Icon("restore")</button></form>
+                                <form method="post" asp-page-handler="Purge" class="mn-sep" data-confirm="@L["Trash.Index.PurgeConfirm", n.Title]" data-confirm-ok="@L["Trash.Index.Purge"]"><input type="hidden" name="id" value="@n.Id" /><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@L["Trash.Index.PurgeNamed", n.Title]" data-tip="@L["Trash.Index.Purge"]">@Ui.Icon("trash")</button></form>
                             </div>
                         </td>
                     </tr>
@@ -53,7 +53,7 @@
     {
         <form method="post" asp-page-handler="Empty" class="mat-actions">
             <span class="mat-btn-row__spacer"></span>
-            <button type="submit" class="mat-btn mat-btn--danger" data-confirm="Delete all @Model.Total notes in the trash for good? This cannot be undone." data-confirm-ok="Empty the trash">@Ui.Icon("trash")<span>Empty the trash</span></button>
+            <button type="submit" class="mat-btn mat-btn--danger" data-confirm="@L["Trash.Index.EmptyConfirm", Model.Total]" data-confirm-ok="@L["Trash.Index.EmptyTrash"]">@Ui.Icon("trash")<span>@L["Trash.Index.EmptyTrash"]</span></button>
         </form>
     }
 </div>

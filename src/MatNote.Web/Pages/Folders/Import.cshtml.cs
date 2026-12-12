@@ -1,4 +1,5 @@
 using MatNote.Controls;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +40,7 @@ public sealed class ImportModel(CurrentPerson me, FolderService folders, NoteSer
             var refs = await folders.RefsAsync(owner);
             if (!long.TryParse(Into, out var parsed) || refs.All(r => r.Id != parsed))
             {
-                ModelState.AddModelError(nameof(Into), "Please choose one of your folders.");
+                ModelState.AddModelError(nameof(Into), Text.T("Folders.ChooseOwn"));
             }
             else
             {
@@ -49,11 +50,11 @@ public sealed class ImportModel(CurrentPerson me, FolderService folders, NoteSer
 
         if (Archive is null || Archive.Length == 0)
         {
-            ModelState.AddModelError(nameof(Archive), "Please choose a zip file.");
+            ModelState.AddModelError(nameof(Archive), Text.T("Folders.Import.ChooseZip"));
         }
         else if (Archive.Length > MaxZipBytes)
         {
-            ModelState.AddModelError(nameof(Archive), "The zip is too big (600 MB at most).");
+            ModelState.AddModelError(nameof(Archive), Text.T("Folders.Import.TooBig"));
         }
 
         ImportPlan? plan = null;
@@ -66,13 +67,13 @@ public sealed class ImportModel(CurrentPerson me, FolderService folders, NoteSer
             }
             catch (InvalidDataException ex)
             {
-                ModelState.AddModelError(nameof(Archive), ex.Message.Length > 0 && !ex.Message.StartsWith("End of Central", StringComparison.Ordinal) ? ex.Message : "This is not a zip file.");
+                ModelState.AddModelError(nameof(Archive), ex.Message.Length > 0 && !ex.Message.StartsWith("End of Central", StringComparison.Ordinal) ? ex.Message : Text.T("Folders.Import.NotZip"));
             }
         }
 
         if (plan is not null && plan.Folders.Count == 0 && plan.Notes.Count == 0)
         {
-            ModelState.AddModelError(nameof(Archive), "There is nothing in this zip that can be imported.");
+            ModelState.AddModelError(nameof(Archive), Text.T("Folders.Import.Nothing"));
         }
 
         if (!ModelState.IsValid || plan is null)
@@ -89,8 +90,8 @@ public sealed class ImportModel(CurrentPerson me, FolderService folders, NoteSer
     private async Task PrepareAsync()
     {
         FolderChoices = await folders.ChoicesAsync(me.RequiredId);
-        ViewData["Title"] = "Import a folder";
+        ViewData["Title"] = Text.T("Folders.ImportFolder");
         ViewData["ActiveNav"] = "folders";
-        Crumbs(("Folders", "/Folders"), ("Import", null));
+        Crumbs((Text.T("Folders.Title"), "/Folders"), (Text.T("Folders.Import.Card"), null));
     }
 }

@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -120,7 +121,7 @@ public sealed class ShareModel(PublicShareAccess pub, NoteDb db, INotePreview pr
     private async Task ShowNoteAsync(Note note)
     {
         Heading = note.Title;
-        ViewData["PageSub"] = $"{Ui.TypeName(note.Type)} · changed {note.UpdateDate:yyyy-MM-dd}";
+        ViewData["PageSub"] = Text.T("Public.Share.SubNote", Ui.TypeName(note.Type), note.UpdateDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         if (Ui.IsText(note.Type))
         {
             BodyHtml = preview.RenderText(note, id => $"{BaseUrl}/{id}");
@@ -150,7 +151,7 @@ public sealed class ShareModel(PublicShareAccess pub, NoteDb db, INotePreview pr
 
         Folder = folder!.Id;
         Heading = folder.Name;
-        ViewData["PageSub"] = "A shared folder";
+        ViewData["PageSub"] = Text.T("Public.Share.SubFolder");
         Path = await PathAsync(folder.Id);
         Notes = await db.Notes.AsNoTracking().Where(n => n.FolderId == folder.Id && n.OwnerId == Share.OwnerId).OrderBy(n => n.Title)
             .Select(n => new PublicNote(n.Id, n.Title, n.Type, n.UpdateDate)).ToListAsync();

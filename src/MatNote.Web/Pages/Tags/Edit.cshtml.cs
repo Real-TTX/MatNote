@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -53,20 +54,20 @@ public sealed class EditModel(NoteDb db, CurrentPerson me) : AppPageModel
         Name = Name.Trim();
         if (Name.Length == 0)
         {
-            ModelState.AddModelError(nameof(Name), "Please enter a name.");
+            ModelState.AddModelError(nameof(Name), Text.T("Tags.Edit.NameRequired"));
         }
         else if (Name.Length > 60)
         {
-            ModelState.AddModelError(nameof(Name), "The name is too long (60 characters at most).");
+            ModelState.AddModelError(nameof(Name), Text.T("Tags.Edit.NameTooLong"));
         }
         else if (await db.Tags.AnyAsync(t => t.OwnerId == owner && t.Id != Id && EF.Functions.ILike(t.Name, Name.Replace("%", "\\%").Replace("_", "\\_"))))
         {
-            ModelState.AddModelError(nameof(Name), "You already have a tag with this name.");
+            ModelState.AddModelError(nameof(Name), Text.T("Tags.Edit.NameTaken"));
         }
 
         if (Color.Length > 0 && !Ui.IsColour(Color))
         {
-            ModelState.AddModelError(nameof(Color), "Please choose a colour.");
+            ModelState.AddModelError(nameof(Color), Text.T("Tags.Edit.ChooseColour"));
         }
 
         if (!ModelState.IsValid)
@@ -84,7 +85,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me) : AppPageModel
         tag.Name = Name;
         tag.Color = Color.Length == 0 ? null : Color.ToLowerInvariant();
         await db.SaveChangesAsync();
-        Flash($"Tag “{tag.Name}” is saved.");
+        Flash(Text.T("Tags.Edit.Saved", tag.Name));
         return RedirectToPage("Index");
     }
 
@@ -100,13 +101,13 @@ public sealed class EditModel(NoteDb db, CurrentPerson me) : AppPageModel
         await db.NoteTags.Where(nt => nt.TagId == tag.Id).ExecuteDeleteAsync();
         db.Tags.Remove(tag);
         await db.SaveChangesAsync();
-        Flash($"Tag “{tag.Name}” is deleted.");
+        Flash(Text.T("Tags.Edit.Deleted", tag.Name));
         return RedirectToPage("Index");
     }
 
     private void Prepare()
     {
-        ViewData["Title"] = IsNew ? "New tag" : "Edit tag";
-        Crumbs(("Tags", "/Tags"), (IsNew ? "New tag" : Name, null));
+        ViewData["Title"] = IsNew ? Text.T("Tags.New") : Text.T("Tags.Edit.Title");
+        Crumbs((Text.T("Common.Tags"), "/Tags"), (IsNew ? Text.T("Tags.New") : Name, null));
     }
 }
