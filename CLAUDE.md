@@ -13,7 +13,7 @@ codes). An administrator manages accounts and the **backups** (schedules with re
 administrator manages accounts but has **no access to the notes of others** (`AccessService`). A shared note shows the display name of the sharer, nothing else.
 
 Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (CSS + one script + an icon sprite,
-copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web port **2301**. UI language: English.
+copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web port **2301**. UI language: English (the product also speaks German, see "Texts" below).
 
 ## Product and shell (MatDesign docs/PRODUCT-MODULES.md, docs/CLOUD-MODULE.md)
 
@@ -47,6 +47,17 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   keeps nothing readable: protecting (owner, Markdown or plain text, no attachments) deletes the history and the links, no search text, no attachments, a plain save
   over it is refused (`Opened` of the edit form, the stamp), removing the protection is a deliberate action and gives Markdown. A `.txts` upload/import/copy stays protected;
   exports give the encrypted file; a link share never decrypts it.
+- **Texts** (docs/CLOUD-MODULE.md D1): every text a person reads in `MatNote.Web` comes from its catalog `Resources/Texts/<Area>.json` (embedded; a key
+  `Area.Thing` → `{"en": …, "de": …}`, a file holds only its own area's keys, placeholders `{0}` the same in both languages). Views use `@L["Notes.Edit.Save"]`
+  (`L` from `_ViewImports`; `.Value` where a string is needed: `ViewData["Title"]`, TempData), code `Text.T("Messages.X", arg)` (`using MatNote.Localization;`, no
+  global using: OpenXml has a `Text` too), scripts `MatNoteHost.t('Js.X')` from the `Js.*` keys that `_NoteScripts` writes as `<script type="application/json" id="mn-texts">`.
+  The language is the request's UI culture (`Languages.Current`: German for `de`, else English); the product never asks a host. MatCloud sets German; the
+  standalone shell stays English and its own pages are English only – `MATNOTE_LANGUAGE=de` shows the product's pages in German to look at them (the shell has
+  `InvariantGlobalization` with `PredefinedCulturesOnly=false`, so a culture "de" exists with invariant data; `Languages` reads its name). Lists built once
+  (`static readonly` choices) would freeze the first request's language: build them per request. Counts with a noun: `ToolbarModel.Noun`/`NounOne` ("{0} notes"/"{0} note").
+  `Product/TextCatalogTests`: every key in both languages, one file per key, same placeholders, every key used exists and every key exists for a use, and a
+  scan of the product's cshtml for English of its own (text nodes and the attributes a person reads). Names the exporter writes and the importer reads back
+  (`<Note> - attachments/`, `matnotes-folder.json`) and file-format structure stay English.
 - **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's
   `NoteData`) become the person's folders, Markdown/plain text/protected notes, with the item's time, once per person and source (`matnote."NoteImport"`), the old keys
   in `matnote."LegacyId"` for 90 days (the housekeeping forgets them). Tombstones and the marker `"unprotected"` are not taken; what cannot be taken is counted.
