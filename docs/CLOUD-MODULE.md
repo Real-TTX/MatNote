@@ -1,0 +1,178 @@
+# MatNote as MatCloud's Note module
+
+**A design of 2026-12-12.** The owner decided on 2026-12-12 that **MatNote is the core product of MatCloud's Note module, with ThixNote as MatNote's desktop
+client**, and that every MatCloud module comes from its product's repository, never as a re-implementation inside MatCloud ("Kein Spaghetti!"). The
+pattern is MatDesign's [`docs/PRODUCT-MODULES.md`](https://github.com/Real-TTX/MatDesign/blob/dev/docs/PRODUCT-MODULES.md) (MatDo is its pilot); this
+file says what it means for notes, where the two models of a note meet, and what has to be decided. The contract MatNote's adapter will implement is
+MatCloud's `MatCloud.Modules` (MatCloud `docs/MODULES.md`).
+
+## 0. Where we stand (read on 2026-12-12 from `origin/dev`)
+
+| | MatNote (this repository) | MatCloud module `note` (`MatCloud/src/Apps/MatCloud.Apps.Note`) | ThixNote (desktop) |
+| --- | --- | --- | --- |
+| What a note is | a row: folder, type (rich text, plain text, Markdown, Word, Excel, PDF, any file), tags, links, attachments, history | an item of the general sync of one account (app `note`, collection `notes`): `NoteData` = path + text, or path + encrypted bytes | a plain file in the notes folder: `.md`, `.txt`, or `.txts` (protected) |
+| Folders | rows (a tree per person, a colour) | items of `folders` (key = path), so empty folders travel | directories |
+| People | many: sharing with one person (read/edit) or by link; an administrator never reads notes | one account, no sharing | one person |
+| Protected notes | **none** | `.txts`: decrypted and encrypted only in the browser (WebCrypto, `note-crypt-core.js`); the server checks the form only; `ReviewSyncChange` refuses a plain push over a protected note unless it carries `"unprotected": true` | `.txts`: `ThixNote.Domain`'s `NoteEncryption` (`QNSEC1`, PBKDF2-SHA256, AES-256-GCM) |
+| Shared code | nothing | `ThixNote.Domain` (package) | `ThixNote.Domain` (project) |
+| UI language | English | German | German |
+
+## 1. The decisions of this design
+
+### 1.1 One source for the rules of a note file: `ThixNote.Domain`
+
+MatNote takes the package **`ThixNote.Domain`** (version `$(ThixNoteDomainVersion)` in `Directory.Build.props`, GitHub Packages, as MatCloud does) and
+writes no second implementation of what it covers:
+
+- **the format of a protected note** (`NoteEncryption`): the server never encrypts or decrypts, but it refuses bytes that are not a protected note, and
+  it asks the package for that (`ProtectedNotes.IsWellFormed`: the package reads the header; MatNote does not know the layout). The browser code that
+  opens and saves a protected note (`note-crypt-core.js`) moves into MatNote and is held to the package by its fixtures (`fixtures/encryption.json` of
+  the package, run in Node by a test, as MatCloud does today). After the switch MatCloud's copy is deleted with `MatCloud.Apps.Note`: then there is one
+  browser implementation (MatNote) and one C# implementation (`ThixNote.Domain`), and the fixtures keep them alike.
+- **the items of the general sync** (`NoteData`, `NoteItems`: JSON, content hash): only the import of MatCloud's old items reads them (section 3). The
+  content hash of a protected note is the package's (`NoteItems.HashOf`); MatNote's `NoteFile.Sha256` is the same value (SHA-256, lower-case hex).
+
+Not covered by the package and so MatNote's own: everything about a database note (types, folders as rows, tags, links, shares, history). A follow-up
+for ThixNote.Domain 1.1 (not part of this work): a real member `NoteEncryption.IsWellFormed(bytes)` (header and iterations), so MatNote stops asking
+through `Decrypt` with an empty key.
+
+### 1.2 Protected notes in MatNote: the server can never read one
+
+A new note type **Protected** (`NoteType.Protected`): the note's file bytes (`NoteFile`) are exactly a ThixNote `.txts` file. The title, the folder and
+the tags stay readable (as a file name is readable in ThixNote and in MatCloud today); the text never reaches the server.
+
+| | Rule |
+| --- | --- |
+| Opening, saving | only in the browser: the password and the text never leave the page. Saving keeps salt and iterations (same password), takes a fresh nonce, decrypts the result once more before it is sent (as MatCloud's page does). The server checks the form (1.1) and the stamp of the last save (a newer save of somebody else gives 409, as for every note). |
+| Protecting a note | only Markdown and plain text notes (the kinds ThixNote knows). The browser encrypts the current text with a new password and sends the bytes. The server stores them, empties the text and the search text, **deletes the note's history** (old versions are plain text) and the links the note had (`NoteLink`: the server must not keep what the text says). The page says that backups made before still hold the old text. A note with attachments cannot be protected (attachments are not encrypted). |
+| Removing the protection | only on purpose ("Remove the protection"): the browser decrypts and sends the plain text with that action. The note becomes **Markdown**, as in ThixNote. A plain save over a protected note is refused, never applied: whoever had the note open as plain text keeps the text in the page and is told that the note was protected meanwhile (MatCloud's `ReviewSyncChange` rule, here as a rule of MatNote's own save). |
+| Changing the password | in the browser: decrypt with the old, encrypt with the new key (new salt). |
+| Search, list | the title only; no excerpt. |
+| History | none for a protected note (encrypted states are not kept). |
+| Attachments | none (refused while the note is protected). |
+| Links | a link **to** a protected note works (its title); the text of a protected note is never inlined into another note or an export; links **in** its text are not known to the server (no backlinks). |
+| Export | always the protected file itself (`.txts`), in every place an export happens (one note, a folder zip, drag out, a link share that allows exports). A `.txts` file that is uploaded or imported becomes a protected note. |
+| Duplicate | copies the encrypted bytes (same password). |
+| Sharing with a person | allowed: the person opens it in their browser with the password, which the owner tells them outside MatNote. |
+| Link shares | the visitor sees the title and a lock, and can download the protected file when the share allows exports; the page does not decrypt (decision D4). |
+
+### 1.3 How ThixNote syncs with MatNote: MatNote's app API
+
+Following decision (4) of PRODUCT-MODULES.md (devices through the product's app API, clients first): **ThixNote's "MatCloud" sync becomes a sync with
+MatNote's app API**, at `<cloud>/api/v1/note/…` in MatCloud (with the device token ThixNote already has, `IDeviceRoutes.ForApp(routes, "note")`) and at
+`/api/apps/v1/…` in a standalone MatNote. The general sync of `note` is not kept and not mirrored into MatNote's tables (two stores of one note, and no
+place for a note that several people share).
+
+- **The notes folder stays files.** ThixNote keeps its model: every note a plain file, folders are directories. What changes is only what the folder is
+  synchronised with: MatNote's notes and folders **of the person** instead of the items of one stream. ThixNote keeps its index (note id ↔ file),
+  its conflict copies ("Titel (Konflikt Gerät).md") and its rule that an open note with unsaved changes is never overwritten.
+- **Mapping**: Markdown ↔ `.md`, plain text ↔ `.txt`, Protected ↔ `.txts` (the bytes as they are); MatNote folders ↔ directories (empty ones too).
+  Titles stay free in MatNote; ThixNote makes the file name (its `SanitizeTitle` and `MakeUniquePath`) and remembers which file is which note, so two
+  notes of one title in one folder are two files, and renaming a file renames the note.
+- **What ThixNote does not know** (rich text, Word, Excel, PDF, other files, attachments, tags, favourites, colours, history): kept by MatNote; ThixNote
+  never sends them and never deletes them by leaving them out (every change of the API names the fields it changes). Decision D2: which of these
+  ThixNote shows.
+- **The calls** (to be written in step 3 like MatDo's `docs/APP-API.md`): `GET me` (who, and that the API exists: a MatCloud without the module answers
+  404 and ThixNote keeps the general sync), `GET changes?since=<revision>` (notes and folders of the person with a revision above, deletions, and the
+  ids that left the person's reach), `PUT notes/{id}` with the base revision (409 with the current note when it changed meanwhile: ThixNote keeps its
+  conflict copy), `POST notes`, `DELETE notes/{id}` (into MatNote's trash), the same for folders, `POST notes/{id}/protect` and
+  `POST notes/{id}/unprotect`, and `GET legacy-ids` (section 3). A revision per note and folder (one sequence of the schema) is added to MatNote's model
+  for it.
+- **Live updates.** The browser list of MatNote learns of a change by a device or by another person through a long poll on the person's revision (what
+  MatCloud's `/live/note/revision` does today), mapped under `/live/note/` in MatCloud.
+- **Order.** ThixNote with the MatNote client is released first; MatCloud switches second. After the switch the collections `notes` and `folders` of
+  app `note` take no more pushes (an old ThixNote is told in German that it needs an update); `SyncCollections` of the adapter is empty.
+
+### 1.4 MatCloud's existing notes move into MatNote's model
+
+As decided for Do (decision (5) of PRODUCT-MODULES.md): **automatically at the first start** of a MatCloud with MatNote's module, per account, once, in
+one transaction per account; **the old items stay read only for 90 days**, then MatCloud's housekeeping deletes them.
+
+- **The product side** (MatNote.Web, `NoteImportService`): takes the items of one source for one person: `folders` (key = path) and `notes`
+  (`NoteData` through `ThixNote.Domain`). Every folder path becomes a chain of MatNote folders of the person (empty ones too); `Title.md` → a Markdown
+  note, `Title.txt` → plain text, `Title.txts` → a Protected note with the bytes as they are. Created and changed keep the item's time. Tombstones are
+  not moved, nor the marker `"unprotected"` (it has no meaning in MatNote). A conflict copy is a note like every other. A row in `matnote.NoteImport`
+  (person, source, when, counts) makes it run once; what could not be taken (no path, neither text nor bytes, bytes that are no protected note, a name
+  that is too long: cut, and counted) is counted, never thrown.
+- **Old ids**: every moved note and folder keeps its key of the general sync in `matnote.LegacyId` (kind, old key, new id, person), answered once to a
+  device (`GET legacy-ids`) so ThixNote renames its index and replays what it had not sent; the rows go after 90 days.
+- **The adapter side** (step 4, MatCloud): reads the items of app `note` per account with `IGeneralSync`, calls the import, and logs the counts.
+  Before the rollout the import runs against a copy of server1's database on a throwaway PostgreSQL on ve-docker-2.
+
+### 1.5 What MatNote's features mean for ThixNote
+
+- **Sharing and several people.** A note somebody shared with the person is not the person's: it does not go into ThixNote's notes folder (files there
+  are the person's, and folder sync or backups of that folder would copy somebody else's note). Decision D3: ThixNote shows them in a group "Mit mir
+  geteilt" of its library, opened from the API (read only or editable as the share says), not as files.
+- **The person's own notes that are shared** stay files in ThixNote; a change in ThixNote reaches the people they are shared with like a change in the
+  browser (MatNote's history keeps the state before, as for every save).
+- **Privacy.** ThixNote never learns other people: a shared note says the display name of the sharer, nothing else (MatNote's rule).
+- **One account per installation of ThixNote**, as today: a MatCloud account is a MatNote person (1:1; `ICloudAccounts`, person id = account id).
+
+### 1.6 The split (PRODUCT-MODULES.md section 1a, as MatDo)
+
+| Layer | Project | Knows |
+| --- | --- | --- |
+| Domain | `ThixNote.Domain` (ThixNote's repository, a package) | the .NET base library |
+| Product | `src/MatNote.Web` (Razor class library, packed later) | the domain, EF Core, ASP.NET Core, its seam `INoteHost`; never MatCloud, never the standalone shell |
+| Adapter | `src/MatNote.CloudModule` (step 3) | `MatCloud.Modules` and the product |
+| Shell | `src/MatNote` (the standalone server) | the product as a project |
+
+- **MatNote.Web**: the data of notes in its own `DbContext` (`NoteDb`, schema **`matnote`**, history `matnote.__EFMigrationsHistory`, its own
+  migrations), people (`matnote."Person"`: the host's account id, sign-in name and display name, copied from the host when the person acts), the
+  business layer (access, notes, folders, tags, shares, trash, history, attachments, export, import, duplicate), the pages (Notes, Folders, Tags,
+  Shares, Trash, Public link shares), its scripts and styles (under `_content/MatNote.Web/`).
+- **The standalone shell** (`src/MatNote`): accounts (`User`), sessions, sign-in with TOTP, setup, account and security pages, administration (users,
+  backups, the System page), the layout with MatNote's brand, the PWA, `/health`. It implements `INoteHost` (`StandaloneNoteHost`), draws the product's
+  menu partial in its layout, and keeps `User`, `UserSession` and `BackupRun` in `public`. Its migration `MoveToMatnote` moves the product tables into
+  `matnote` (rows, ids and sequences stay), makes `Person` from `User`, and re-points every reference to a person.
+- **The seam `INoteHost`**: who acts (`NoteActor`: person id, sign-in name, display name, administrator or not, browser or device), the base path, the
+  layout, the connection, the clock and zone, the limits of the installation (upload size, days in the trash), the public address (link shares), the
+  people of ids, and the one person a share names (by the exact sign-in name, never a list).
+- **Links and scripts** are free of fixed addresses: pages through `asp-page`/`Url.Page`, scripts through `MatNoteHost.page()` from the shell's
+  `data-matnote-base`. The note links stored **in a note's text** keep their form (`/Notes/View?id=42` with `data-note-id`): that is data, and every
+  place that shows a text rewrites them by the id for the page it is on (as the link shares do already).
+- **Language.** MatNote's pages are English, MatCloud's are German. Decision D1.
+
+## 2. Gap list: what MatCloud's Note does that MatNote lacks
+
+Each item is ported into MatNote (never kept in MatCloud):
+
+| What MatCloud's `/Note` does | In MatNote |
+| --- | --- |
+| Protected notes (`.txts`): open, edit, save in the browser; the server checks the form only; no plain save over a protected note | **ported in phase 1** (1.2), with protect, remove protection and change password, which MatCloud's page leaves to ThixNote |
+| Notes written on a device appear in the browser | with the app API (step 3): MatNote has no devices before |
+| The live list (long poll on the revision) | with the app API (step 3); MatNote's list today refreshes after the person's own saves |
+| "Where it was written last" (`im Browser`, `auf ANNA-PC`) | with the app API (step 3): the device name of the actor kept on the note |
+| Titles and folder names that are valid file names | not ported on purpose: titles stay free in MatNote, ThixNote makes file names (1.3) |
+| Word count, excerpt cards in the list | not ported: MatNote's list and pane have their own design |
+| Markdown preview while writing | MatNote shows a Markdown note rendered in the view mode; a live preview in the edit mode is a feature of its own, not a gap of the module |
+
+## 3. Steps
+
+Each step lands on `dev` with green CI; `main` and every rollout stay the owner's decision.
+
+1. **Phase 1 (this work)**: this design; `ThixNote.Domain` in MatNote; the split into `MatNote.Web` and the standalone shell (the standalone MatNote
+   behaves exactly as before: its tests, its end-to-end run in Playwright's headless shell); protected notes; the product side of the import.
+2. **German** (D1) before MatCloud takes the module.
+3. **`MatNote.CloudModule`** (after the go): the adapter (`NoteModule : ICloudModule`, AppId `note`, Home `/Note`, `DbContexts` = `NoteDb`, pages
+   prefixed `/Note`, the app API under `/api/v1/note/` via `ForApp`, live under `/live/note/`, erasure and usage), the app API, the workflow that
+   publishes `MatNote.Web` and `MatNote.CloudModule` with one version (tag `MatNote.Module/v<x>`).
+4. **MatCloud takes the module** (`MatNoteModuleVersion`), the import at the first start, redirects of the old addresses (`/Note/View?key=…` → the
+   moved note through `LegacyId`); `MatCloud.Apps.Note` stays switched off until step 6.
+5. **ThixNote**: the MatNote client (1.3, 1.5), released before the server switches.
+6. **Rollout** (the owner's yes): backup of server1, MatCloud with the module, the import, the clients update; then `MatCloud.Apps.Note`, its tests and
+   its scripts are deleted, and the old items go after 90 days.
+
+## 4. Decisions for the owner
+
+| | Question | Recommended |
+| --- | --- | --- |
+| D1 | MatNote's pages are English; MatCloud's UI is German. | MatNote gets a text catalog (English and German, as MatDo's) before MatCloud takes the module; the language comes from the host (`de` in MatCloud). |
+| D2 | MatNote's types ThixNote cannot edit (rich text, Word, Excel, PDF, files): what does ThixNote do with them? | ThixNote lists them in its library (title, type) and opens them in the browser; it never writes them into the notes folder (a converted copy would lose formatting on the way back). |
+| D3 | Notes others share with the person, in ThixNote? | A group "Mit mir geteilt" in the library, from the API, read only or editable as the share says; never files in the notes folder. |
+| D4 | A link share of a protected note? | Title, lock and (if the share allows exports) the protected file to download; the visitor's browser does not decrypt it. |
+| D5 | Attachments on a protected note? | Refused while it is protected (they would not be encrypted). |
+| D6 | Which notes can be protected, and what does removing it give? | Markdown and plain text; removing gives Markdown (ThixNote's rule). Rich text cannot be protected. |
+| D7 | Can ThixNote also sync with a standalone MatNote (not MatCloud)? | Yes, later, with the same app API and a device sign-in of the standalone shell (as MatDo's); MatCloud first. |
+| D8 | Naming: Matthix.Apps `docs/NAMING.md` says a client of a Mat web app carries the Mat name. | ThixNote becomes "MatNote" for the desktop (repository `MatNoteDesktop`), "Desktop" only under About – a follow-up for the catalog, not part of this work. |
