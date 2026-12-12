@@ -152,6 +152,7 @@ app.UseMiddleware<ForcePasswordChange>();
 app.UseAuthorization();
 
 app.MapGet("/health", async (AppDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("ok") : Results.StatusCode(503)).AllowAnonymous();
+app.MapMatNoteWeb();
 app.MapRazorPages();
 
 app.Run();

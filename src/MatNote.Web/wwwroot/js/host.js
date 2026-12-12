@@ -6,6 +6,7 @@
   var base = (shell && shell.getAttribute('data-matnote-base')) || '';
   window.MatNoteHost = {
     base: base,
+    live: (shell && shell.getAttribute('data-matnote-live')) || '',
     page: function (path) { return base + path; }
   };
 }());

@@ -39,6 +39,12 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   (`_NoteLayoutPublic`) are MatNote's own layouts with the host's MatUi (`INoteHost.Look`). Every shared partial of the product is called `_Note…` (a host's
   partial of the same name would win).
 - The standalone MatNote takes MatNote.Web as a project; **the shell has no line for MatCloud**.
+- **The API for apps** (`Api/NoteApi.cs` = routes, `Services/Apps/NoteAppService.cs` = rules, docs/APP-API.md): ThixNote's sync – the change feed of the person's own notes
+  and folders by revision (microseconds of `UpdateDate`), writes with `base` (409 with `current`), protected notes as their `.txts`, `shared`, `legacy-ids`. The host maps
+  it behind its device guard (MatCloud: `/api/v1/note`; the standalone shell has no device sign-in yet). `Note.UpdateSource` = the device that wrote it last.
+- **Live**: `NoteSignals` (singleton, in memory) – a number per person, raised by `NoteDb` after the commit of every change of notes, folders, shares; `js/live.js`
+  long-polls `<BrowserApi>/revision` (`NoteAddresses`, standalone `/api/note`) and fires `mn:refresh-list`. MatNote's pages use `_NoteLayout` inside the host's
+  layout (it brings `_NoteScripts` in the section Scripts; the standalone layout draws them itself only on the shell's own pages).
 - **ThixNote.Domain** (NuGet from GitHub Packages, `$(ThixNoteDomainVersion)` in `Directory.Build.props`, `nuget.config`: set `NUGET_AUTH_TOKEN` to a token with
   read:packages; CI and the Dockerfile pass the `GITHUB_TOKEN`) is the one source of the format of a protected note and of MatCloud's sync items: never copy it.
 - **Protected notes** (`NoteType.Protected`, docs/CLOUD-MODULE.md 1.2): the note's file (`NoteFile`) is a ThixNote `.txts`; only the browser opens and saves it

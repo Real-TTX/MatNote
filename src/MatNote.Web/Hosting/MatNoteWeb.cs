@@ -18,8 +18,12 @@ namespace MatNote.Hosting;
 public static class MatNoteWeb
 {
     /// <summary>MatNote's services. The host registers its <see cref="INoteHost"/> (scoped) itself.</summary>
-    public static IServiceCollection AddMatNoteWeb(this IServiceCollection services)
+    public static IServiceCollection AddMatNoteWeb(this IServiceCollection services, Action<NoteAddresses>? addresses = null)
     {
+        var where = new NoteAddresses();
+        addresses?.Invoke(where);
+        services.AddSingleton(where);
+        services.AddSingleton<NoteSignals>();
         services.AddHttpContextAccessor();
         services.AddDbContext<NoteDb>((sp, o) => NoteDb.Use(o, sp.GetRequiredService<INoteHost>().ConnectionString));
         services.AddScoped<CurrentPerson>();
@@ -35,6 +39,7 @@ public static class MatNoteWeb
         services.AddScoped<NoteService>();
         services.AddScoped<ProtectedNotes>();
         services.AddScoped<NoteImportService>();
+        services.AddScoped<Services.Apps.NoteAppService>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<FolderImporter>();
         services.AddScoped<DuplicateService>();
@@ -62,6 +67,11 @@ public static class MatNoteWeb
         });
         conventions.AllowAnonymousToFolder("/Public");
     }
+
+    /// <summary>The endpoints of MatNote's pages (the live list, behind the host's sign-in) at <see cref="NoteAddresses.BrowserApi"/>. The API for apps the host maps itself
+    /// behind its device tokens (<see cref="Api.NoteApi.MapNoteAppApi"/>).</summary>
+    public static void MapMatNoteWeb(this IEndpointRouteBuilder routes)
+        => Api.NoteApi.MapNoteBrowserApi(routes, routes.ServiceProvider.GetRequiredService<NoteAddresses>().BrowserApi);
 
     /// <summary>Runs MatNote's migrations (schema matnote, history matnote.__EFMigrationsHistory) on the host's database.</summary>
     public static async Task MigrateMatNoteAsync(this IServiceProvider services, CancellationToken ct = default)

@@ -169,6 +169,10 @@ namespace MatNote.Data.Migrations
                     b.Property<DateTime>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("UpdateSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<short>("UpdateState")
                         .HasColumnType("smallint");
 

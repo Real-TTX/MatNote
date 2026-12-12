@@ -79,6 +79,20 @@ try {
       check(await pane.locator('#mn-shell').count() === 1 && await pane.locator('.mat-nav').count() === 0, 'the note pane is MatNote\'s own layout, without the menu');
     }
 
+    // the live list: a note written elsewhere (here a second window of the same person) appears in the open list without a reload
+    if (width >= 1100) {
+      await page.goto(`${base}/Notes?layout=split`);
+      await page.waitForTimeout(1000);
+      const other = await context.newPage();
+      const liveTitle = `Live ${Date.now()}`;
+      await other.goto(`${base}/Notes/Edit?layout=list&Kind=Markdown`);
+      await other.locator('input[name="Title"]').fill(liveTitle);
+      await other.waitForURL(/[?&]id=\d+/, { timeout: 15000 });
+      await other.close();
+      const seen = await page.locator(`[data-split-rows] >> text=${liveTitle}`).waitFor({ timeout: 15000 }).then(() => true, () => false);
+      check(seen, 'the open list shows a note written in another window (live)');
+    }
+
     if (shots) { await page.goto(`${base}/Notes/View?id=${noteId}`); await page.waitForTimeout(800); await page.screenshot({ path: `${shots}/note-${width}-${scheme}.png` }); }
 
     // a note protected with a password (docs/CLOUD-MODULE.md 1.2): encrypted and opened only in the browser, the server never sees the text

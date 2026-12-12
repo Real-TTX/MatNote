@@ -123,6 +123,9 @@ public sealed class Note : SoftEntity
 
     public long FileSize { get; set; }
 
+    /// <summary>Where the note was written last: the name of the device (<c>ANNA-PC</c>) that saved it through the API for apps; null for a browser.</summary>
+    public string? UpdateSource { get; set; }
+
     public List<NoteTag> Tags { get; set; } = [];
 }
 

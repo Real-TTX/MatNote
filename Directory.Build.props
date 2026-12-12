@@ -14,7 +14,7 @@
   <!-- The domain packages MatNote takes (GitHub Packages, nuget.config): ThixNote.Domain = the format of a protected note (.txts) and the items of MatCloud's
        general sync, the one source of these rules for ThixNote, MatCloud and MatNote (MatDesign docs/DOMAIN-PACKAGES.md, docs/CLOUD-MODULE.md 1.1). -->
   <PropertyGroup>
-    <ThixNoteDomainVersion>1.0.0</ThixNoteDomainVersion>
+    <ThixNoteDomainVersion>1.1.0</ThixNoteDomainVersion>
   </PropertyGroup>
 
   <!-- Versioning (single source of truth: Major/Minor below). CI overrides Channel / BuildNumber / BuildDate:
