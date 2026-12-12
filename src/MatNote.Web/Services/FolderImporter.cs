@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Http;
 
@@ -62,7 +63,7 @@ public sealed class FolderImporter(NoteDb db, NoteService notes, AttachmentServi
                     if (parentId is { } up)
                     {
                         folderIds[folder.Key] = up;
-                        skipped.Add($"{folder.Name}: nested too deep, its content is in the folder above");
+                        skipped.Add(Text.T("Import.Skipped.TooDeep", folder.Name));
                     }
 
                     next.AddRange(children[folder.Key].Select(c => (c, parentId, depth + 1)));
@@ -118,7 +119,7 @@ public sealed class FolderImporter(NoteDb db, NoteService notes, AttachmentServi
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 db.Entry(note).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
-                skipped.Add($"{source.Title}: could not be saved");
+                skipped.Add(Text.T("Import.Skipped.NotSaved", source.Title));
                 continue;
             }
 

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services.Export;
 using Microsoft.EntityFrameworkCore;
 using ThixNote.Domain;
@@ -64,12 +65,12 @@ public sealed class ProtectedNotes(NoteDb db, NoteService notes)
     {
         if (note.Type is not (NoteType.Markdown or NoteType.PlainText))
         {
-            return "Only a Markdown or plain text note can be protected with a password.";
+            return Text.T("Messages.Protected.OnlyText");
         }
 
         if (await db.NoteAttachments.AnyAsync(a => a.NoteId == note.Id))
         {
-            return "Remove the attached files first: attachments are not encrypted.";
+            return Text.T("Messages.Protected.RemoveAttachments");
         }
 
         if (Check(bytes, maxBytes) is { } problem)
@@ -96,7 +97,7 @@ public sealed class ProtectedNotes(NoteDb db, NoteService notes)
     {
         if (note.Type != NoteType.Protected)
         {
-            return "This note is not protected.";
+            return Text.T("Messages.Protected.NotProtected");
         }
 
         if (Check(bytes, maxBytes) is { } problem)
@@ -114,12 +115,12 @@ public sealed class ProtectedNotes(NoteDb db, NoteService notes)
     {
         if (note.Type != NoteType.Protected)
         {
-            return "This note is not protected.";
+            return Text.T("Messages.Protected.NotProtected");
         }
 
         if (text.Length > NoteService.MaxTextLength)
         {
-            return "The text is too long.";
+            return Text.T("Messages.Protected.TextTooLong");
         }
 
         note.Type = NoteType.Markdown;
@@ -135,10 +136,10 @@ public sealed class ProtectedNotes(NoteDb db, NoteService notes)
     {
         if (!IsWellFormed(bytes))
         {
-            return "That is no note protected with a password (the file is not encrypted the way MatNote and ThixNote do).";
+            return Text.T("Messages.Protected.NotEncrypted");
         }
 
-        return bytes.Length > maxBytes ? "The note is too big for this server." : null;
+        return bytes.Length > maxBytes ? Text.T("Messages.Protected.TooBig") : null;
     }
 
     private async Task StoreAsync(Note note, byte[] bytes)

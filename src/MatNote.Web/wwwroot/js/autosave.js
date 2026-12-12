@@ -12,6 +12,7 @@
   if (!form) { return; }
 
   var DELAY = 1200;
+  function t() { return MatNoteHost.t.apply(null, arguments); }
   var status = document.querySelector('[data-autosave-status]');
   var timer = null;
   var busy = false;
@@ -49,7 +50,7 @@
   function schedule() {
     if (stopped) { return; }
     unsaved = true;
-    show('Not saved yet', 'clock');
+    show(t('Js.Autosave.NotYet'), 'clock');
     clearTimeout(timer);
     timer = setTimeout(function () { save(false); }, DELAY);
   }
@@ -78,7 +79,7 @@
     if (!unsaved || !ready()) { return Promise.resolve(); }
     busy = true;
     unsaved = false;
-    show('Saving ...', 'progress-play');
+    show(t('Js.Autosave.Saving'), 'progress-play');
 
     return fetch(address(), { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin', keepalive: !!leaving })
       .then(function (response) { return response.json().catch(function () { return {}; }).then(function (data) { return { status: response.status, data: data }; }); })
@@ -87,20 +88,20 @@
         if (result.status === 200 && data.ok) {
           if (isNew()) { created(data.id); }
           form.elements.Stamp.value = data.stamp;
-          show('Saved at ' + data.time, 'check-circle');
+          show(t('Js.Autosave.SavedAt', data.time), 'check-circle');
           if (window.mnEmbedTell) { window.mnEmbedTell({ saved: true }); }
         } else if (result.status === 409) {
           stopped = true;
-          show('This note was changed somewhere else. Copy your text, then reload the page.', 'alert', 'error');
+          show(t('Js.Autosave.Conflict'), 'alert', 'error');
         } else if (result.status === 422) {
           unsaved = true;
-          show(data.error || 'Not saved.', 'alert', 'error');
+          show(data.error || t('Js.Autosave.NotSaved'), 'alert', 'error');
         } else {
           unsaved = true;
-          show('Not saved. Use the Save button.', 'alert', 'error');
+          show(t('Js.Autosave.UseSave'), 'alert', 'error');
         }
       })
-      .catch(function () { unsaved = true; show('Not saved: no connection.', 'alert', 'error'); })
+      .catch(function () { unsaved = true; show(t('Js.Autosave.Offline'), 'alert', 'error'); })
       .then(function () {
         busy = false;
         if (again) { again = false; unsaved = true; save(false); }

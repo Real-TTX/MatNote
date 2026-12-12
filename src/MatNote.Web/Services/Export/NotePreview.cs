@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using MatNote.Data;
+using MatNote.Localization;
 
 namespace MatNote.Services.Export;
 
@@ -111,7 +112,7 @@ public sealed partial class NotePreview(INoteFileStore store) : INotePreview
                 sb.Append(" href=\"").Append(DocHtml.Enc(url)).Append('"');
             }
 
-            sb.Append('>').Append(DocHtml.Enc(title.Length == 0 ? $"Note {id}" : title)).Append("</a>");
+            sb.Append('>').Append(DocHtml.Enc(title.Length == 0 ? Text.T("Export.Note.Untitled", id) : title)).Append("</a>");
             last = m.Index + m.Length;
         }
 
@@ -132,7 +133,7 @@ public sealed partial class NotePreview(INoteFileStore store) : INotePreview
             var data = await store.GetFileAsync(note.Id, ct);
             if (data is null || data.Length == 0)
             {
-                return Message("This file has no content.");
+                return Message(Text.T("Export.Preview.NoContent"));
             }
 
             ct.ThrowIfCancellationRequested();
@@ -143,7 +144,7 @@ public sealed partial class NotePreview(INoteFileStore store) : INotePreview
                 html = DocHtml.Fragment(blocks);
                 if (truncated)
                 {
-                    html += "<p><em>The preview is shortened: download the file to read all of it.</em></p>\n";
+                    html += Message(Text.T("Export.Preview.Shortened")) + "\n";
                 }
             }
             else
@@ -152,7 +153,7 @@ public sealed partial class NotePreview(INoteFileStore store) : INotePreview
                 html = DocHtml.Fragment(XlsxReader.ToBlocks(sheets, PreviewRows, PreviewColumns));
             }
 
-            return html.Length == 0 ? Message("This file has no content.") : html;
+            return html.Length == 0 ? Message(Text.T("Export.Preview.NoContent")) : html;
         }
         catch (OperationCanceledException)
         {
@@ -160,7 +161,7 @@ public sealed partial class NotePreview(INoteFileStore store) : INotePreview
         }
         catch (Exception)
         {
-            return Message("The preview could not be created: the file is damaged or not supported. Download it to open it.");
+            return Message(Text.T("Export.Preview.Failed"));
         }
     }
 

@@ -1,0 +1,22 @@
+{
+  "Messages.File.Empty": { "en": "The file is empty.", "de": "Die Datei ist leer." },
+  "Messages.File.TooBig": { "en": "The file is too big. The limit is {0} MB.", "de": "Die Datei ist zu groß. Die Grenze liegt bei {0} MB." },
+
+  "Messages.Password.TooShort": { "en": "The password needs at least {0} characters.", "de": "Das Kennwort braucht mindestens {0} Zeichen." },
+  "Messages.Password.TooLong": { "en": "The password is too long.", "de": "Das Kennwort ist zu lang." },
+  "Messages.Password.ContainsName": { "en": "The password must not contain the user name.", "de": "Das Kennwort darf den Anmeldenamen nicht enthalten." },
+
+  "Messages.Attachments.Protected": { "en": "A note protected with a password has no attachments: they would not be encrypted.", "de": "Eine mit Kennwort geschützte Notiz hat keine Anhänge: Sie wären nicht verschlüsselt." },
+  "Messages.Attachments.TooMany": { "en": "A note can carry up to {0} attachments.", "de": "Eine Notiz kann bis zu {0} Anhänge haben." },
+
+  "Messages.Protected.OnlyText": { "en": "Only a Markdown or plain text note can be protected with a password.", "de": "Nur eine Markdown-Notiz oder eine Notiz mit reinem Text lässt sich mit einem Kennwort schützen." },
+  "Messages.Protected.RemoveAttachments": { "en": "Remove the attached files first: attachments are not encrypted.", "de": "Entferne zuerst die angehängten Dateien: Anhänge werden nicht verschlüsselt." },
+  "Messages.Protected.NotProtected": { "en": "This note is not protected.", "de": "Diese Notiz ist nicht geschützt." },
+  "Messages.Protected.TextTooLong": { "en": "The text is too long.", "de": "Der Text ist zu lang." },
+  "Messages.Protected.NotEncrypted": { "en": "That is no note protected with a password (the file is not encrypted the way MatNote and ThixNote do).", "de": "Das ist keine mit Kennwort geschützte Notiz (die Datei ist nicht so verschlüsselt, wie MatNote und ThixNote es tun)." },
+  "Messages.Protected.TooBig": { "en": "The note is too big for this server.", "de": "Die Notiz ist zu groß für diesen Server." },
+
+  "Messages.Share.Deleted": { "en": "(deleted)", "de": "(gelöscht)" },
+
+  "Messages.Duplicate.Copy": { "en": "copy", "de": "Kopie" }
+}

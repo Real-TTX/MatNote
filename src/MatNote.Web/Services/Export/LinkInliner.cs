@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MatNote.Data;
+using MatNote.Localization;
 
 namespace MatNote.Services.Export;
 
@@ -86,7 +87,7 @@ internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, 
                     {
                         ids.Add(long.Parse(match.Groups[2].Value));
                         var title = match.Groups[1].Value.Trim();
-                        return title.Length == 0 ? $"Note {match.Groups[2].Value}" : title;
+                        return title.Length == 0 ? Text.T("Export.Note.Untitled", match.Groups[2].Value) : title;
                     });
                     result.Add(m with { Text = text });
                     await AddSections(ids, depth, result, ct);
@@ -200,7 +201,7 @@ internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, 
             }
 
             var content = await Process(NoteDocs.Blocks(note, markdownSource), depth + 1, ct);
-            into.Add(new Section(string.IsNullOrWhiteSpace(note.Title) ? $"Note {note.Id}" : note.Title.Trim(), content, depth + 1, note.Id));
+            into.Add(new Section(string.IsNullOrWhiteSpace(note.Title) ? Text.T("Export.Note.Untitled", note.Id) : note.Title.Trim(), content, depth + 1, note.Id));
         }
     }
 }

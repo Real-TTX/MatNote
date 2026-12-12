@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using MatNote.Localization;
 using Microsoft.AspNetCore.Identity;
 
 namespace MatNote.Services;
@@ -25,17 +26,17 @@ public sealed class PasswordService
     {
         if (string.IsNullOrEmpty(password) || password.Length < MinLength)
         {
-            return $"The password needs at least {MinLength} characters.";
+            return Text.T("Messages.Password.TooShort", MinLength);
         }
 
         if (password.Length > 200)
         {
-            return "The password is too long.";
+            return Text.T("Messages.Password.TooLong");
         }
 
         if (!string.IsNullOrEmpty(username) && password.Contains(username, StringComparison.OrdinalIgnoreCase))
         {
-            return "The password must not contain the user name.";
+            return Text.T("Messages.Password.ContainsName");
         }
 
         return null;
