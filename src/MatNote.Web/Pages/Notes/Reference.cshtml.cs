@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -38,7 +39,7 @@ public sealed class ReferenceModel(AccessService access, NoteService notes, Curr
             var name = (title ?? string.Empty).Trim();
             if (name.Length == 0 || name.Length > NoteService.MaxTitleLength)
             {
-                return BadRequest(new { ok = false, error = "Please give the new note a title (up to " + NoteService.MaxTitleLength + " characters)." });
+                return BadRequest(new { ok = false, error = Text.T("Notes.Reference.TitleRequired", NoteService.MaxTitleLength) });
             }
 
             target = new Note { OwnerId = me.RequiredId, Type = NoteType.RichText, Title = name, CreateUserId = me.RequiredId };
@@ -47,7 +48,7 @@ public sealed class ReferenceModel(AccessService access, NoteService notes, Curr
 
         if (target.Id == source.Id)
         {
-            return BadRequest(new { ok = false, error = "A note cannot link to itself." });
+            return BadRequest(new { ok = false, error = Text.T("Notes.Reference.Self") });
         }
 
         var already = !created && preview.ExtractLinks(target).Contains(source.Id);
