@@ -2,12 +2,12 @@
 @model MatNote.Pages.Public.UnlockModel
 @{
     Layout = "_NoteLayoutPublic";
-    ViewData["Title"] = "Password needed";
+    ViewData["Title"] = L["Public.Unlock.Title"].Value;
     ViewData["OwnHead"] = true;
 }
 
 <div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("lock")<span class="mat-card__title">This link is protected</span></div>
+    <div class="mat-card__head">@Ui.Icon("lock")<span class="mat-card__title">@L["Public.Unlock.Heading"]</span></div>
     <div class="mat-card__body">
         <form class="mat-form" method="post" novalidate>
             @if (Model.Error is not null)
@@ -15,13 +15,13 @@
                 <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("x-circle")<div class="mat-alert__body">@Model.Error</div></div>
             }
             <div class="mat-field">
-                <label class="mat-label" for="Password">Password <span class="mat-req" aria-hidden="true">*</span></label>
-                <input class="mat-input" type="password" id="Password" name="Password" required autofocus autocomplete="off" data-msg-required="Please enter the password." />
+                <label class="mat-label" for="Password">@L["Common.Password"] <span class="mat-req" aria-hidden="true">*</span></label>
+                <input class="mat-input" type="password" id="Password" name="Password" required autofocus autocomplete="off" data-msg-required="@L["Public.Unlock.Required"]" />
                 <span class="mat-error" aria-live="polite"></span>
-                <span class="mat-hint">The person who sent you the link can tell you the password.</span>
+                <span class="mat-hint">@L["Public.Unlock.Hint"]</span>
             </div>
             <div class="mat-btn-row">
-                <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("unlock")<span>Open</span></button>
+                <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("unlock")<span>@L["Common.Open"]</span></button>
             </div>
         </form>
     </div>

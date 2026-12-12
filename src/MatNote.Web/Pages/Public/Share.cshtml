@@ -11,7 +11,7 @@
 @if (explorer)
 {
     @:<div class="mn-explorer">
-        <nav class="mn-explorer__tree" aria-label="Folders of this link">
+        <nav class="mn-explorer__tree" aria-label="@L["Public.Share.TreeLabel"]">
             <ul class="mn-tree__list mn-tree__list--root"><partial name="_NotePublicTree" model="(Model.Tree!, Model.Folder, Model.BaseUrl)" /></ul>
         </nav>
     @:<div class="mn-explorer__main">
@@ -19,7 +19,7 @@
 
 @if (Model.Share.FolderId is not null && Model.Path.Count > 0)
 {
-    <nav class="mat-crumbs mn-address" aria-label="Folders">
+    <nav class="mat-crumbs mn-address" aria-label="@L["Public.Share.AddressLabel"]">
         @Ui.Icon("folder")
         <ol>
             @for (var i = 0; i < Model.Path.Count; i++)
@@ -63,8 +63,8 @@
                 @* a link share never decrypts a protected note (docs/CLOUD-MODULE.md 1.2, decision D4): the title, a lock, and the encrypted file when exports are allowed *@
                 <div class="mat-empty">
                     <span class="mat-empty__icon">@Ui.Icon("lock")</span>
-                    <div class="mat-empty__title">Protected with a password</div>
-                    <p>@(Model.Share.AllowExport ? "Download the protected file and open it in MatNote or ThixNote with its password." : "This note can only be opened in MatNote, with its password.")</p>
+                    <div class="mat-empty__title">@L["Public.Share.Protected.Title"]</div>
+                    <p>@(Model.Share.AllowExport ? L["Public.Share.Protected.Download"] : L["Public.Share.Protected.OnlyMatNote"])</p>
                 </div>
             }
             else
@@ -72,7 +72,7 @@
                 <div class="mat-empty">
                     <span class="mat-empty__icon">@Ui.Icon("paperclip")</span>
                     <div class="mat-empty__title">@note.FileName</div>
-                    <p>@(Model.Share.AllowExport ? "There is no preview for this kind of file. Download it to open it." : "There is no preview for this kind of file.")</p>
+                    <p>@(Model.Share.AllowExport ? L["Public.Share.NoPreview.Download"] : L["Public.Share.NoPreview"])</p>
                 </div>
             }
             <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, false, Model.Token, Model.Share.AllowExport)" />
@@ -84,11 +84,11 @@
         {
             if (note.Type == NoteType.RichText)
             {
-                <button type="button" class="mat-btn mat-btn--secondary" data-copy-inner="#note-body">@Ui.Icon("copy")<span>Copy</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-copy-inner="#note-body">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
             }
             else
             {
-                <button type="button" class="mat-btn mat-btn--secondary" data-copy="#note-raw">@Ui.Icon("copy")<span>Copy</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-copy="#note-raw">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
             }
         }
 
@@ -96,15 +96,15 @@
         {
             if (!Ui.IsText(note.Type))
             {
-                <a class="mat-btn mat-btn--secondary" href="@Model.BaseUrl/file/@note.Id">@Ui.Icon("download")<span>Download</span></a>
+                <a class="mat-btn mat-btn--secondary" href="@Model.BaseUrl/file/@note.Id">@Ui.Icon("download")<span>@L["Common.Download"]</span></a>
             }
 
-            <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="export-dialog" aria-haspopup="dialog">@Ui.Icon("upload")<span>Export</span></button>
+            <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="export-dialog" aria-haspopup="dialog">@Ui.Icon("upload")<span>@L["Common.Export"]</span></button>
         }
 
         @if (Model.Share.FolderId is not null)
         {
-            <a class="mat-btn mat-btn--secondary" href="@Model.BaseUrl?folder=@Model.Folder">@Ui.Icon("back")<span>Back to the folder</span></a>
+            <a class="mat-btn mat-btn--secondary" href="@Model.BaseUrl?folder=@Model.Folder">@Ui.Icon("back")<span>@L["Public.Share.BackToFolder"]</span></a>
         }
     </div>
 
@@ -114,12 +114,12 @@
             <form class="mat-dialog__form" method="get" action="@Model.BaseUrl/export/@note.Id">
                 <div class="mat-dialog__head">
                     @Ui.Icon("upload")
-                    <h2 class="mat-dialog__title" id="export-title">Export this note</h2>
-                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">@Ui.Icon("x")</button>
+                    <h2 class="mat-dialog__title" id="export-title">@L["Public.Share.Export.Title"]</h2>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="@L["Common.Close"]">@Ui.Icon("x")</button>
                 </div>
                 <div class="mat-dialog__body mat-form">
                     <fieldset class="mat-field mat-fieldset">
-                        <legend class="mat-label">Format</legend>
+                        <legend class="mat-label">@L["Public.Share.Export.Format"]</legend>
                         <div class="mat-options">
                             @{ var defaultFormat = Math.Max(0, Model.Formats.ToList().IndexOf(ExportFormat.Markdown)); }
                     @for (var i = 0; i < Model.Formats.Count; i++)
@@ -132,21 +132,21 @@
                     @if (Model.Attachments.Count > 0)
                     {
                         <div class="mat-field">
-                            <label class="mat-check"><input type="checkbox" name="attachments" value="true" checked /><span class="mat-check__text"><strong>Include the attachments</strong><small class="mat-muted">@Model.Attachments.Count attached file@(Model.Attachments.Count == 1 ? "" : "s"): the export becomes a zip with the file and a directory <em>attachments</em>.</small></span></label>
+                            <label class="mat-check"><input type="checkbox" name="attachments" value="true" checked /><span class="mat-check__text"><strong>@L["Public.Share.Export.Attachments"]</strong><small class="mat-muted">@(Model.Attachments.Count == 1 ? L["Public.Share.Export.AttachmentsOne", Model.Attachments.Count] : L["Public.Share.Export.AttachmentsMany", Model.Attachments.Count]) <em>@L["Public.Share.Export.AttachmentsDirectory"]</em>.</small></span></label>
                         </div>
                     }
                     @if (Ui.IsText(note.Type))
                     {
                         <div class="mat-field">
-                            <label class="mat-check"><input type="checkbox" name="linked" value="true" checked /><span class="mat-check__text"><strong>Copy linked notes into the export</strong><small class="mat-muted">Only notes that are part of this share.</small></span></label>
+                            <label class="mat-check"><input type="checkbox" name="linked" value="true" checked /><span class="mat-check__text"><strong>@L["Public.Share.Export.Linked"]</strong><small class="mat-muted">@L["Public.Share.Export.Linked.Hint"]</small></span></label>
                         </div>
                     }
                 </div>
                 <div class="mat-dialog__foot">
                     <div class="mat-btn-row mat-btn-row--plain">
-                        <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("download")<span>Export</span></button>
-                        <button type="button" class="mat-btn mat-btn--secondary" data-export-copy data-tip="Copy the export as text instead of downloading it">@Ui.Icon("copy")<span>Copy to clipboard</span></button>
-                        <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("download")<span>@L["Common.Export"]</span></button>
+                        <button type="button" class="mat-btn mat-btn--secondary" data-export-copy data-tip="@L["Public.Share.Export.CopyTip"]">@Ui.Icon("copy")<span>@L["Public.Share.Export.CopyToClipboard"]</span></button>
+                        <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>@L["Common.Cancel"]</button>
                     </div>
                 </div>
             </form>
@@ -159,20 +159,20 @@ else
     {
         <div class="mat-empty">
             <span class="mat-empty__icon">@Ui.Icon("folder")</span>
-            <div class="mat-empty__title">This folder is empty</div>
+            <div class="mat-empty__title">@L["Public.Share.EmptyFolder"]</div>
         </div>
     }
     else
     {
         @* like a file explorer: the folders first, then the notes *@
-        <div class="mn-files" role="list" aria-label="Content of this folder">
-            <div class="mn-files__head" aria-hidden="true"><span></span><span>Name</span><span>Type</span><span>Changed</span></div>
+        <div class="mn-files" role="list" aria-label="@L["Public.Share.FolderContent"]">
+            <div class="mn-files__head" aria-hidden="true"><span></span><span>@L["Common.Name"]</span><span>@L["Common.Type"]</span><span>@L["Public.Share.Changed"]</span></div>
             @foreach (var sub in Model.Subfolders)
             {
                 <a class="mn-files__row mn-files__row--folder" role="listitem" href="@Model.BaseUrl?folder=@sub.Id">
                     @Ui.Icon("folder")
-                    <span class="mn-files__name"><strong>@sub.Name</strong><small>@sub.Notes @(sub.Notes == 1 ? "note" : "notes")@(sub.Folders > 0 ? $" · {sub.Folders} {(sub.Folders == 1 ? "folder" : "folders")}" : "")</small></span>
-                    <span class="mn-files__type">Folder</span>
+                    <span class="mn-files__name"><strong>@sub.Name</strong><small>@(sub.Notes == 1 ? L["Public.Share.NotesOne", sub.Notes] : L["Public.Share.NotesMany", sub.Notes])@(sub.Folders > 0 ? " · " + (sub.Folders == 1 ? L["Public.Share.FoldersOne", sub.Folders] : L["Public.Share.FoldersMany", sub.Folders]).Value : "")</small></span>
+                    <span class="mn-files__type">@L["Common.Folder"]</span>
                     <span class="mn-files__date"></span>
                 </a>
             }

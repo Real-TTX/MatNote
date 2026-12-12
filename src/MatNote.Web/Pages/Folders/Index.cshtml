@@ -2,8 +2,8 @@
 @model MatNote.Pages.Folders.IndexModel
 @inject Clock Clock
 @{
-    ViewData["Title"] = "Folders";
-    ViewData["PageSub"] = "Where your notes live. Folders can hold folders.";
+    ViewData["Title"] = L["Folders.Title"].Value;
+    ViewData["PageSub"] = L["Folders.Index.Sub"].Value;
     ViewData["ActiveNav"] = "folders";
 }
 
@@ -14,33 +14,33 @@
     {
         <div class="mat-empty">
             <span class="mat-empty__icon">@Ui.Icon("folder")</span>
-            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? "No folder matches" : "No folders yet")</div>
-            <p>@(Model.Toolbar.SearchActive ? "Change the search or reset it." : "Make a folder for a topic, a project or a collection of prompts.")</p>
+            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? L["Folders.Index.Empty.NoMatch"] : L["Folders.Index.Empty.Title"])</div>
+            <p>@(Model.Toolbar.SearchActive ? L["Folders.Index.Empty.ChangeSearch"] : L["Folders.Index.Empty.Text"])</p>
             @if (Model.Toolbar.SearchActive)
             {
-                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders">@Ui.Icon("refresh")<span>Reset the search</span></a>
+                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders">@Ui.Icon("refresh")<span>@L["Folders.Index.ResetSearch"]</span></a>
             }
         </div>
     }
     else
     {
-        <mn-table caption="Folders">
+        <mn-table caption="@L["Folders.Title"]">
             <thead>
-                <tr><th scope="col">Folder</th><th scope="col" class="mat-num">Notes</th><th scope="col" class="mat-num mat-hide-sm">Subfolders</th><th scope="col" class="mat-hide-sm">Sharing</th><th scope="col" class="mat-hide-md">Last changed</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr>
+                <tr><th scope="col">@L["Common.Folder"]</th><th scope="col" class="mat-num">@L["Folders.Index.Notes"]</th><th scope="col" class="mat-num mat-hide-sm">@L["Folders.Index.Subfolders"]</th><th scope="col" class="mat-hide-sm">@L["Folders.Index.Sharing"]</th><th scope="col" class="mat-hide-md">@L["Folders.Index.LastChanged"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var f in Model.Items)
                 {
                     <tr>
-                        <td data-label="Folder"><div class="mat-table__name">@Ui.Icon("folder", colour: f.Color)<span><a href="@(N.Base)/Notes?folder=@f.Id">@f.Name</a>@if (f.Depth > 0) { <small>@f.Path</small> }</span></div></td>
-                        <td data-label="Notes" class="mat-num mat-mono">@f.Notes</td>
-                        <td data-label="Subfolders" class="mat-num mat-mono mat-hide-sm">@f.Subfolders</td>
-                        <td data-label="Sharing" class="mat-hide-sm">@if (f.Shared) { <span class="mat-pill mat-pill--info">Shared</span> } else { <span class="mat-muted">Private</span> }</td>
-                        <td data-label="Last changed" class="mat-mono mat-hide-md">@Clock.Format(f.Updated)</td>
+                        <td data-label="@L["Common.Folder"]"><div class="mat-table__name">@Ui.Icon("folder", colour: f.Color)<span><a href="@(N.Base)/Notes?folder=@f.Id">@f.Name</a>@if (f.Depth > 0) { <small>@f.Path</small> }</span></div></td>
+                        <td data-label="@L["Folders.Index.Notes"]" class="mat-num mat-mono">@f.Notes</td>
+                        <td data-label="@L["Folders.Index.Subfolders"]" class="mat-num mat-mono mat-hide-sm">@f.Subfolders</td>
+                        <td data-label="@L["Folders.Index.Sharing"]" class="mat-hide-sm">@if (f.Shared) { <span class="mat-pill mat-pill--info">@L["Folders.Index.Shared"]</span> } else { <span class="mat-muted">@L["Folders.Index.Private"]</span> }</td>
+                        <td data-label="@L["Folders.Index.LastChanged"]" class="mat-mono mat-hide-md">@Clock.Format(f.Updated)</td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes?folder=@f.Id" aria-label="Open @f.Name" data-tip="Open">@Ui.Icon("file-text")</a>
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Folders/Edit?id=@f.Id" aria-label="Edit @f.Name" data-tip="Edit">@Ui.Icon("edit")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes?folder=@f.Id" aria-label="@L["Folders.Index.OpenNamed", f.Name]" data-tip="@L["Common.Open"]">@Ui.Icon("file-text")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Folders/Edit?id=@f.Id" aria-label="@L["Folders.Index.EditNamed", f.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
                             </div>
                         </td>
                     </tr>
@@ -52,7 +52,7 @@
     <partial name="_NotePager" model="Model.Pager" />
 
     <div class="mat-actions">
-        <a class="mat-btn mat-btn--primary" href="@(N.Base)/Folders/Edit">@Ui.Icon("folder-plus")<span>New folder</span></a>
-        <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Import">@Ui.Icon("upload")<span>Import a folder</span></a>
+        <a class="mat-btn mat-btn--primary" href="@(N.Base)/Folders/Edit">@Ui.Icon("folder-plus")<span>@L["Folders.New"]</span></a>
+        <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Import">@Ui.Icon("upload")<span>@L["Folders.ImportFolder"]</span></a>
     </div>
 </div>

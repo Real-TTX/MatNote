@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -58,32 +59,33 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, NoteService notes, I
         {
             Id = "trash",
             Action = To("/Trash"),
-            Label = "Trash",
+            Label = Text.T("Trash.Title"),
             Search = q,
             SearchField = true,
-            SearchPlaceholder = "Search the trash",
-            Noun = "notes",
+            SearchPlaceholder = Text.T("Trash.Index.Search"),
+            Noun = Text.T("Trash.Index.Count.Many"),
+            NounOne = Text.T("Trash.Index.Count.One"),
             Total = Total,
             Matching = matching,
             Sort = sort,
             Descending = descending,
             DefaultSort = "deleted",
             DefaultDescending = true,
-            SortOptions = [new("deleted", "Deleted on"), new("title", "Title")],
+            SortOptions = [new("deleted", Text.T("Trash.Index.DeletedOn")), new("title", Text.T("Common.Title"))],
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching, Url = Toolbar.UrlWithPage };
-        Crumbs(("Trash", null));
+        Crumbs((Text.T("Trash.Title"), null));
     }
 
     public async Task<IActionResult> OnPostRestoreAsync(long id)
     {
-        Flash(await notes.RestoreAsync(id, me.RequiredId) ? "The note is back." : "That note is not in the trash.");
+        Flash(await notes.RestoreAsync(id, me.RequiredId) ? Text.T("Trash.Index.Restored") : Text.T("Trash.Index.NotInTrash"));
         return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostPurgeAsync(long id)
     {
-        Flash(await notes.PurgeAsync(id, me.RequiredId) ? "The note is deleted for good." : "That note is not in the trash.");
+        Flash(await notes.PurgeAsync(id, me.RequiredId) ? Text.T("Trash.Index.Purged") : Text.T("Trash.Index.NotInTrash"));
         return RedirectToPage();
     }
 
@@ -95,7 +97,7 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, NoteService notes, I
             await notes.PurgeAsync(id, me.RequiredId);
         }
 
-        Flash(ids.Count == 0 ? "The trash was empty." : $"The trash is empty: {ids.Count} notes were deleted for good.");
+        Flash(ids.Count == 0 ? Text.T("Trash.Index.WasEmpty") : Text.T("Trash.Index.Emptied", ids.Count));
         return RedirectToPage();
     }
 }

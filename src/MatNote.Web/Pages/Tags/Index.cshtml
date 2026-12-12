@@ -2,8 +2,8 @@
 @model MatNote.Pages.Tags.IndexModel
 @inject Clock Clock
 @{
-    ViewData["Title"] = "Tags";
-    ViewData["PageSub"] = "Labels that cut across your folders, for example prompts, ideas or invoices.";
+    ViewData["Title"] = L["Common.Tags"].Value;
+    ViewData["PageSub"] = L["Tags.Index.Sub"].Value;
 }
 
 <div class="mat-list">
@@ -13,31 +13,31 @@
     {
         <div class="mat-empty">
             <span class="mat-empty__icon">@Ui.Icon("tag")</span>
-            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? "No tag matches" : "No tags yet")</div>
-            <p>@(Model.Toolbar.SearchActive ? "Change the search or reset it." : "A tag is a label you put on notes. You can also make one while you edit a note.")</p>
+            <div class="mat-empty__title">@(Model.Toolbar.SearchActive ? L["Tags.Index.Empty.NoMatch"] : L["Tags.Index.Empty.Title"])</div>
+            <p>@(Model.Toolbar.SearchActive ? L["Tags.Index.Empty.ChangeSearch"] : L["Tags.Index.Empty.Text"])</p>
             @if (Model.Toolbar.SearchActive)
             {
-                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Tags">@Ui.Icon("refresh")<span>Reset the search</span></a>
+                <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Tags">@Ui.Icon("refresh")<span>@L["Tags.Index.ResetSearch"]</span></a>
             }
         </div>
     }
     else
     {
-        <mn-table caption="Tags">
+        <mn-table caption="@L["Common.Tags"]">
             <thead>
-                <tr><th scope="col">Tag</th><th scope="col" class="mat-num">Notes</th><th scope="col" class="mat-hide-sm">Last changed</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr>
+                <tr><th scope="col">@L["Tags.Tag"]</th><th scope="col" class="mat-num">@L["Tags.Index.Notes"]</th><th scope="col" class="mat-hide-sm">@L["Tags.Index.LastChanged"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var t in Model.Items)
                 {
                     <tr>
-                        <td data-label="Tag"><div class="mat-table__name"><span class="mat-tag" data-colour="@t.Color"><a href="@(N.Base)/Notes?tag=@t.Id">@t.Name</a></span></div></td>
-                        <td data-label="Notes" class="mat-num mat-mono">@t.Notes</td>
-                        <td data-label="Last changed" class="mat-hide-sm mat-mono">@Clock.Format(t.Updated)</td>
+                        <td data-label="@L["Tags.Tag"]"><div class="mat-table__name"><span class="mat-tag" data-colour="@t.Color"><a href="@(N.Base)/Notes?tag=@t.Id">@t.Name</a></span></div></td>
+                        <td data-label="@L["Tags.Index.Notes"]" class="mat-num mat-mono">@t.Notes</td>
+                        <td data-label="@L["Tags.Index.LastChanged"]" class="mat-hide-sm mat-mono">@Clock.Format(t.Updated)</td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes?tag=@t.Id" aria-label="Notes with @t.Name" data-tip="Show the notes">@Ui.Icon("file-text")</a>
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Tags/Edit?id=@t.Id" aria-label="Edit @t.Name" data-tip="Edit">@Ui.Icon("edit")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Notes?tag=@t.Id" aria-label="@L["Tags.Index.NotesWith", t.Name]" data-tip="@L["Tags.Index.ShowNotes"]">@Ui.Icon("file-text")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Tags/Edit?id=@t.Id" aria-label="@L["Tags.Index.EditNamed", t.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
                             </div>
                         </td>
                     </tr>
@@ -49,6 +49,6 @@
     <partial name="_NotePager" model="Model.Pager" />
 
     <div class="mat-actions">
-        <a class="mat-btn mat-btn--primary" href="@(N.Base)/Tags/Edit">@Ui.Icon("plus")<span>New tag</span></a>
+        <a class="mat-btn mat-btn--primary" href="@(N.Base)/Tags/Edit">@Ui.Icon("plus")<span>@L["Tags.New"]</span></a>
     </div>
 </div>

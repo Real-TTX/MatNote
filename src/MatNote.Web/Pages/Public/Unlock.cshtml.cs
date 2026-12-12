@@ -1,3 +1,4 @@
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -43,14 +44,14 @@ public sealed class UnlockModel(PublicShareAccess pub, ShareService shares, Note
         var now = DateTime.UtcNow;
         if (Failures.TryGetValue(key, out var f) && now - f.Since < TimeSpan.FromMinutes(10) && f.Count >= 10)
         {
-            Error = "Too many tries. Wait a few minutes and try again.";
+            Error = Text.T("Public.Unlock.TooManyTries");
             return Page();
         }
 
         if (!shares.CheckPassword(share, Password))
         {
             Failures.AddOrUpdate(key, _ => (1, now), (_, old) => now - old.Since > TimeSpan.FromMinutes(10) ? (1, now) : (old.Count + 1, old.Since));
-            Error = "That password is not right.";
+            Error = Text.T("Public.Unlock.Wrong");
             return Page();
         }
 

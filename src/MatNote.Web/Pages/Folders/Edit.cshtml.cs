@@ -1,5 +1,6 @@
 using MatNote.Controls;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -61,11 +62,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
         Name = Name.Trim();
         if (Name.Length == 0)
         {
-            ModelState.AddModelError(nameof(Name), "Please enter a name.");
+            ModelState.AddModelError(nameof(Name), Text.T("Folders.Edit.NameRequired"));
         }
         else if (Name.Length > 120)
         {
-            ModelState.AddModelError(nameof(Name), "The name is too long (120 characters at most).");
+            ModelState.AddModelError(nameof(Name), Text.T("Folders.Edit.NameTooLong"));
         }
 
         long? parentId = null;
@@ -74,15 +75,15 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
             var refs = await folders.RefsAsync(owner);
             if (!long.TryParse(Parent, out var p) || refs.All(r => r.Id != p))
             {
-                ModelState.AddModelError(nameof(Parent), "Please choose one of your folders.");
+                ModelState.AddModelError(nameof(Parent), Text.T("Folders.ChooseOwn"));
             }
             else if (Id is { } self && FolderTree.SelfAndDescendants(refs, self).Contains(p))
             {
-                ModelState.AddModelError(nameof(Parent), "A folder cannot be moved into itself or into one of its subfolders.");
+                ModelState.AddModelError(nameof(Parent), Text.T("Folders.Edit.IntoItself"));
             }
             else if (FolderTree.PathTo(refs, p).Count >= FolderService.MaxDepth)
             {
-                ModelState.AddModelError(nameof(Parent), $"Folders can be nested {FolderService.MaxDepth} levels deep.");
+                ModelState.AddModelError(nameof(Parent), Text.T("Folders.Edit.TooDeep", FolderService.MaxDepth));
             }
             else
             {
@@ -92,7 +93,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
 
         if (Color.Length > 0 && !Ui.IsColour(Color))
         {
-            ModelState.AddModelError(nameof(Color), "Please choose a colour.");
+            ModelState.AddModelError(nameof(Color), Text.T("Folders.Edit.ChooseColour"));
         }
 
         if (!ModelState.IsValid)
@@ -111,7 +112,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
         folder.ParentId = parentId;
         folder.Color = Color.Length == 0 ? null : Color.ToLowerInvariant();
         await db.SaveChangesAsync();
-        Flash($"Folder “{folder.Name}” is saved.");
+        Flash(Text.T("Folders.Edit.Saved", folder.Name));
         return IsNew ? RedirectToPage("/Notes/Index", new { folder = folder.Id }) : RedirectToPage("Index");
     }
 
@@ -124,7 +125,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
         }
 
         var notes = await folders.DeleteTreeAsync(folder);
-        Flash(notes > 0 ? $"Folder “{folder.Name}” is deleted. Its {notes} notes are in the trash." : $"Folder “{folder.Name}” is deleted.");
+        Flash(notes > 0 ? Text.T("Folders.Edit.DeletedWithNotes", folder.Name, notes) : Text.T("Folders.Edit.Deleted", folder.Name));
         return RedirectToPage("Index");
     }
 
@@ -140,8 +141,8 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
             NoteCount = await db.Notes.CountAsync(n => n.FolderId != null && ids.Contains(n.FolderId.Value));
         }
 
-        ViewData["Title"] = IsNew ? "New folder" : "Edit folder";
+        ViewData["Title"] = IsNew ? Text.T("Folders.New") : Text.T("Folders.Edit.Title");
         ViewData["ActiveNav"] = "folders";
-        Crumbs(("Folders", "/Folders"), (IsNew ? "New folder" : Name, null));
+        Crumbs((Text.T("Folders.Title"), "/Folders"), (IsNew ? Text.T("Folders.New") : Name, null));
     }
 }
