@@ -2,6 +2,7 @@ using System.Reflection;
 using MatNote;
 using MatNote.Data;
 using MatNote.Hosting;
+using MatNote.Localization;
 using MatNote.Platform;
 using MatNote.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -123,6 +124,20 @@ var app = builder.Build();
 await Database.MigrateWithRetryAsync(app);
 
 app.UseForwardedHeaders();
+
+// The standalone MatNote speaks English. MATNOTE_LANGUAGE=de shows MatNote.Web's pages in German (to look at them; the shell's own pages stay English):
+// the language of the product is the UI culture of the request.
+var language = Languages.Normalize(Environment.GetEnvironmentVariable("MATNOTE_LANGUAGE"));
+if (language != Languages.Default)
+{
+    var culture = Languages.UiCulture(language);
+    app.Use((context, next) =>
+    {
+        System.Globalization.CultureInfo.CurrentUICulture = culture;
+        return next(context);
+    });
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();

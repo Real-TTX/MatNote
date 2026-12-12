@@ -5,6 +5,9 @@
     <AssemblyName>MatNote</AssemblyName>
     <!-- The site formats everything with the invariant culture (a developer PC and a container must show the same text): no ICU library is needed in the image. -->
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- MATNOTE_LANGUAGE=de (to look at MatNote.Web's German texts) makes the UI culture "de": without ICU only a culture with invariant data, which needs
+         this switch. Formatting stays invariant; MatNote.Web reads the language from the culture's name (Localization/Languages). -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 

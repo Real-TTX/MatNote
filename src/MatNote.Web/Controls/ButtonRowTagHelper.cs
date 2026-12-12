@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
@@ -20,11 +21,11 @@ public sealed class ButtonRowTagHelper : TagHelper
 
     [HtmlAttributeName("back")] public string? Back { get; set; }
 
-    [HtmlAttributeName("back-label")] public string BackLabel { get; set; } = "Back";
+    [HtmlAttributeName("back-label")] public string BackLabel { get; set; } = Text.T("Common.Back");
 
     [HtmlAttributeName("delete-handler")] public string? DeleteHandler { get; set; }
 
-    [HtmlAttributeName("delete-label")] public string DeleteLabel { get; set; } = "Delete";
+    [HtmlAttributeName("delete-label")] public string DeleteLabel { get; set; } = Text.T("Common.Delete");
 
     [HtmlAttributeName("delete-confirm")] public string? DeleteConfirm { get; set; }
 
@@ -51,7 +52,7 @@ public sealed class ButtonRowTagHelper : TagHelper
         if (!string.IsNullOrEmpty(DeleteHandler))
         {
             sb.Append("<span class=\"mat-btn-row__spacer\"></span>");
-            sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--danger\" formnovalidate formaction=\"?handler={E(DeleteHandler)}\" data-confirm=\"{E(DeleteConfirm ?? "Delete this? This cannot be undone.")}\" data-confirm-ok=\"{E(DeleteOk ?? "Delete")}\">{Ui.Icon("trash")}<span>{E(DeleteLabel)}</span></button>");
+            sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--danger\" formnovalidate formaction=\"?handler={E(DeleteHandler)}\" data-confirm=\"{E(DeleteConfirm ?? Text.T("Common.DeleteConfirm"))}\" data-confirm-ok=\"{E(DeleteOk ?? Text.T("Common.Delete"))}\">{Ui.Icon("trash")}<span>{E(DeleteLabel)}</span></button>");
         }
 
         sb.Append("</div>");

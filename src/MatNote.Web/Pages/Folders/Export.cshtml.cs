@@ -1,5 +1,6 @@
 using MatNote.Controls;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -17,10 +18,11 @@ public sealed class ExportModel(NoteDb db, CurrentPerson me, AccessService acces
 
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
 
-    public static readonly Choice[] Modes =
+    /// <summary>The two kinds of export, in the language of the request.</summary>
+    public static Choice[] Modes =>
     [
-        new("Files", "Readable files", "In the format you choose, to open anywhere"),
-        new("Archive", "MatNotes archive", "To import it again later: keeps types, tags, favorites, attachments and links"),
+        new("Files", Text.T("Folders.Export.Mode.Files"), Text.T("Folders.Export.Mode.Files.Hint")),
+        new("Archive", Text.T("Folders.Export.Mode.Archive"), Text.T("Folders.Export.Mode.Archive.Hint")),
     ];
 
     [BindProperty(SupportsGet = true)] public string Mode { get; set; } = "Files";
@@ -57,9 +59,9 @@ public sealed class ExportModel(NoteDb db, CurrentPerson me, AccessService acces
         var items = await ItemsAsync(folder);
         FolderName = folder.Name;
         NoteCount = items.Count;
-        ViewData["Title"] = "Export a folder";
+        ViewData["Title"] = Text.T("Folders.Export.Title");
         ViewData["ActiveNav"] = "folders";
-        Crumbs(("Folders", "/Folders"), (folder.Name, $"/Notes?folder={folder.Id}"), ("Export", null));
+        Crumbs((Text.T("Folders.Title"), "/Folders"), (folder.Name, $"/Notes?folder={folder.Id}"), (Text.T("Folders.Export.Card"), null));
         return Page();
     }
 

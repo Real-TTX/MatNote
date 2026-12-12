@@ -2,9 +2,7 @@
 @model MatNote.Pages.Folders.EditModel
 @{
     ViewData["Width"] = "narrow";
-    var deleteText = Model.NoteCount > 0 || Model.SubfolderCount > 0
-        ? $"Delete this folder with its {Model.SubfolderCount} subfolders and {Model.NoteCount} notes? The notes go to the trash, where you can restore them."
-        : "Delete this folder?";
+    var deleteText = Model.NoteCount > 0 || Model.SubfolderCount > 0 ? L["Folders.Edit.DeleteConfirmContent", Model.SubfolderCount, Model.NoteCount].Value : L["Folders.Edit.DeleteConfirm"].Value;
 }
 
 @if (!Model.IsNew)
@@ -16,20 +14,20 @@
     <input type="hidden" name="Id" value="@Model.Id" />
     <partial name="_NoteFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
-        <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">Folder</span></div>
+        <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Common.Folder"]</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="Name" label="Name" required full value="@Model.Name" maxlength="120" autofocus msg-required="Please enter a name." />
-                <mn-field name="Parent" kind="picker" label="Inside" optional full value="@Model.Parent" options="Model.ParentChoices" placeholder="No folder (top level)" picker="search clearable" hint="Leave it empty for a folder of its own." />
-                <mn-field name="Color" kind="colour" label="Colour" optional full value="@Model.Color" placeholder="No colour" picker="clearable" hint="A mark next to the name in the menu." />
+                <mn-field name="Name" label="@L["Common.Name"]" required full value="@Model.Name" maxlength="120" autofocus msg-required="@L["Folders.Edit.NameRequired"]" />
+                <mn-field name="Parent" kind="picker" label="@L["Folders.Edit.Inside"]" optional full value="@Model.Parent" options="Model.ParentChoices" placeholder="@L["Folders.TopLevel"]" picker="search clearable" hint="@L["Folders.Edit.Inside.Hint"]" />
+                <mn-field name="Color" kind="colour" label="@L["Common.Colour"]" optional full value="@Model.Color" placeholder="@L["Folders.Edit.NoColour"]" picker="clearable" hint="@L["Folders.Edit.Colour.Hint"]" />
             </div>
         </div>
     </div>
-    <mn-buttons save="Save folder" back="@(N.Base)/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="Delete folder" delete-confirm="@deleteText">
+    <mn-buttons save="@L["Folders.Edit.Save"]" back="@(N.Base)/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Folders.Edit.Delete"]" delete-confirm="@deleteText">
         @if (!Model.IsNew)
         {
-            <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="folder:@Model.Id" data-tip="Make a copy of this folder with everything inside it">@Ui.Icon("layers")<span>Duplicate</span></button>
-            <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Export?id=@Model.Id">@Ui.Icon("download")<span>Export as zip</span></a>
+            <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="folder:@Model.Id" data-tip="@L["Folders.Edit.Duplicate.Tip"]">@Ui.Icon("layers")<span>@L["Common.Duplicate"]</span></button>
+            <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Export?id=@Model.Id">@Ui.Icon("download")<span>@L["Folders.Edit.ExportZip"]</span></a>
         }
     </mn-buttons>
 </form>

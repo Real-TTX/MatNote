@@ -3,7 +3,7 @@
 @inject Clock Clock
 @{
     ViewData["Width"] = "narrow";
-    ViewData["PageSub"] = Model.IsNew ? "Choose who gets access." : "Change who has access, or stop sharing.";
+    ViewData["PageSub"] = Model.IsNew ? L["Shares.Edit.SubNew"].Value : L["Shares.Edit.SubEdit"].Value;
     var delete = Model.IsNew ? null : "Delete";
     var userIsChosen = Model.Kind == "User";
 }
@@ -38,100 +38,100 @@ else if (Model.FolderId is { } tabFolder)
             @if (Model.LinkUrl is { } url)
             {
                 <div class="mat-field">
-                    <label class="mat-label" for="link-url">The link</label>
+                    <label class="mat-label" for="link-url">@L["Shares.Edit.TheLink"]</label>
                     <div class="mn-linkbox">
                         <input class="mat-input mat-mono" id="link-url" value="@url" readonly />
-                        <button type="button" class="mat-btn mat-btn--secondary" data-copy="#link-url">@Ui.Icon("copy")<span>Copy</span></button>
+                        <button type="button" class="mat-btn mat-btn--secondary" data-copy="#link-url">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
                     </div>
-                    <span class="mat-hint">Anyone who has this address can read what you shared@(Model.HasPassword ? ", after they type the password" : ""). You can make as many links as you like: this one can be stopped on its own.</span>
+                    <span class="mat-hint">@(Model.HasPassword ? L["Shares.Edit.LinkHintPassword"] : L["Shares.Edit.LinkHint"])</span>
                 </div>
             }
             <div class="mat-form__grid">
                 @if (Model.KindIsFixed)
                 {
                     <div class="mat-field mat-field--full">
-                        <span class="mat-label">Shared with</span>
-                        <span>@(Model.Kind == "Link" ? "Anyone with the link" : "The user")@if (Model.Kind == "User") { <text> <strong class="mat-mono">@Model.UserName</strong></text> }</span>
+                        <span class="mat-label">@L["Shares.Edit.SharedWith"]</span>
+                        <span>@(Model.Kind == "Link" ? L["Shares.AnyoneWithLink"] : L["Shares.Edit.TheUser"])@if (Model.Kind == "User") { <text> <strong class="mat-mono">@Model.UserName</strong></text> }</span>
                     </div>
                 }
                 else
                 {
-                    <mn-field name="Kind" kind="select" label="Share with" full value="@Model.Kind" options="EditModel.Kinds" />
-                    <mn-field name="UserName" label="User name" required full value="@Model.UserName" autocomplete="off" show-if="#Kind" show-value="User"
-                              hint="The exact user name of the person. MatNotes does not list its users, so ask them." msg-required="Please enter the user name of the person." />
+                    <mn-field name="Kind" kind="select" label="@L["Shares.Edit.ShareWith"]" full value="@Model.Kind" options="EditModel.Kinds" />
+                    <mn-field name="UserName" label="@L["Shares.Edit.UserName"]" required full value="@Model.UserName" autocomplete="off" show-if="#Kind" show-value="User"
+                              hint="@L["Shares.Edit.UserName.Hint"]" msg-required="@L["Shares.Edit.UserNameRequired"]" />
                 }
 
                 @if (Model.Kind == "User" || !Model.KindIsFixed)
                 {
-                    <mn-field name="Permission" kind="select" label="What they can do" full value="@Model.Permission" options="EditModel.Permissions"
+                    <mn-field name="Permission" kind="select" label="@L["Shares.Edit.Permission"]" full value="@Model.Permission" options="EditModel.Permissions"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "User")" />
                 }
 
                 @if (Model.Kind == "Link" || !Model.KindIsFixed)
                 {
-                    <mn-field name="Password" kind="password" label="Password" optional full autocomplete="new-password" minlength="4"
+                    <mn-field name="Password" kind="password" label="@L["Common.Password"]" optional full autocomplete="new-password" minlength="4"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "Link")"
-                              hint="@(Model.HasPassword ? "A password is set. Leave this empty to keep it, or type a new one." : "Visitors have to type it before they can read. Leave it empty for no password.")" />
+                              hint="@(Model.HasPassword ? L["Shares.Edit.Password.HintSet"] : L["Shares.Edit.Password.Hint"])" />
                     @if (Model.HasPassword)
                     {
-                        <mn-field name="RemovePassword" kind="check" label="Remove the password" full value="@Model.RemovePassword.ToString()" />
+                        <mn-field name="RemovePassword" kind="check" label="@L["Shares.Edit.RemovePassword"]" full value="@Model.RemovePassword.ToString()" />
                     }
 
-                    <mn-field name="AllowExport" kind="switch" label="Visitors can download and export" full value="@Model.AllowExport.ToString()"
+                    <mn-field name="AllowExport" kind="switch" label="@L["Shares.Edit.AllowExport"]" full value="@Model.AllowExport.ToString()"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "Link")" />
                 }
 
-                <mn-field name="Until" kind="date" label="Works until" optional full value="@Model.Until" hint="The last day. Empty: no end." />
-                <mn-field name="Label" label="Note for yourself" optional full value="@Model.Label" maxlength="120" hint="Only you see it, for example “Sent to the agency”." />
+                <mn-field name="Until" kind="date" label="@L["Shares.Edit.WorksUntil"]" optional full value="@Model.Until" hint="@L["Shares.Edit.WorksUntil.Hint"]" />
+                <mn-field name="Label" label="@L["Shares.Edit.Label"]" optional full value="@Model.Label" maxlength="120" hint="@L["Shares.Edit.Label.Hint"]" />
             </div>
         </div>
     </div>
 
-    <mn-buttons save="@(Model.IsNew ? "Share" : "Save")" save-icon="share" back="@Model.BackUrl" delete-handler="@delete" delete-label="Stop sharing" delete-ok="Stop sharing"
-                delete-confirm="Stop sharing? The link or the access stops working at once." />
+    <mn-buttons save="@(Model.IsNew ? L["Common.Share"] : L["Common.Save"])" save-icon="share" back="@Model.BackUrl" delete-handler="@delete" delete-label="@L["Shares.Edit.Stop"]" delete-ok="@L["Shares.Edit.Stop"]"
+                delete-confirm="@L["Shares.Edit.StopConfirm"]" />
 </form>
 
 @if (Model.Others.Count > 0 || !Model.IsNew)
 {
     <div class="mat-card mat-card--flush">
-        <div class="mat-card__head">@Ui.Icon("share")<span class="mat-card__title">@(Model.IsNew ? "Shares of this item" : "Other shares of this item")</span>
+        <div class="mat-card__head">@Ui.Icon("share")<span class="mat-card__title">@(Model.IsNew ? L["Shares.Edit.SharesOfItem"] : L["Shares.Edit.OtherShares"])</span>
             @if (!Model.IsNew)
             {
-                <a class="mat-btn mat-btn--secondary mat-btn--sm mn-head-action" href="@Model.NewShareUrl">@Ui.Icon("plus")<span>Another link or person</span></a>
+                <a class="mat-btn mat-btn--secondary mat-btn--sm mn-head-action" href="@Model.NewShareUrl">@Ui.Icon("plus")<span>@L["Shares.Edit.Another"]</span></a>
             }
         </div>
         <div class="mat-card__body@(Model.Others.Count == 0 ? " mn-pad" : "")">
             @if (Model.Others.Count == 0)
             {
-                <p class="mat-muted">No other shares yet. Every link has its own address, password and end date: make one per person or per purpose, and stop each one on its own.</p>
+                <p class="mat-muted">@L["Shares.Edit.NoOthers"]</p>
             }
             else
             {
-            <mn-table caption="Other shares of this item">
-                <thead><tr><th scope="col">With</th><th scope="col">Access</th><th scope="col" class="mat-hide-sm">Until</th><th scope="col" class="mat-hide-md mat-num">Opened</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
+            <mn-table caption="@L["Shares.Edit.OtherShares"]">
+                <thead><tr><th scope="col">@L["Shares.With"]</th><th scope="col">@L["Shares.Access"]</th><th scope="col" class="mat-hide-sm">@L["Shares.Until"]</th><th scope="col" class="mat-hide-md mat-num">@L["Shares.Edit.Opened"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr></thead>
                 <tbody>
                     @foreach (var o in Model.Others)
                     {
                         <tr>
-                            <td data-label="With">
+                            <td data-label="@L["Shares.With"]">
                                 @if (o.Kind == ShareKind.Link)
                                 {
-                                    <span class="mat-pill mat-pill--info">Link</span>
+                                    <span class="mat-pill mat-pill--info">@L["Shares.Link"]</span>
                                     @if (!string.IsNullOrEmpty(o.Label)) { <span> @o.Label</span> }
-                                    @if (o.HasPassword) { <span class="mat-muted" data-tip="With a password">@Ui.Icon("lock")</span> }
+                                    @if (o.HasPassword) { <span class="mat-muted" data-tip="@L["Shares.Edit.WithPassword"]">@Ui.Icon("lock")</span> }
                                 }
                                 else { <span>@o.WithName</span> <small class="mat-muted mat-mono">@o.WithUser</small> }
                             </td>
-                            <td data-label="Access">@(o.Kind == ShareKind.Link || o.Permission == SharePermission.Read ? "Read" : "Read and edit")</td>
-                            <td data-label="Until" class="mat-hide-sm mat-mono">@(o.Expires is null ? "No end" : Clock.FormatDate(o.Expires))</td>
-                            <td data-label="Opened" class="mat-hide-md mat-num mat-mono">@(o.Kind == ShareKind.Link ? o.Views.ToString() : "")</td>
+                            <td data-label="@L["Shares.Access"]">@(o.Kind == ShareKind.Link || o.Permission == SharePermission.Read ? L["Shares.Read"] : L["Shares.ReadEdit"])</td>
+                            <td data-label="@L["Shares.Until"]" class="mat-hide-sm mat-mono">@(o.Expires is null ? L["Shares.NoEnd"].Value : Clock.FormatDate(o.Expires))</td>
+                            <td data-label="@L["Shares.Edit.Opened"]" class="mat-hide-md mat-num mat-mono">@(o.Kind == ShareKind.Link ? o.Views.ToString() : "")</td>
                             <td class="mat-table__cell-actions">
                                 <div class="mat-table__actions">
                                     @if (o.Url is { } linkUrl)
                                     {
-                                        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-copy="@linkUrl" aria-label="Copy the link" data-tip="Copy the link">@Ui.Icon("copy")</button>
+                                        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-copy="@linkUrl" aria-label="@L["Shares.CopyLink"]" data-tip="@L["Shares.CopyLink"]">@Ui.Icon("copy")</button>
                                     }
-                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Shares/Edit?id=@o.Id@Model.EmbedQuery" aria-label="Edit this share" data-tip="Edit">@Ui.Icon("edit")</a>
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@(N.Base)/Shares/Edit?id=@o.Id@Model.EmbedQuery" aria-label="@L["Shares.Edit.EditThis"]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
                                 </div>
                             </td>
                         </tr>

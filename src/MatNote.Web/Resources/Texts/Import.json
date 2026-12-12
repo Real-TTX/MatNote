@@ -1,0 +1,20 @@
+{
+  "Import.Archive.TooManyEntries": { "en": "The zip has too many entries ({0} at most).", "de": "Die ZIP-Datei hat zu viele Einträge (höchstens {0})." },
+  "Import.Archive.TooMuch": { "en": "The zip holds too much (1 GB at most).", "de": "Die ZIP-Datei enthält zu viel (höchstens 1 GB)." },
+  "Import.Archive.ListTooBig": { "en": "The list of the archive is too big.", "de": "Das Verzeichnis des Archivs ist zu groß." },
+  "Import.Archive.ListUnreadable": { "en": "The list of the archive ({0}) cannot be read.", "de": "Das Verzeichnis des Archivs ({0}) lässt sich nicht lesen." },
+  "Import.Archive.NotSupported": { "en": "This is not an archive of a folder that this version can import.", "de": "Das ist kein Archiv eines Ordners, das diese Version importieren kann." },
+  "Import.Archive.NoRoot": { "en": "The archive does not say which folder it holds.", "de": "Das Archiv gibt nicht an, welchen Ordner es enthält." },
+
+  "Import.Fallback.Name": { "en": "Import", "de": "Import" },
+  "Import.Fallback.Note": { "en": "Note", "de": "Notiz" },
+
+  "Import.Skipped.FileMissing": { "en": "{0}: its file is not in the zip", "de": "{0}: Die Datei fehlt in der ZIP-Datei" },
+  "Import.Skipped.TooBig": { "en": "{0}: too big", "de": "{0}: zu groß" },
+  "Import.Skipped.Empty": { "en": "{0}: empty", "de": "{0}: leer" },
+  "Import.Skipped.AttachmentMissing": { "en": "{0}: an attachment is not in the zip", "de": "{0}: Ein Anhang fehlt in der ZIP-Datei" },
+  "Import.Skipped.AttachmentEmpty": { "en": "{0}: the attachment {1} is empty or too big", "de": "{0}: Der Anhang {1} ist leer oder zu groß" },
+  "Import.Skipped.NameNotAllowed": { "en": "{0}: the name is not allowed", "de": "{0}: Der Name ist nicht erlaubt" },
+  "Import.Skipped.TooDeep": { "en": "{0}: nested too deep, its content is in the folder above", "de": "{0}: zu tief verschachtelt, der Inhalt liegt im Ordner darüber" },
+  "Import.Skipped.NotSaved": { "en": "{0}: could not be saved", "de": "{0}: konnte nicht gespeichert werden" }
+}

@@ -1,0 +1,15 @@
+{
+  "Menu.NewNote": { "en": "New note", "de": "Neue Notiz" },
+  "Menu.Group.Notes": { "en": "Notes", "de": "Notizen" },
+  "Menu.Home": { "en": "Home", "de": "Start" },
+  "Menu.AllNotes": { "en": "All notes", "de": "Alle Notizen" },
+  "Menu.Favorites": { "en": "Favorites", "de": "Favoriten" },
+  "Menu.Shares": { "en": "Shares", "de": "Freigaben" },
+  "Menu.Group.Folders": { "en": "Folders", "de": "Ordner" },
+  "Menu.ManageFolders": { "en": "Manage folders", "de": "Ordner verwalten" },
+  "Menu.CreateFolder": { "en": "Create a folder", "de": "Ordner anlegen" },
+  "Menu.Subfolders": { "en": "Subfolders of {0}", "de": "Unterordner von {0}" },
+  "Menu.Group.Organize": { "en": "Organize", "de": "Ordnen" },
+  "Menu.Tags": { "en": "Tags", "de": "Tags" },
+  "Menu.Trash": { "en": "Trash", "de": "Papierkorb" }
+}

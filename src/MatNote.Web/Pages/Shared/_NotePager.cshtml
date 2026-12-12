@@ -4,12 +4,12 @@
 *@
 @if (Model.Pages > 1)
 {
-    <nav class="mat-pager" aria-label="Pagination">
-        <span class="mat-pager__info">@Model.From to @Model.To of @Model.Total</span>
+    <nav class="mat-pager" aria-label="@L["Common.Pager.Label"]">
+        <span class="mat-pager__info">@L["Common.Pager.Info", Model.From, Model.To, Model.Total]</span>
         <div class="mat-pager__pages">
             @if (Model.Page > 1)
             {
-                <a class="mat-pager__btn" href="@Model.Url(Model.Page - 1)" aria-label="Previous page" rel="prev">@Ui.Icon("chevron-left")</a>
+                <a class="mat-pager__btn" href="@Model.Url(Model.Page - 1)" aria-label="@L["Common.Pager.Previous"]" rel="prev">@Ui.Icon("chevron-left")</a>
             }
             else
             {
@@ -28,13 +28,13 @@
                 }
                 else
                 {
-                    <a class="mat-pager__btn" href="@Model.Url(p)" aria-label="Page @p">@p</a>
+                    <a class="mat-pager__btn" href="@Model.Url(p)" aria-label="@L["Common.Pager.Page", p]">@p</a>
                 }
             }
 
             @if (Model.Page < Model.Pages)
             {
-                <a class="mat-pager__btn" href="@Model.Url(Model.Page + 1)" aria-label="Next page" rel="next">@Ui.Icon("chevron-right")</a>
+                <a class="mat-pager__btn" href="@Model.Url(Model.Page + 1)" aria-label="@L["Common.Pager.Next"]" rel="next">@Ui.Icon("chevron-right")</a>
             }
             else
             {

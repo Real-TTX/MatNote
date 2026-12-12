@@ -51,7 +51,7 @@ public sealed class ProtectedModel(AccessService access, ProtectedNotes protecte
 
         if (Decode() is not { } bytes)
         {
-            return Problem("The encrypted note is not readable.");
+            return Problem(Localization.Text.T("Protected.Unreadable"));
         }
 
         return Answer(note, await protectedNotes.SaveAsync(note, bytes, notes.MaxFileBytes), null);
@@ -67,7 +67,7 @@ public sealed class ProtectedModel(AccessService access, ProtectedNotes protecte
 
         if (Decode() is not { } bytes)
         {
-            return Problem("The encrypted note is not readable.");
+            return Problem(Localization.Text.T("Protected.Unreadable"));
         }
 
         return Answer(note, await protectedNotes.ProtectAsync(note, bytes, notes.MaxFileBytes), links.To($"/Notes/View?id={note.Id}"));
@@ -100,8 +100,8 @@ public sealed class ProtectedModel(AccessService access, ProtectedNotes protecte
                 ok = false,
                 conflict = true,
                 error = note.Type == NoteType.Protected
-                    ? "This note was changed somewhere else in the meantime. Nothing was saved: copy your text, then reload the note."
-                    : "This note was changed somewhere else in the meantime. Reload it before you protect it.",
+                    ? Localization.Text.T("Protected.Conflict.Save")
+                    : Localization.Text.T("Protected.Conflict.Protect"),
             }) { StatusCode = StatusCodes.Status409Conflict });
         }
 

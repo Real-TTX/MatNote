@@ -5,42 +5,42 @@
     posted with that form (the fields have no name). The dialog of a new password is _NoteProtectDialog.
 *@
 <section class="mn-protected" data-protected data-note-id="@Model.NoteId" data-stamp="@Model.Stamp" data-url="@N.To("/Notes/Protected")"
-         data-mode="@(Model.Editing ? "edit" : "view")" data-owner="@(Model.IsOwner ? "true" : "false")" aria-label="Protected text">
+         data-mode="@(Model.Editing ? "edit" : "view")" data-owner="@(Model.IsOwner ? "true" : "false")" aria-label="@L["Protected.Label"]">
     <div class="mn-protected__unlock" data-protected-unlock>
-        <p class="mn-protected__lead">@Ui.Icon("lock")<span>This note is protected with a password. It opens here, in your browser: the password and the text never reach the server.</span></p>
+        <p class="mn-protected__lead">@Ui.Icon("lock")<span>@L["Protected.Lead"]</span></p>
         <div class="mat-field">
-            <label class="mat-label" for="pn-password-@Model.NoteId">Password</label>
+            <label class="mat-label" for="pn-password-@Model.NoteId">@L["Common.Password"]</label>
             <input class="mat-input" type="password" id="pn-password-@Model.NoteId" autocomplete="current-password" data-protected-password />
             <span class="mat-error" data-protected-error role="alert" hidden></span>
         </div>
         <div class="mat-btn-row mat-btn-row--plain">
-            <button type="button" class="mat-btn mat-btn--primary" data-protected-open-button>@Ui.Icon("unlock")<span>Open</span></button>
+            <button type="button" class="mat-btn mat-btn--primary" data-protected-open-button>@Ui.Icon("unlock")<span>@L["Common.Open"]</span></button>
         </div>
     </div>
 
     <div class="mn-protected__open" data-protected-opened hidden>
         @if (Model.Editing)
         {
-            <label class="mat-label" for="pn-text-@Model.NoteId">Text</label>
+            <label class="mat-label" for="pn-text-@Model.NoteId">@L["Notes.Text"]</label>
             <textarea class="mat-textarea mat-mono" id="pn-text-@Model.NoteId" rows="16" data-protected-text></textarea>
-            <p class="mat-hint">Saved only when you press Save: the text is encrypted with the password in this browser first.</p>
+            <p class="mat-hint">@L["Protected.SaveHint"]</p>
             <div class="mat-btn-row mat-btn-row--plain">
-                <button type="button" class="mat-btn mat-btn--primary" data-protected-save>@Ui.Icon("lock")<span>Save the protected text</span></button>
-                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="protect-dialog" data-protect-mode="password" aria-haspopup="dialog">@Ui.Icon("key")<span>New password</span></button>
+                <button type="button" class="mat-btn mat-btn--primary" data-protected-save>@Ui.Icon("lock")<span>@L["Protected.Save"]</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="protect-dialog" data-protect-mode="password" aria-haspopup="dialog">@Ui.Icon("key")<span>@L["Protected.NewPassword"]</span></button>
                 @if (Model.IsOwner)
                 {
                     <button type="button" class="mat-btn mat-btn--secondary" data-protected-unprotect
-                            data-confirm="Remove the protection? The text becomes a Markdown note that the server stores as it is." data-confirm-ok="Remove the protection">@Ui.Icon("unlock")<span>Remove the protection</span></button>
+                            data-confirm="@L["Protected.UnprotectConfirm"]" data-confirm-ok="@L["Protected.Unprotect"]">@Ui.Icon("unlock")<span>@L["Protected.Unprotect"]</span></button>
                 }
-                <button type="button" class="mat-btn mat-btn--ghost" data-protected-lock>@Ui.Icon("lock")<span>Lock</span></button>
+                <button type="button" class="mat-btn mat-btn--ghost" data-protected-lock>@Ui.Icon("lock")<span>@L["Protected.Lock"]</span></button>
             </div>
         }
         else
         {
             <pre class="mn-protected__text" data-protected-text></pre>
             <div class="mat-btn-row mat-btn-row--plain">
-                <button type="button" class="mat-btn mat-btn--secondary" data-protected-copy>@Ui.Icon("copy")<span>Copy</span></button>
-                <button type="button" class="mat-btn mat-btn--ghost" data-protected-lock>@Ui.Icon("lock")<span>Lock</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-protected-copy>@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
+                <button type="button" class="mat-btn mat-btn--ghost" data-protected-lock>@Ui.Icon("lock")<span>@L["Protected.Lock"]</span></button>
             </div>
         }
     </div>

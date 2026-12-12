@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -39,7 +40,7 @@ public sealed class AttachmentModel(AccessService access, AttachmentService atta
             var (item, error) = await attachments.AddAsync(note.Id, file);
             if (item is null)
             {
-                errors.Add(error ?? "The file could not be saved.");
+                errors.Add(error ?? Text.T("Attachments.NotSaved"));
                 continue;
             }
 

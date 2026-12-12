@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -64,7 +65,7 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
         }
 
         await versions.CheckpointAsync(Note, Label);
-        Flash("The version is saved.");
+        Flash(Text.T("History.Saved"));
         return RedirectToPage(new { id = Id, embed = EmbedValue });
     }
 
@@ -84,11 +85,11 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
         if (await versions.PrepareRestoreAsync(Note, old))
         {
             await notes.SaveAsync(Note, null, null);
-            Flash("The old version is back. What was there before is kept in the history.");
+            Flash(Text.T("History.Restored"));
         }
         else
         {
-            Flash("That is the text of the note already.");
+            Flash(Text.T("History.AlreadyCurrent"));
         }
 
         return RedirectToPage(new { id = Id, embed = EmbedValue });
@@ -110,9 +111,9 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
 
     private async Task FillAsync()
     {
-        ViewData["Title"] = "History of " + Note.Title;
+        ViewData["Title"] = Text.T("History.Title", Note.Title);
         ViewData["ActiveNav"] = Note.OwnerId == me.RequiredId ? "all" : "shares";
-        Crumbs(("Notes", "/Notes"), (Note.Title, $"/Notes/View?id={Note.Id}"), ("History", null));
+        Crumbs((Text.T("Notes.Notes"), "/Notes"), (Note.Title, $"/Notes/View?id={Note.Id}"), (Text.T("History.Name"), null));
         var owner = await db.People.AsNoTracking().Where(u => u.Id == Note.OwnerId).Select(u => u.DisplayName).FirstOrDefaultAsync() ?? string.Empty;
         var names = new Dictionary<long, string>();
         if (Note.OwnerId == me.RequiredId)
@@ -122,17 +123,17 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
             names = await db.People.AsNoTracking().Where(u => authors.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName);
         }
 
-        string Who(long? author) => author is null ? "Unknown"
-            : author == me.RequiredId ? "You"
+        string Who(long? author) => author is null ? Text.T("History.Who.Unknown")
+            : author == me.RequiredId ? Text.T("History.Who.You")
             : author == Note.OwnerId ? owner
-            : names.TryGetValue(author.Value, out var name) ? name : "Another editor";
+            : names.TryGetValue(author.Value, out var name) ? name : Text.T("History.Who.Other");
 
         CurrentWho = Who(Note.UpdateUserId ?? Note.OwnerId);
         Rows = (await versions.ListAsync(Note.Id)).Select(v => new HistoryRow(v, Who(v.AuthorId), v.Kind switch
         {
-            VersionKind.Manual => string.IsNullOrWhiteSpace(v.Label) ? "Saved on purpose" : v.Label!,
-            VersionKind.BeforeRestore => "Before an old version was put back",
-            _ => "Kept before a change",
+            VersionKind.Manual => string.IsNullOrWhiteSpace(v.Label) ? Text.T("History.What.Manual") : v.Label!,
+            VersionKind.BeforeRestore => Text.T("History.What.BeforeRestore"),
+            _ => Text.T("History.What.Kept"),
         })).ToList();
 
         if (Version is not { } picked || Rows.FirstOrDefault(r => r.Version.Id == picked) is not { } row)

@@ -9,6 +9,8 @@
 (function () {
   'use strict';
 
+  function t() { return MatNoteHost.t.apply(null, arguments); }
+
   function toast(message, tone) {
     if (window.MatUi && window.MatUi.toast) { window.MatUi.toast(message, { tone: tone || 'success' }); }
   }
@@ -139,10 +141,10 @@
       return copyText(text);
     }).then(function (cancelled) {
       if (cancelled === false) { return; }
-      toast('Copied to the clipboard.');
+      toast(t('Js.Common.Copied'));
       var dialog = button.closest('dialog');
       if (dialog && dialog.close) { dialog.close(); }
-    }, function () { toast('The text could not be copied.', 'danger'); });
+    }, function () { toast(t('Js.Common.CopyFailed'), 'danger'); });
   });
 
   document.addEventListener('click', function (e) {
@@ -152,7 +154,7 @@
     if (!source) { return; }
     // innerText follows the layout: a paragraph or a list item ends with a line break
     var text = (source.innerText || source.textContent || '').trim();
-    copyRich(source.innerHTML, text).then(function () { toast('Copied to the clipboard.'); }, function () { toast('The text could not be copied.', 'danger'); });
+    copyRich(source.innerHTML, text).then(function () { toast(t('Js.Common.Copied')); }, function () { toast(t('Js.Common.CopyFailed'), 'danger'); });
   });
 })();
 

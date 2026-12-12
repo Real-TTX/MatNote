@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ public sealed class ExportModel(AccessService access, INoteExporter exporter) : 
             // the note as it is kept (what dragging a note out of the list hands over): the html of a rich text note, the markdown, the plain text
             if (!Ui.IsText(note.Type))
             {
-                return BadRequest("Only a text note has a text of its own.");
+                return BadRequest(Text.T("Notes.Export.NoText"));
             }
 
             var (extension, type) = note.Type switch { NoteType.RichText => (".html", "text/html"), NoteType.Markdown => (".md", "text/markdown"), _ => (".txt", "text/plain") };
@@ -31,7 +32,7 @@ public sealed class ExportModel(AccessService access, INoteExporter exporter) : 
 
         if (!exporter.FormatsFor(note.Type).Contains(format))
         {
-            return BadRequest("This note cannot be exported in that format.");
+            return BadRequest(Text.T("Notes.Export.WrongFormat"));
         }
 
         var result = await exporter.ExportAsync(note, format, new ExportOptions(linked, IncludeAttachments: attachments, Parameters: Parameters.FromQuery(Request.Query)), async noteId => (await access.FindNoteAsync(noteId)).Note, HttpContext.RequestAborted);

@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -82,33 +83,34 @@ public sealed class MineModel(NoteDb db, CurrentPerson me, ShareService shares) 
 
         var matching = await rows.CountAsync();
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(matching / (double)PageSize)));
-        Items = (await rows.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync()).Select(r => new MyShareRow(r.Id, r.Kind, r.Name, r.TargetKind, r.Type, r.WithUser, r.WithDisplayName, r.Permission, r.HasPassword, r.Created, r.Expires, r.Views, r.Token)).ToList();
+        Items = (await rows.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync()).Select(r => new MyShareRow(r.Id, r.Kind, r.Name, r.TargetKind == "Note" ? Text.T("Shares.Mine.Note") : Text.T("Common.Folder"), r.Type, r.WithUser, r.WithDisplayName, r.Permission, r.HasPassword, r.Created, r.Expires, r.Views, r.Token)).ToList();
 
         Toolbar = new ToolbarModel
         {
             Id = "mine",
             Action = To("/Shares/Mine"),
-            Label = "Shared by me",
+            Label = Text.T("Shares.SharedByMe"),
             Search = q,
             SearchField = true,
-            SearchPlaceholder = "Search by name or user name",
-            Noun = "shares",
+            SearchPlaceholder = Text.T("Shares.Mine.Search"),
+            Noun = Text.T("Shares.Count.Many"),
+            NounOne = Text.T("Shares.Count.One"),
             Total = total,
             Matching = matching,
             Sort = sort,
             Descending = descending,
             DefaultSort = "created",
             DefaultDescending = true,
-            SortOptions = [new("created", "Shared on"), new("name", "Name"), new("views", "Views")],
+            SortOptions = [new("created", Text.T("Shares.SharedOn")), new("name", Text.T("Common.Name")), new("views", Text.T("Shares.Mine.Views"))],
             Filters =
             [
-                new("kind", "With", [new("user", "A user"), new("link", "Anyone with the link")], kind),
-                new("what", "What", [new("note", "Notes"), new("folder", "Folders")], what),
+                new("kind", Text.T("Shares.With"), [new("user", Text.T("Shares.Mine.AUser")), new("link", Text.T("Shares.AnyoneWithLink"))], kind),
+                new("what", Text.T("Shares.What"), [new("note", Text.T("Shares.Notes")), new("folder", Text.T("Shares.Folders"))], what),
             ],
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching, Url = Toolbar.UrlWithPage };
-        ViewData["Title"] = "Shares";
+        ViewData["Title"] = Text.T("Shares.Title");
         ViewData["ActiveNav"] = "shares";
-        Crumbs(("Shares", "/Shares"), ("Shared by me", null));
+        Crumbs((Text.T("Shares.Title"), "/Shares"), (Text.T("Shares.SharedByMe"), null));
     }
 }

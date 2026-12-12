@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -72,19 +73,20 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
         {
             Id = "folders",
             Action = To("/Folders"),
-            Label = "Folders",
+            Label = Text.T("Folders.Title"),
             Search = q,
             SearchField = true,
-            SearchPlaceholder = "Search folders",
-            Noun = "folders",
+            SearchPlaceholder = Text.T("Folders.Index.Search"),
+            Noun = Text.T("Folders.Count.Many"),
+            NounOne = Text.T("Folders.Count.One"),
             Total = all.Count,
             Matching = matching.Count,
             Sort = sort,
             Descending = descending,
             DefaultSort = "path",
-            SortOptions = [new("path", "Name"), new("notes", "Number of notes"), new("updated", "Last changed")],
+            SortOptions = [new("path", Text.T("Common.Name")), new("notes", Text.T("Folders.Index.NumberOfNotes")), new("updated", Text.T("Folders.Index.LastChanged"))],
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching.Count, Url = Toolbar.UrlWithPage };
-        Crumbs(("Folders", null));
+        Crumbs((Text.T("Folders.Title"), null));
     }
 }

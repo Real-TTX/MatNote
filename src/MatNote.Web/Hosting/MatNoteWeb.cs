@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Razor.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace MatNote.Hosting;
 
@@ -25,6 +27,8 @@ public static class MatNoteWeb
         services.AddSingleton(where);
         services.AddSingleton<NoteSignals>();
         services.AddHttpContextAccessor();
+        // the views' L: MatNote's own catalog, in the UI culture the host gave the request (a host's own localizers stay untouched)
+        services.AddSingleton<IStringLocalizer<SharedResource>, CatalogLocalizer<SharedResource>>();
         services.AddDbContext<NoteDb>((sp, o) => NoteDb.Use(o, sp.GetRequiredService<INoteHost>().ConnectionString));
         services.AddScoped<CurrentPerson>();
         services.AddScoped<Clock>();

@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,22 +76,23 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
         {
             Id = "with-me",
             Action = To("/Shares"),
-            Label = "Shared with me",
+            Label = Text.T("Shares.SharedWithMe"),
             Search = q,
             SearchField = true,
-            SearchPlaceholder = "Search by name or by who shared it",
-            Noun = "shares",
+            SearchPlaceholder = Text.T("Shares.Index.Search"),
+            Noun = Text.T("Shares.Count.Many"),
+            NounOne = Text.T("Shares.Count.One"),
             Total = total,
             Matching = matching,
             Sort = sort,
             Descending = descending,
             DefaultSort = "created",
             DefaultDescending = true,
-            SortOptions = [new("created", "Shared on"), new("name", "Name"), new("owner", "Shared by")],
-            Filters = [new("kind", "What", [new("note", "Notes"), new("folder", "Folders")], kind)],
+            SortOptions = [new("created", Text.T("Shares.SharedOn")), new("name", Text.T("Common.Name")), new("owner", Text.T("Shares.Index.SharedBy"))],
+            Filters = [new("kind", Text.T("Shares.What"), [new("note", Text.T("Shares.Notes")), new("folder", Text.T("Shares.Folders"))], kind)],
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching, Url = Toolbar.UrlWithPage };
         ViewData["ActiveNav"] = "shares";
-        Crumbs(("Shares", null));
+        Crumbs((Text.T("Shares.Title"), null));
     }
 }

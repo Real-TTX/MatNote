@@ -1,5 +1,6 @@
 using MatNote.Controls;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,12 +14,13 @@ namespace MatNote.Pages.Notes;
 /// </summary>
 public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, NoteService notes, FolderService folders, Clock clock, AttachmentService attachments) : AppPageModel
 {
-    public static readonly Choice[] Kinds =
+    /// <summary>The kinds of a new note, in the language of the request.</summary>
+    public static Choice[] Kinds =>
     [
-        new("RichText", "Rich text", "Formatting, lists, links, links to other notes"),
-        new("PlainText", "Plain text", "Exactly what you type: prompts, snippets, logs"),
-        new("Markdown", "Markdown", "Plain text with simple markup"),
-        new("File", "Upload a file", "Word, Excel, PDF or any other file"),
+        new("RichText", Text.T("Notes.Edit.Kind.RichText"), Text.T("Notes.Edit.Kind.RichText.About")),
+        new("PlainText", Text.T("Notes.Edit.Kind.PlainText"), Text.T("Notes.Edit.Kind.PlainText.About")),
+        new("Markdown", Text.T("Notes.Edit.Kind.Markdown"), Text.T("Notes.Edit.Kind.Markdown.About")),
+        new("File", Text.T("Notes.Edit.Kind.File"), Text.T("Notes.Edit.Kind.File.About")),
     ];
 
     [BindProperty(SupportsGet = true)] public long? Id { get; set; }
@@ -128,7 +130,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             return failure;
         }
 
-        Flash($"Note “{note!.Title}” is saved.");
+        Flash(Text.T("Notes.Edit.Saved", note!.Title));
         return RedirectToPage("View", new { id = note.Id, embed = EmbedValue });
     }
 
@@ -140,7 +142,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
     {
         if (IsNew && (Kind == "File" || string.IsNullOrWhiteSpace(Title)))
         {
-            return new JsonResult(new { ok = false, error = "Waiting for a title." }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
+            return new JsonResult(new { ok = false, error = Text.T("Notes.Edit.WaitingForTitle") }) { StatusCode = StatusCodes.Status422UnprocessableEntity };
         }
 
         var (failure, note) = await TrySaveAsync(autosave: true);
@@ -148,9 +150,9 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         {
             return failure switch
             {
-                ConflictResult => new JsonResult(new { ok = false, conflict = true, error = "This note was changed somewhere else." }) { StatusCode = StatusCodes.Status409Conflict },
-                PageResult => new JsonResult(new { ok = false, error = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault() ?? "The note could not be saved." }) { StatusCode = StatusCodes.Status422UnprocessableEntity },
-                _ => new JsonResult(new { ok = false, error = "The note was not found." }) { StatusCode = StatusCodes.Status404NotFound },
+                ConflictResult => new JsonResult(new { ok = false, conflict = true, error = Text.T("Notes.Edit.Conflict") }) { StatusCode = StatusCodes.Status409Conflict },
+                PageResult => new JsonResult(new { ok = false, error = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault() ?? Text.T("Notes.Edit.NotSaved") }) { StatusCode = StatusCodes.Status422UnprocessableEntity },
+                _ => new JsonResult(new { ok = false, error = Text.T("Notes.Edit.NotFound") }) { StatusCode = StatusCodes.Status404NotFound },
             };
         }
 
@@ -186,7 +188,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             {
                 // the page was opened on the plain note and somebody protected it since: its text is never saved as plain text, and never dropped silently
                 Type = opened;
-                ModelState.AddModelError(nameof(Content), "This note was protected with a password in the meantime. Your text is not saved – copy it if you want to keep it, then reload the note.");
+                ModelState.AddModelError(nameof(Content), Text.T("Notes.Edit.ProtectedMeanwhile"));
                 await PrepareAsync();
                 return (Page(), null);
             }
@@ -216,11 +218,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         Title = Title.Trim();
         if (Title.Length == 0)
         {
-            ModelState.AddModelError(nameof(Title), "Please give the note a title.");
+            ModelState.AddModelError(nameof(Title), Text.T("Notes.Edit.TitleRequired"));
         }
         else if (Title.Length > NoteService.MaxTitleLength)
         {
-            ModelState.AddModelError(nameof(Title), $"The title is too long ({NoteService.MaxTitleLength} characters at most).");
+            ModelState.AddModelError(nameof(Title), Text.T("Notes.Edit.TitleTooLong", NoteService.MaxTitleLength));
         }
 
         var isFile = IsNew ? Kind == "File" : !Ui.IsText(Type);
@@ -231,7 +233,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
         if (!isFile && Content.Length > NoteService.MaxTextLength)
         {
-            ModelState.AddModelError(nameof(Content), "The text is too long.");
+            ModelState.AddModelError(nameof(Content), Text.T("Notes.Edit.TextTooLong"));
         }
 
         if (Upload is not null)
@@ -242,16 +244,16 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             }
             else if (Type == NoteType.Protected)
             {
-                ModelState.AddModelError(nameof(Upload), "A protected note is changed in its own field: open it with its password.");
+                ModelState.AddModelError(nameof(Upload), Text.T("Notes.Edit.UploadProtected"));
             }
             else if (!IsNew && isFile && NoteService.TypeFor(Upload.FileName).IsTextImport)
             {
-                ModelState.AddModelError(nameof(Upload), "Choose a Word, Excel, PDF or other file here. A text file is added as a new text note.");
+                ModelState.AddModelError(nameof(Upload), Text.T("Notes.Edit.UploadText"));
             }
         }
         else if (IsNew && isFile)
         {
-            ModelState.AddModelError(nameof(Upload), "Please choose a file.");
+            ModelState.AddModelError(nameof(Upload), Text.T("Notes.Edit.FileRequired"));
         }
 
         long? folderId2 = null;
@@ -260,7 +262,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             var own = await folders.RefsAsync(ownerId);
             if (!long.TryParse(Folder, out var parsed) || own.All(r => r.Id != parsed))
             {
-                ModelState.AddModelError(nameof(Folder), "Please choose one of your folders.");
+                ModelState.AddModelError(nameof(Folder), Text.T("Notes.Edit.FolderInvalid"));
             }
             else
             {
@@ -312,7 +314,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         }
 
         await notes.DeleteAsync(note);
-        Flash($"Note “{note.Title}” is in the trash.");
+        Flash(Text.T("Notes.Edit.Deleted", note.Title));
         if (Embed)
         {
             return RedirectToPage("Pane", new { embed = 1, gone = true });
@@ -335,7 +337,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             TagChoices = (await db.Tags.AsNoTracking().Where(t => t.OwnerId == owner).OrderBy(t => t.Name).Select(t => t.Name).ToListAsync()).Select(n => new Choice(n, n)).ToList();
         }
 
-        ViewData["Title"] = IsNew ? "New note" : "Edit note";
+        ViewData["Title"] = IsNew ? Text.T("Notes.New") : Text.T("Notes.Edit.Title");
         if (Existing is not null)
         {
             ViewData["NoteId"] = Existing.Id;
@@ -347,6 +349,6 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             ViewData["ActiveFolder"] = folderId;
         }
 
-        Crumbs(("Notes", "/Notes"), (IsNew ? "New note" : Title.Length > 0 ? Title : "Edit note", null));
+        Crumbs((Text.T("Notes.Notes"), "/Notes"), (IsNew ? Text.T("Notes.New") : Title.Length > 0 ? Title : Text.T("Notes.Edit.Title"), null));
     }
 }

@@ -1,0 +1,10 @@
+{
+  "Types.Name.RichText": { "en": "Rich text", "de": "Formatierter Text" },
+  "Types.Name.PlainText": { "en": "Plain text", "de": "Reiner Text" },
+  "Types.Name.Markdown": { "en": "Markdown", "de": "Markdown" },
+  "Types.Name.Docx": { "en": "Word document", "de": "Word-Dokument" },
+  "Types.Name.Xlsx": { "en": "Excel workbook", "de": "Excel-Arbeitsmappe" },
+  "Types.Name.Pdf": { "en": "PDF", "de": "PDF" },
+  "Types.Name.Protected": { "en": "Protected", "de": "Geschützt" },
+  "Types.Name.File": { "en": "File", "de": "Datei" }
+}

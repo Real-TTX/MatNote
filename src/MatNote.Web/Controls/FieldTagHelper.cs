@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using MatNote.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -117,7 +118,7 @@ public sealed class FieldTagHelper : TagHelper
         if (Required)
         {
             common.Append(" required");
-            common.Append($" data-msg-required=\"{E(MsgRequired ?? "Please fill in this field.")}\"");
+            common.Append($" data-msg-required=\"{E(MsgRequired ?? Text.T("Common.Validation.Required"))}\"");
         }
 
         if (Disabled)
@@ -159,7 +160,7 @@ public sealed class FieldTagHelper : TagHelper
                     }
                     else if (Optional)
                     {
-                        sb.Append(" <span class=\"mat-opt\">(optional)</span>");
+                        sb.Append($" <span class=\"mat-opt\">({E(Text.T("Common.Optional"))})</span>");
                     }
 
                     sb.Append("</label>");
@@ -233,7 +234,7 @@ public sealed class FieldTagHelper : TagHelper
                 sb.Append("</div>");
                 break;
             case "otp":
-                sb.Append($"<div class=\"mat-otp mat-otp--lg mat-otp--center\" data-otp data-length=\"6\" data-chars=\"digits\"><input class=\"mat-otp__input\" id=\"{id}\" name=\"{name}\" inputmode=\"numeric\" autocomplete=\"one-time-code\" pattern=\"[0-9]{{6}}\" data-msg-pattern=\"The code has six digits.\"{common} /></div>");
+                sb.Append($"<div class=\"mat-otp mat-otp--lg mat-otp--center\" data-otp data-length=\"6\" data-chars=\"digits\"><input class=\"mat-otp__input\" id=\"{id}\" name=\"{name}\" inputmode=\"numeric\" autocomplete=\"one-time-code\" pattern=\"[0-9]{{6}}\" data-msg-pattern=\"{E(Text.T("Common.Validation.SixDigits"))}\"{common} /></div>");
                 break;
             default:
                 var type = Kind is "email" or "password" or "number" or "date" or "url" or "tel" or "search" ? Kind : "text";

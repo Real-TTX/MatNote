@@ -1,5 +1,6 @@
 using MatNote.Data;
 using MatNote.Services;
+using MatNote.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +29,7 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
 
     public List<NoteRow> Items { get; private set; } = [];
 
-    public string Heading { get; private set; } = "All notes";
+    public string Heading { get; private set; } = Text.T("Notes.Index.All");
 
     public string Subtitle { get; private set; } = string.Empty;
 
@@ -89,7 +90,7 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
         var descending = ListQuery.Descending(Request, byDefault: true);
 
         var notes = await access.VisibleNotesAsync();
-        var crumbs = new List<(string, string?)> { ("Notes", folderText is null && scope is null ? null : "/Notes") };
+        var crumbs = new List<(string, string?)> { (Text.T("Notes.Notes"), folderText is null && scope is null ? null : "/Notes") };
         IsFavorites = scope == "favorites";
 
         if (folderText is not null)
@@ -130,32 +131,32 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
                     crumbs.Add((name, pid == folder.Id ? null : $"/Notes?folder={pid}"));
                 }
 
-                Subtitle = "Notes in this folder";
+                Subtitle = Text.T("Notes.Index.Sub.Folder");
             }
             else
             {
                 crumbs.Add((folder.Name, null));
-                Subtitle = "A folder that was shared with you";
+                Subtitle = Text.T("Notes.Index.Sub.Shared");
             }
 
             if (SearchesSubfolders)
             {
-                Subtitle = "Search results from this folder and its subfolders";
+                Subtitle = Text.T("Notes.Index.Sub.Search");
             }
         }
         else if (IsFavorites)
         {
-            Heading = "Favorites";
-            Subtitle = "The notes you starred.";
+            Heading = Text.T("Notes.Favorites");
+            Subtitle = Text.T("Notes.Index.Sub.Favorites");
             notes = notes.Where(n => n.OwnerId == id && n.IsFavorite);
-            crumbs.Add(("Favorites", null));
+            crumbs.Add((Text.T("Notes.Favorites"), null));
             ViewData["ActiveNav"] = "favorites";
         }
         else
         {
-            Subtitle = "Everything you can see: your own notes and what was shared with you.";
+            Subtitle = Text.T("Notes.Index.Sub.All");
             crumbs.Clear();
-            crumbs.Add(("Notes", null));
+            crumbs.Add((Text.T("Notes.Notes"), null));
         }
 
         // the filters of the toolbar
@@ -163,7 +164,7 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
         if (tagText is not null && long.TryParse(tagText, out var tagId) && tags.Any(t => t.Id == tagId))
         {
             notes = notes.Where(n => n.OwnerId == id && n.Tags.Any(nt => nt.TagId == tagId));
-            Heading = FolderId is null && !IsFavorites ? "Tag: " + tags.First(t => t.Id == tagId).Name : Heading;
+            Heading = FolderId is null && !IsFavorites ? Text.T("Notes.Index.Tag", tags.First(t => t.Id == tagId).Name) : Heading;
         }
         else
         {
@@ -216,22 +217,23 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
         {
             Id = "notes",
             Action = To("/Notes"),
-            Label = "Notes",
+            Label = Text.T("Notes.Notes"),
             Search = q,
             SearchField = true,
-            SearchPlaceholder = FolderId is null ? "Search" : "Search in this folder",
-            Noun = "notes",
+            SearchPlaceholder = FolderId is null ? Text.T("Common.Search") : Text.T("Notes.Index.SearchFolder"),
+            Noun = Text.T("Notes.Index.Count.Many"),
+            NounOne = Text.T("Notes.Index.Count.One"),
             Total = total,
             Matching = matching,
             Sort = sort,
             Descending = descending,
             DefaultSort = "updated",
             DefaultDescending = true,
-            SortOptions = [new("updated", "Last changed"), new("title", "Title"), new("type", "Type")],
+            SortOptions = [new("updated", Text.T("Notes.Index.Sort.Updated")), new("title", Text.T("Common.Title")), new("type", Text.T("Common.Type"))],
             Filters =
             [
-                new("type", "Type", Enum.GetValues<NoteType>().Select(t => new FilterOption(t.ToString(), Ui.TypeName(t))).ToList(), type),
-                new("tag", "Tag", tags.Select(t => new FilterOption(t.Id.ToString(), t.Name)).ToList(), tagText),
+                new("type", Text.T("Common.Type"), Enum.GetValues<NoteType>().Select(t => new FilterOption(t.ToString(), Ui.TypeName(t))).ToList(), type),
+                new("tag", Text.T("Notes.Index.Filter.Tag"), tags.Select(t => new FilterOption(t.Id.ToString(), t.Name)).ToList(), tagText),
             ],
             Keep = keep,
         };

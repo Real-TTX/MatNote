@@ -1,4 +1,5 @@
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Pages.Notes;
 using MatNote.Services;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,6 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me, AccessService access
             .Select(n => new HomeNote(n.Id, n.Title, n.Type, n.UpdateDate, n.OwnerId == id, n.Owner!.DisplayName)).ToListAsync();
         Favorites = await db.Notes.AsNoTracking().Where(n => n.OwnerId == id && n.IsFavorite).OrderByDescending(n => n.UpdateDate).Take(6)
             .Select(n => new HomeNote(n.Id, n.Title, n.Type, n.UpdateDate, true, string.Empty)).ToListAsync();
-        ViewData["Title"] = "Home";
+        ViewData["Title"] = Text.T("Notes.Home.Title");
     }
 }

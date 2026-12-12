@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -8,22 +9,23 @@ namespace MatNote.Services;
 
 /// <summary>
 /// Duplicate a note (text or file, with its tags and attachments) or a folder with everything inside it. Only what the person owns: a note that was shared with them is not copied (it stays
-/// where it is; they build their own notes from it with links). A copy is a new note with "(copy)" after the title; links in a copied folder that point inside it point at the copies,
+/// where it is; they build their own notes from it with links). A copy is a new note with "(copy)" after the title ("(Kopie)" in German); links in a copied folder that point inside it point at the copies,
 /// links to other notes stay as they are. Shares are not copied.
 /// </summary>
-public sealed partial class DuplicateService(NoteDb db, NoteService notes, AttachmentService attachments, INoteFileStore store, FolderService folders, FolderImporter importer)
+public sealed class DuplicateService(NoteDb db, NoteService notes, AttachmentService attachments, INoteFileStore store, FolderService folders, FolderImporter importer)
 {
-    [GeneratedRegex(@"^(.*?) \(copy(?: (\d+))?\)$", RegexOptions.Singleline)]
-    private static partial Regex CopySuffix();
-
-    /// <summary>The title of a copy: "Plan" becomes "Plan (copy)", then "Plan (copy 2)", "Plan (copy 3)" ...; never longer than a title may be.</summary>
+    /// <summary>
+    /// The title of a copy: "Plan" becomes "Plan (copy)", then "Plan (copy 2)", "Plan (copy 3)" ...; never longer than a title may be. The word is the one of the language
+    /// in effect ("Plan (Kopie)", "Plan (Kopie 2)" in German), and the numbering counts on from a copy in that language.
+    /// </summary>
     public static string CopyTitle(string title, int max = NoteService.MaxTitleLength)
     {
+        var word = Text.T("Messages.Duplicate.Copy");
         title = (title ?? string.Empty).Trim();
-        var m = CopySuffix().Match(title);
+        var m = Regex.Match(title, @"^(.*?) \(" + Regex.Escape(word) + @"(?: (\d+))?\)$", RegexOptions.Singleline);
         var stem = m.Success ? m.Groups[1].Value : title;
         var number = m.Success ? (m.Groups[2].Success ? int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) + 1 : 2) : 1;
-        var suffix = number == 1 ? " (copy)" : $" (copy {number})";
+        var suffix = number == 1 ? $" ({word})" : $" ({word} {number})";
         if (stem.Length + suffix.Length > max)
         {
             stem = stem[..Math.Max(0, max - suffix.Length)].TrimEnd();

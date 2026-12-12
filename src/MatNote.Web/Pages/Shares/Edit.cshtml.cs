@@ -1,5 +1,6 @@
 using MatNote.Controls;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,9 +15,9 @@ public sealed record ShareListItem(long Id, ShareKind Kind, string? WithUser, st
 /// </summary>
 public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, ShareService shares, Clock clock, INoteHost host, PeopleService people) : AppPageModel
 {
-    public static readonly Choice[] Kinds = [new("Link", "Anyone with the link", "A web address; no account needed; read only. Make as many as you like."), new("User", "One user of MatNotes", "By user name; read, or read and edit")];
+    public static Choice[] Kinds => [new("Link", Text.T("Shares.AnyoneWithLink"), Text.T("Shares.Edit.Kind.Link.Hint")), new("User", Text.T("Shares.Edit.Kind.User"), Text.T("Shares.Edit.Kind.User.Hint"))];
 
-    public static readonly Choice[] Permissions = [new("Read", "Read", "See, copy and export"), new("Edit", "Read and edit", "Also change the title and the text")];
+    public static Choice[] Permissions => [new("Read", Text.T("Shares.Read"), Text.T("Shares.Edit.Permission.Read.Hint")), new("Edit", Text.T("Shares.ReadEdit"), Text.T("Shares.Edit.Permission.Edit.Hint"))];
 
     [BindProperty(SupportsGet = true)] public long? Id { get; set; }
 
@@ -111,11 +112,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             var name = UserName.Trim();
             if (name.Length == 0)
             {
-                ModelState.AddModelError(nameof(UserName), "Please enter the user name of the person.");
+                ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.UserNameRequired"));
             }
             else if (!ShareService.AllowLookup(me.RequiredId))
             {
-                ModelState.AddModelError(nameof(UserName), "Too many tries. Wait a few minutes before you try another name.");
+                ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.TooManyTries"));
             }
             else
             {
@@ -123,11 +124,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
                 target = await host.FindPersonAsync(name, HttpContext.RequestAborted);
                 if (target is null)
                 {
-                    ModelState.AddModelError(nameof(UserName), "There is no user with this name. Ask the person for their exact user name.");
+                    ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.NoSuchUser"));
                 }
                 else if (target.Id == me.RequiredId)
                 {
-                    ModelState.AddModelError(nameof(UserName), "That is you: it is your own note.");
+                    ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.ThatIsYou"));
                 }
             }
         }
@@ -137,11 +138,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         {
             if (!DateTime.TryParseExact(Until, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day))
             {
-                ModelState.AddModelError(nameof(Until), "Please choose a date.");
+                ModelState.AddModelError(nameof(Until), Text.T("Shares.Edit.ChooseDate"));
             }
             else if (day.Date < clock.ToLocal(DateTime.UtcNow).Date)
             {
-                ModelState.AddModelError(nameof(Until), "The last day cannot be in the past.");
+                ModelState.AddModelError(nameof(Until), Text.T("Shares.Edit.DayInPast"));
             }
             else
             {
@@ -151,7 +152,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
         if (kind == ShareKind.Link && Password.Length > 0 && Password.Length < 4)
         {
-            ModelState.AddModelError(nameof(Password), "Use at least 4 characters, or leave it empty for no password.");
+            ModelState.AddModelError(nameof(Password), Text.T("Shares.Edit.PasswordShort"));
         }
 
         if (!ModelState.IsValid)
@@ -205,11 +206,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         await db.SaveChangesAsync();
         if (kind == ShareKind.Link)
         {
-            Flash(IsNew ? "The link is ready. Copy it and send it." : "The share is saved.");
+            Flash(IsNew ? Text.T("Shares.Edit.LinkReady") : Text.T("Shares.Edit.Saved"));
             return RedirectToPage(new { id = share.Id, embed = EmbedValue });
         }
 
-        Flash(IsNew ? $"Shared with {target!.DisplayName}." : "The share is saved.");
+        Flash(IsNew ? Text.T("Shares.Edit.SharedWithNamed", target!.DisplayName) : Text.T("Shares.Edit.Saved"));
         return AfterChange(share);
     }
 
@@ -223,7 +224,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
         db.Shares.Remove(share);
         await db.SaveChangesAsync();
-        Flash("Sharing stopped. The link or the access no longer works.");
+        Flash(Text.T("Shares.Edit.Stopped"));
         return AfterChange(share);
     }
 
@@ -272,7 +273,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             }
 
             ItemName = folder.Name;
-            ItemKind = "Folder with everything inside it";
+            ItemKind = Text.T("Shares.Edit.FolderKind");
             ItemIcon = "folder";
             BackUrl = To($"/Notes?folder={folder.Id}");
             return (true, share);
@@ -290,8 +291,8 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         Others = others.Select(s => new ShareListItem(s.Id, s.Kind, s.SharedWithUser?.Username, s.SharedWithUser?.DisplayName, s.Permission, s.ExpiresDate, s.PasswordHash != null,
             s.Label, s.Kind == ShareKind.Link ? shares.LinkUrl(RequestRoot, s) : null, s.ViewCount)).ToList();
         LinkCount = others.Count(s => s.Kind == ShareKind.Link) + (Kind == "Link" && !IsNew ? 1 : 0);
-        ViewData["Title"] = IsNew ? "Share" : "Edit share";
+        ViewData["Title"] = IsNew ? Text.T("Common.Share") : Text.T("Shares.Edit.Title");
         ViewData["ActiveNav"] = "shares";
-        Crumbs(("Shares", "/Shares/Mine"), (IsNew ? "Share " + ItemName : ItemName, null));
+        Crumbs((Text.T("Shares.Title"), "/Shares/Mine"), (IsNew ? Text.T("Shares.Edit.ShareNamed", ItemName) : ItemName, null));
     }
 }

@@ -399,14 +399,14 @@ internal static class XlsxReader
             blocks.Add(new Heading(2, [new Inline(s.Name)]));
             if (s.Rows.Count == 0 || s.Rows.All(r => r.Count == 0))
             {
-                blocks.Add(new Para([new Inline("(empty sheet)", Italic: true)]));
+                blocks.Add(new Para([new Inline(Localization.Text.T("Export.Sheet.Empty"), Italic: true)]));
                 continue;
             }
 
             blocks.Add(new TableBlock([.. s.Rows.Select(r => r.Select(c => new Cell(false, c.Length == 0 ? [] : [new Inline(c)])).ToList())]));
             if (s.Truncated)
             {
-                blocks.Add(new Para([new Inline($"Only the first {maxRows} rows and {maxCols} columns are shown.", Italic: true)]));
+                blocks.Add(new Para([new Inline(Localization.Text.T("Export.Sheet.Truncated", maxRows, maxCols), Italic: true)]));
             }
         }
 

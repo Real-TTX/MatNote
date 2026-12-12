@@ -13,6 +13,7 @@
   var SVG = 'http://www.w3.org/2000/svg';
   var PLACEHOLDER = /\{\{\s*([^{}|]{1,40}?)\s*(?:\|([^{}]*))?\}\}/g;
   var dialog = null;
+  function t() { return MatNoteHost.t.apply(null, arguments); }
 
   function names(text) {
     var found = [];
@@ -76,13 +77,13 @@
       form.method = 'dialog';
       var head = el('div', 'mat-dialog__head');
       head.appendChild(icon('edit'));
-      var h = el('h2', 'mat-dialog__title', 'Fill in the values');
+      var h = el('h2', 'mat-dialog__title', t('Js.Params.Title'));
       h.id = 'mn-params-title';
       head.appendChild(h);
       form.appendChild(head);
 
       var body = el('div', 'mat-dialog__body mat-stack');
-      body.appendChild(el('p', 'mat-muted', list.length === 1 ? 'This note has a place to fill in.' : 'This note has ' + list.length + ' places to fill in.'));
+      body.appendChild(el('p', 'mat-muted', list.length === 1 ? t('Js.Params.One') : t('Js.Params.Many', list.length)));
       var last = remembered();
       var fields = list.map(function (p, i) {
         var field = el('div', 'mat-field');
@@ -105,8 +106,8 @@
       var ok = el('button', 'mat-btn mat-btn--primary');
       ok.type = 'submit';
       ok.appendChild(icon('check'));
-      ok.appendChild(el('span', '', 'Continue'));
-      var cancel = el('button', 'mat-btn mat-btn--secondary', 'Cancel');
+      ok.appendChild(el('span', '', t('Js.Params.Continue')));
+      var cancel = el('button', 'mat-btn mat-btn--secondary', t('Js.Common.Cancel'));
       cancel.type = 'button';
       row.appendChild(ok);
       row.appendChild(cancel);
@@ -148,8 +149,8 @@
   window.mnParams = { names: names, apply: apply, collect: collect, fill: fill };
 
   function copy(text) {
-    var done = function () { toast('Copied to the clipboard.'); };
-    var failed = function () { toast('The text could not be copied.', 'danger'); };
+    var done = function () { toast(t('Js.Common.Copied')); };
+    var failed = function () { toast(t('Js.Common.CopyFailed'), 'danger'); };
     if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, failed); return; }
     var area = el('textarea', 'mat-sr-only');
     area.value = text;
@@ -185,7 +186,7 @@
         var walker = document.createTreeWalker(copyOf, NodeFilter.SHOW_TEXT);
         var node;
         while ((node = walker.nextNode())) { node.nodeValue = apply(node.nodeValue, values); }
-        window.mnCopyRich(copyOf.innerHTML, apply(text, values)).then(function () { toast('Copied to the clipboard.'); }, function () { toast('The text could not be copied.', 'danger'); });
+        window.mnCopyRich(copyOf.innerHTML, apply(text, values)).then(function () { toast(t('Js.Common.Copied')); }, function () { toast(t('Js.Common.CopyFailed'), 'danger'); });
         return;
       }
       copy(apply(text, values));

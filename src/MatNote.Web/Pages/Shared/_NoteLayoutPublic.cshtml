@@ -5,7 +5,7 @@
     var look = Host.Look;
 }
 <!DOCTYPE html>
-<html lang="en" data-app="@Ui.AppId" data-look="airy">
+<html @ClientTexts.RootAttributes() data-app="@Ui.AppId" data-look="airy">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -23,7 +23,7 @@
     <partial name="_NoteHead" />
 </head>
 <body>
-    <a class="mat-skip" href="#main">Skip to the content</a>
+    <a class="mat-skip" href="#main">@L["Notes.Layout.Skip"]</a>
     @Html.Raw(look.ToolkitSprite)
     <div class="mn-public@(ViewData["Wide"] is true ? " mn-public--wide" : "")">
         <header class="mn-public__head">
@@ -32,11 +32,11 @@
                 <strong>@Ui.AppName</strong>
                 @if (ViewData["SharedBy"] is string sharedBy)
                 {
-                    <div class="mat-muted">Shared with you by @sharedBy</div>
+                    <div class="mat-muted">@L["Notes.Layout.SharedBy", sharedBy]</div>
                 }
             </div>
             <span class="mn-grow"></span>
-            <button type="button" class="mat-theme" data-theme-toggle data-theme-state="system" aria-label="Theme" title="Theme">
+            <button type="button" class="mat-theme" data-theme-toggle data-theme-state="system" aria-label="@L["Notes.Layout.Theme"]" title="@L["Notes.Layout.Theme"]">
                 <svg class="mat-icon" data-theme-icon="system" aria-hidden="true" focusable="false"><use href="#mat-i-monitor"></use></svg>
                 <svg class="mat-icon" data-theme-icon="light" aria-hidden="true" focusable="false"><use href="#mat-i-sun"></use></svg>
                 <svg class="mat-icon" data-theme-icon="dark" aria-hidden="true" focusable="false"><use href="#mat-i-moon"></use></svg>
@@ -49,7 +49,7 @@
             }
             @RenderBody()
         </main>
-        <footer class="mat-footer mat-footer--plain"><p class="mat-footer__text">@Ui.AppName · notes you can share</p></footer>
+        <footer class="mat-footer mat-footer--plain"><p class="mat-footer__text">@Ui.AppName · @L["Notes.Layout.Footer"]</p></footer>
     </div>
     <script src="@look.ToolkitScript"></script>
     <partial name="_NoteScripts" model="NoteScripts.Public" />
