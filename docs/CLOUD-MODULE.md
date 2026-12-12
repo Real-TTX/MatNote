@@ -1,6 +1,6 @@
 # MatNote as MatCloud's Note module
 
-**A design of 2026-12-12.** The owner decided on 2026-12-12 that **MatNote is the core product of MatCloud's Note module, with ThixNote as MatNote's desktop
+**A design of 2026-12-12; phase 1 is built (section 4).** The owner decided on 2026-12-12 that **MatNote is the core product of MatCloud's Note module, with ThixNote as MatNote's desktop
 client**, and that every MatCloud module comes from its product's repository, never as a re-implementation inside MatCloud ("Kein Spaghetti!"). The
 pattern is MatDesign's [`docs/PRODUCT-MODULES.md`](https://github.com/Real-TTX/MatDesign/blob/dev/docs/PRODUCT-MODULES.md) (MatDo is its pilot); this
 file says what it means for notes, where the two models of a note meet, and what has to be decided. The contract MatNote's adapter will implement is
@@ -164,7 +164,19 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 6. **Rollout** (the owner's yes): backup of server1, MatCloud with the module, the import, the clients update; then `MatCloud.Apps.Note`, its tests and
    its scripts are deleted, and the old items go after 90 days.
 
-## 4. Decisions for the owner
+## 4. Where phase 1 stands (2026-12-12, MatNote `dev`)
+
+- **The split** (1.6) is built: `src/MatNote.Web` with `INoteHost`, `NoteDb` in `matnote`, the shell's `MoveToMatnote`; the standalone MatNote behaves as before
+  (unit tests, `Product/ArchitectureTests`, `Product/MigrationTests` against PostgreSQL, `tests/e2e/run.mjs` in the headless shell at 1280 and 390 px).
+  One thing the move taught: the database user of the stacks is called `matnote`, so the default `search_path` (`"$user", public`) finds the schema `matnote`
+  first – the shell names its history table with its schema.
+- **ThixNote.Domain** (1.1) is taken as the package; **protected notes** (1.2) are built as described, with the browser code held to the package's fixtures.
+- **The import** (1.4, product side): `NoteImportService` (tables `matnote."NoteImport"` and `matnote."LegacyId"`, migration `NoteImports`; the housekeeping forgets
+  the old keys after 90 days). The adapter that reads MatCloud's items and calls it is step 3/4.
+- Not yet: the app API, live updates and the device name (gap list), German (D1), the adapter, ThixNote's client.
+- Follow-ups outside MatNote: ThixNote.Domain 1.1 with a member `NoteEncryption.IsWellFormed` (header and iterations); the catalog's name of ThixNote (D8).
+
+## 5. Decisions for the owner
 
 | | Question | Recommended |
 | --- | --- | --- |

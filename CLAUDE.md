@@ -47,6 +47,9 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   keeps nothing readable: protecting (owner, Markdown or plain text, no attachments) deletes the history and the links, no search text, no attachments, a plain save
   over it is refused (`Opened` of the edit form, the stamp), removing the protection is a deliberate action and gives Markdown. A `.txts` upload/import/copy stays protected;
   exports give the encrypted file; a link share never decrypts it.
+- **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's
+  `NoteData`) become the person's folders, Markdown/plain text/protected notes, with the item's time, once per person and source (`matnote."NoteImport"`), the old keys
+  in `matnote."LegacyId"` for 90 days (the housekeeping forgets them). Tombstones and the marker `"unprotected"` are not taken; what cannot be taken is counted.
 
 ## Build / run / test
 

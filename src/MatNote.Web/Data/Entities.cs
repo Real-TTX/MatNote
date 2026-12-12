@@ -269,3 +269,40 @@ public sealed class Share : SoftEntity
     public DateTime? LastAccessDate { get; set; }
 }
 
+
+/// <summary>
+/// The notes of another store were moved into MatNote for a person once (docs/CLOUD-MODULE.md 1.4: MatCloud's items of the app <c>note</c>): when, and the counts of
+/// what was taken and what could not be. One row per person and source makes the move run once.
+/// </summary>
+public sealed class NoteImport : Entity
+{
+    public long PersonId { get; set; }
+
+    /// <summary>Where the notes came from (<c>matcloud-note</c>).</summary>
+    public string Source { get; set; } = string.Empty;
+
+    public int Notes { get; set; }
+
+    public int Folders { get; set; }
+
+    public int Protected { get; set; }
+
+    /// <summary>Items that could not be taken (no path, neither text nor bytes, bytes that are no protected note).</summary>
+    public int Skipped { get; set; }
+
+    /// <summary>Names that were too long and were cut, folders deeper than MatNote allows that were merged into the one above.</summary>
+    public int Cut { get; set; }
+}
+
+/// <summary>The key a moved note or folder had in its old store, and its id in MatNote: a device renames its copy once (<c>GET legacy-ids</c>); kept 90 days.</summary>
+public sealed class LegacyId : Entity
+{
+    public long PersonId { get; set; }
+
+    /// <summary><c>note</c> or <c>folder</c>.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    public string OldKey { get; set; } = string.Empty;
+
+    public long NewId { get; set; }
+}

@@ -36,6 +36,10 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
 
     public DbSet<Share> Shares => Set<Share>();
 
+    public DbSet<NoteImport> NoteImports => Set<NoteImport>();
+
+    public DbSet<LegacyId> LegacyIds => Set<LegacyId>();
+
     /// <summary>The options of MatNote's context on the host's PostgreSQL: the history of its migrations is in its own schema.</summary>
     public static DbContextOptionsBuilder Use(DbContextOptionsBuilder options, string connectionString)
         => options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
@@ -145,6 +149,22 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
             e.HasOne(x => x.SharedWithUser).WithMany().HasForeignKey(x => x.SharedWithUserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.Label).HasMaxLength(120);
             e.HasQueryFilter(x => x.UpdateState != SoftEntity.Deleted);
+        });
+
+        b.Entity<NoteImport>(e =>
+        {
+            e.ToTable("NoteImport");
+            e.HasIndex(x => new { x.PersonId, x.Source }).IsUnique();
+            e.Property(x => x.Source).HasMaxLength(64);
+        });
+
+        b.Entity<LegacyId>(e =>
+        {
+            e.ToTable("LegacyId");
+            e.HasIndex(x => new { x.PersonId, x.Kind, x.OldKey }).IsUnique();
+            e.HasIndex(x => x.CreateDate);
+            e.Property(x => x.Kind).HasMaxLength(16);
+            e.Property(x => x.OldKey).HasMaxLength(200);
         });
     }
 

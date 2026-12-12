@@ -33,6 +33,10 @@ public sealed class NoteHousekeeping(NoteDb db, INoteHost host)
         }
 
         var tags = await db.Tags.IgnoreQueryFilters().Where(t => t.UpdateState == SoftEntity.Deleted && t.UpdateDate < limit).ExecuteDeleteAsync(ct);
+
+        // the old keys of moved notes are answered for 90 days (docs/CLOUD-MODULE.md 1.4)
+        var keyLimit = DateTime.UtcNow - NoteImportService.LegacyIdLife;
+        await db.LegacyIds.Where(l => l.CreateDate < keyLimit).ExecuteDeleteAsync(ct);
         return new Result(notes, folders, tags, shares);
     }
 

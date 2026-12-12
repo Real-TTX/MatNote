@@ -38,7 +38,7 @@ public sealed class MigrationTests
         await SeedOldShapeAsync(moved.ConnectionString);
         var before = await CountsAsync(moved.ConnectionString, "public");
 
-        // the move, then MatNote.Web's own migrations (nothing left to do), as the standalone MatNote starts
+        // the move, then MatNote.Web's own migrations after its Initial, as the standalone MatNote starts
         await using (var shell = Shell(moved.ConnectionString))
         {
             await shell.Database.MigrateAsync();
@@ -46,7 +46,8 @@ public sealed class MigrationTests
 
         await using (var notes = Notes(moved.ConnectionString))
         {
-            Assert.Empty(await notes.Database.GetPendingMigrationsAsync());
+            // the move marked Initial as done; what MatNote.Web added after it is still to run (and runs now)
+            Assert.DoesNotContain(MoveToMatnote.ProductInitial, await notes.Database.GetPendingMigrationsAsync());
             await notes.Database.MigrateAsync();
         }
 
@@ -78,7 +79,13 @@ public sealed class MigrationTests
             Assert.True(await notes.Notes.MaxAsync(n => n.Id) > 3);
         }
 
-        // and back: the tables in public again, Person and the schema gone, the references to User again
+        // and back (MatNote.Web's migrations after its Initial first, as MoveToMatnote says): the tables in public again, Person and the schema gone, the
+        // references to User again
+        await using (var notes = Notes(moved.ConnectionString))
+        {
+            await notes.GetService<IMigrator>().MigrateAsync(MoveToMatnote.ProductInitial);
+        }
+
         await using (var shell = Shell(moved.ConnectionString))
         {
             await shell.GetService<IMigrator>().MigrateAsync(BeforeTheMove);
