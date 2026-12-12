@@ -11,10 +11,10 @@
         <div class="mat-card__head">@Ui.Icon("upload")<span class="mat-card__title">@L["Folders.Export.Card"]</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="Mode" kind="select" label="@L["Folders.Export.Mode"]" full value="@Model.Mode" options="ExportModel.Modes" />
-                <mn-field name="Format" kind="select" label="@L["Folders.Export.Format"]" full value="@Model.Format.ToString()" options="Model.FormatChoices" hint="@L["Folders.Export.Format.Hint"]" show-if="#Mode" show-value="Files" />
-                <mn-field name="Linked" kind="switch" label="@L["Folders.Export.Linked"]" full value="@Model.Linked.ToString()" show-if="#Mode" show-value="Files" />
-                <mn-field name="Attachments" kind="switch" label="@L["Folders.Export.Attachments"]" full value="@Model.Attachments.ToString()" hint="@L["Folders.Export.Attachments.Hint"]" show-if="#Mode" show-value="Files" />
+                <mat-field name="Mode" kind="select" label="@L["Folders.Export.Mode"]" full value="@Model.Mode" options="ExportModel.Modes" />
+                <mat-field name="Format" kind="select" label="@L["Folders.Export.Format"]" full value="@Model.Format.ToString()" options="Model.FormatChoices" hint="@L["Folders.Export.Format.Hint"]" show-if="#Mode" show-value="Files" />
+                <mat-field name="Linked" kind="switch" label="@L["Folders.Export.Linked"]" full value="@Model.Linked.ToString()" show-if="#Mode" show-value="Files" />
+                <mat-field name="Attachments" kind="switch" label="@L["Folders.Export.Attachments"]" full value="@Model.Attachments.ToString()" hint="@L["Folders.Export.Attachments.Hint"]" show-if="#Mode" show-value="Files" />
             </div>
         </div>
     </div>

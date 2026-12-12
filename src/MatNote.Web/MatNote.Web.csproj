@@ -45,10 +45,18 @@
     <PackageReference Include="ThixNote.Domain" Version="$(ThixNoteDomainVersion)" />
   </ItemGroup>
 
+  <!-- MatUi, the toolkit (MatDesign docs/RAZOR.md): its files under _content/MatUi/ and its Razor helpers (<mat-field>, <mat-buttons>, <mat-table>, <mat-tabs>,
+       _MatToolbar, _MatPager, _MatFormSummary, ToolbarModel ...), German and English. Never a copy of them here (ArchitectureTests). A host brings the same or a
+       newer MatUi (MatCloud: its own MatUiVersion). -->
+  <ItemGroup>
+    <PackageReference Include="MatUi" Version="$(MatUiVersion)" />
+  </ItemGroup>
+
   <!-- The implicit usings of the web SDK (a Razor class library has only those of the base library). -->
   <ItemGroup>
     <Using Include="MatNote.Controls" />
     <Using Include="MatNote.Hosting" />
+    <Using Include="MatUi.Razor" />
     <Using Include="Microsoft.AspNetCore.Builder" />
     <Using Include="Microsoft.AspNetCore.Hosting" />
     <Using Include="Microsoft.AspNetCore.Http" />

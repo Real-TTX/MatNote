@@ -1,8 +1,8 @@
 {
   "Tags.Tag": { "en": "Tag", "de": "Tag" },
   "Tags.New": { "en": "New tag", "de": "Neuer Tag" },
-  "Tags.Count.One": { "en": "{0} tag", "de": "{0} Tag" },
-  "Tags.Count.Many": { "en": "{0} tags", "de": "{0} Tags" },
+  "Tags.Noun.One": { "en": "tag", "de": "Tag" },
+  "Tags.Noun.Many": { "en": "tags", "de": "Tags" },
 
   "Tags.Index.Sub": { "en": "Labels that cut across your folders, for example prompts, ideas or invoices.", "de": "Etiketten quer durch deine Ordner, zum Beispiel Prompts, Ideen oder Rechnungen." },
   "Tags.Index.Search": { "en": "Search tags", "de": "Tags durchsuchen" },

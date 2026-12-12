@@ -12,22 +12,22 @@
 
 <form class="mat-form" method="post" novalidate>
     <input type="hidden" name="Id" value="@Model.Id" />
-    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Common.Folder"]</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="Name" label="@L["Common.Name"]" required full value="@Model.Name" maxlength="120" autofocus msg-required="@L["Folders.Edit.NameRequired"]" />
-                <mn-field name="Parent" kind="picker" label="@L["Folders.Edit.Inside"]" optional full value="@Model.Parent" options="Model.ParentChoices" placeholder="@L["Folders.TopLevel"]" picker="search clearable" hint="@L["Folders.Edit.Inside.Hint"]" />
-                <mn-field name="Color" kind="colour" label="@L["Common.Colour"]" optional full value="@Model.Color" placeholder="@L["Folders.Edit.NoColour"]" picker="clearable" hint="@L["Folders.Edit.Colour.Hint"]" />
+                <mat-field name="Name" label="@L["Common.Name"]" required full value="@Model.Name" maxlength="120" autofocus msg-required="@L["Folders.Edit.NameRequired"]" />
+                <mat-field name="Parent" kind="picker" label="@L["Folders.Edit.Inside"]" optional full value="@Model.Parent" options="Model.ParentChoices" placeholder="@L["Folders.TopLevel"]" clearable hint="@L["Folders.Edit.Inside.Hint"]" />
+                <mat-field name="Color" kind="colour" label="@L["Common.Colour"]" optional full value="@Model.Color" placeholder="@L["Folders.Edit.NoColour"]" clearable hint="@L["Folders.Edit.Colour.Hint"]" />
             </div>
         </div>
     </div>
-    <mn-buttons save="@L["Folders.Edit.Save"]" back="@(N.Base)/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Folders.Edit.Delete"]" delete-confirm="@deleteText">
+    <mat-buttons save="@L["Folders.Edit.Save"]" back="@(N.Base)/Folders" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Folders.Edit.Delete"]" delete-confirm="@deleteText">
         @if (!Model.IsNew)
         {
             <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="folder:@Model.Id" data-tip="@L["Folders.Edit.Duplicate.Tip"]">@Ui.Icon("layers")<span>@L["Common.Duplicate"]</span></button>
             <a class="mat-btn mat-btn--secondary" href="@(N.Base)/Folders/Export?id=@Model.Id">@Ui.Icon("download")<span>@L["Folders.Edit.ExportZip"]</span></a>
         }
-    </mn-buttons>
+    </mat-buttons>
 </form>

@@ -7,10 +7,10 @@
     ViewData["Width"] = "narrow";
 }
 
-<mn-tabs label="Account">
-    <mn-tab href="/Account" active>Profile</mn-tab>
-    <mn-tab href="/Account/Security">Security</mn-tab>
-</mn-tabs>
+<mat-tabs label="Account">
+    <mat-tab href="/Account" active>Profile</mat-tab>
+    <mat-tab href="/Account/Security">Security</mat-tab>
+</mat-tabs>
 
 @if (Model.MustChange)
 {
@@ -18,13 +18,13 @@
 }
 
 <form class="mat-form" method="post" asp-page-handler="Profile" novalidate>
-    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("user")<span class="mat-card__title">Profile</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="DisplayName" label="Name" required value="@Model.DisplayName" autocomplete="name" msg-required="Please enter your name." />
-                <mn-field name="Email" kind="email" label="E-mail" optional value="@Model.Email" autocomplete="email" />
+                <mat-field name="DisplayName" label="Name" required value="@Model.DisplayName" autocomplete="name" msg-required="Please enter your name." />
+                <mat-field name="Email" kind="email" label="E-mail" optional value="@Model.Email" autocomplete="email" />
                 <div class="mat-field mat-field--full">
                     <span class="mat-label">User name</span>
                     <span class="mat-mono">@Model.Username</span>
@@ -33,7 +33,7 @@
             </div>
         </div>
     </div>
-    <mn-buttons save="Save profile" />
+    <mat-buttons save="Save profile" />
 </form>
 
 <form class="mat-form" method="post" asp-page-handler="Password" novalidate>
@@ -41,13 +41,13 @@
         <div class="mat-card__head">@Ui.Icon("key")<span class="mat-card__title">Password</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="CurrentPassword" kind="password" label="Current password" required full autocomplete="current-password" msg-required="Please enter your current password." />
-                <mn-field name="NewPassword" kind="password" label="New password" required autocomplete="new-password" minlength="@PasswordService.MinLength" hint="At least @PasswordService.MinLength characters." msg-required="Please choose a new password." />
-                <mn-field name="Repeat" kind="password" label="New password again" required autocomplete="new-password" msg-required="Please type the new password again." />
+                <mat-field name="CurrentPassword" kind="password" label="Current password" required full autocomplete="current-password" msg-required="Please enter your current password." />
+                <mat-field name="NewPassword" kind="password" label="New password" required autocomplete="new-password" minlength="@PasswordService.MinLength" hint="At least @PasswordService.MinLength characters." msg-required="Please choose a new password." />
+                <mat-field name="Repeat" kind="password" label="New password again" required autocomplete="new-password" msg-required="Please type the new password again." />
             </div>
         </div>
     </div>
-    <mn-buttons save="Change password" save-icon="key" />
+    <mat-buttons save="Change password" save-icon="key" />
 </form>
 
 <div class="mat-card">

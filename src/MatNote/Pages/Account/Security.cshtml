@@ -8,12 +8,12 @@
     ViewData["Width"] = "narrow";
 }
 
-<mn-tabs label="Account">
-    <mn-tab href="/Account">Profile</mn-tab>
-    <mn-tab href="/Account/Security" active>Security</mn-tab>
-</mn-tabs>
+<mat-tabs label="Account">
+    <mat-tab href="/Account">Profile</mat-tab>
+    <mat-tab href="/Account/Security" active>Security</mat-tab>
+</mat-tabs>
 
-<partial name="_NoteFormSummary" model="ViewData.ModelState" />
+<partial name="_MatFormSummary" model="ViewData.ModelState" />
 
 @if (Model.NewCodes is { } codes)
 {
@@ -95,10 +95,10 @@
             <div class="mat-card__head">@Ui.Icon("key")<span class="mat-card__title">New recovery codes</span></div>
             <div class="mat-card__body">
                 <p class="mat-muted">Makes ten new codes. The old ones stop working.</p>
-                <mn-field name="CurrentPassword" id="NewCodesPassword" kind="password" label="Your password" required autocomplete="current-password" msg-required="Please enter your password." />
+                <mat-field name="CurrentPassword" id="NewCodesPassword" kind="password" label="Your password" required autocomplete="current-password" msg-required="Please enter your password." />
             </div>
         </div>
-        <mn-buttons save="Make new codes" save-icon="refresh" />
+        <mat-buttons save="Make new codes" save-icon="refresh" />
     </form>
 
     <form class="mat-form" method="post" asp-page-handler="Disable" novalidate>
@@ -106,8 +106,8 @@
             <div class="mat-card__head">@Ui.Icon("unlock")<span class="mat-card__title">Turn off two-step verification</span></div>
             <div class="mat-card__body">
                 <div class="mat-form__grid">
-                    <mn-field name="CurrentPassword" id="DisablePassword" kind="password" label="Your password" required autocomplete="current-password" msg-required="Please enter your password." />
-                    <mn-field name="Code" id="DisableCode" label="A code from the app, or a recovery code" required autocomplete="one-time-code" mono msg-required="Please enter a code." />
+                    <mat-field name="CurrentPassword" id="DisablePassword" kind="password" label="Your password" required autocomplete="current-password" msg-required="Please enter your password." />
+                    <mat-field name="Code" id="DisableCode" label="A code from the app, or a recovery code" required autocomplete="one-time-code" mono msg-required="Please enter a code." />
                 </div>
             </div>
         </div>
@@ -120,7 +120,7 @@
 <div class="mat-card mat-card--flush">
     <div class="mat-card__head">@Ui.Icon("monitor")<span class="mat-card__title">Signed-in devices</span></div>
     <div class="mat-card__body">
-        <mn-table caption="Signed-in devices">
+        <mat-table caption="Signed-in devices">
             <thead><tr><th scope="col">Device</th><th scope="col" class="mat-hide-sm">Address</th><th scope="col">Last seen</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var s in Model.Sessions)
@@ -141,7 +141,7 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     </div>
 </div>
 

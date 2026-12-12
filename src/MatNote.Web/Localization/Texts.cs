@@ -118,7 +118,7 @@ public sealed class CatalogLocalizer<T> : IStringLocalizer<T>
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => _inner.GetAllStrings(includeParentCultures);
 }
 
-/// <summary>The texts for code without injection at hand (page models, services, static helpers, tag helpers): <c>Text.T("Common.Pager.Page", 3)</c>.</summary>
+/// <summary>The texts for code without injection at hand (page models, services, static helpers, tag helpers): <c>Text.T("Notes.Index.Noun.Many")</c>.</summary>
 public static class Text
 {
     public static IStringLocalizer L { get; } = new CatalogLocalizer();

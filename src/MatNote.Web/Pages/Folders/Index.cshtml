@@ -8,7 +8,7 @@
 }
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -24,7 +24,7 @@
     }
     else
     {
-        <mn-table caption="@L["Folders.Title"]">
+        <mat-table caption="@L["Folders.Title"]">
             <thead>
                 <tr><th scope="col">@L["Common.Folder"]</th><th scope="col" class="mat-num">@L["Folders.Index.Notes"]</th><th scope="col" class="mat-num mat-hide-sm">@L["Folders.Index.Subfolders"]</th><th scope="col" class="mat-hide-sm">@L["Folders.Index.Sharing"]</th><th scope="col" class="mat-hide-md">@L["Folders.Index.LastChanged"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
@@ -46,10 +46,10 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="@(N.Base)/Folders/Edit">@Ui.Icon("folder-plus")<span>@L["Folders.New"]</span></a>

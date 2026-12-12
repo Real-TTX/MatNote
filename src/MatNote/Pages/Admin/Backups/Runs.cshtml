@@ -5,7 +5,7 @@
 <partial name="_Tabs" model='"backups"' />
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -21,7 +21,7 @@
     }
     else
     {
-        <mn-table caption="History of the backups">
+        <mat-table caption="History of the backups">
             <thead>
                 <tr>
                     <th scope="col">Started</th>
@@ -57,10 +57,10 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--secondary" href="/Admin/Backups">@Ui.Icon("back")<span>Back to the backups</span></a>

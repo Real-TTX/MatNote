@@ -15,8 +15,8 @@
   "Shares.Notes": { "en": "Notes", "de": "Notizen" },
   "Shares.Folders": { "en": "Folders", "de": "Ordner" },
   "Shares.CopyLink": { "en": "Copy the link", "de": "Link kopieren" },
-  "Shares.Count.One": { "en": "{0} share", "de": "{0} Freigabe" },
-  "Shares.Count.Many": { "en": "{0} shares", "de": "{0} Freigaben" },
+  "Shares.Noun.One": { "en": "share", "de": "Freigabe" },
+  "Shares.Noun.Many": { "en": "shares", "de": "Freigaben" },
   "Shares.NothingMatches": { "en": "Nothing matches", "de": "Nichts passt" },
   "Shares.ResetTools": { "en": "Reset the tools", "de": "Werkzeuge zurücksetzen" },
 

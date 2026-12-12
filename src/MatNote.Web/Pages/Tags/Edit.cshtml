@@ -6,16 +6,16 @@
 
 <form class="mat-form" method="post" novalidate>
     <input type="hidden" name="Id" value="@Model.Id" />
-    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("tag")<span class="mat-card__title">@L["Tags.Tag"]</span></div>
         <div class="mat-card__body">
             <div class="mat-form__grid">
-                <mn-field name="Name" label="@L["Common.Name"]" required full value="@Model.Name" maxlength="60" autofocus msg-required="@L["Tags.Edit.NameRequired"]" />
-                <mn-field name="Color" kind="colour" label="@L["Common.Colour"]" optional full value="@Model.Color" placeholder="@L["Tags.Edit.NoColour"]" picker="clearable" hint="@L["Tags.Edit.Colour.Hint"]" />
+                <mat-field name="Name" label="@L["Common.Name"]" required full value="@Model.Name" maxlength="60" autofocus msg-required="@L["Tags.Edit.NameRequired"]" />
+                <mat-field name="Color" kind="colour" label="@L["Common.Colour"]" optional full value="@Model.Color" placeholder="@L["Tags.Edit.NoColour"]" clearable hint="@L["Tags.Edit.Colour.Hint"]" />
             </div>
         </div>
     </div>
-    <mn-buttons save="@L["Tags.Edit.Save"]" back="@(N.Base)/Tags" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Tags.Edit.Delete"]"
+    <mat-buttons save="@L["Tags.Edit.Save"]" back="@(N.Base)/Tags" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Tags.Edit.Delete"]"
                 delete-confirm="@(Model.NoteCount > 0 ? L["Tags.Edit.DeleteConfirmNotes", Model.NoteCount] : L["Tags.Edit.DeleteConfirm"])" />
 </form>

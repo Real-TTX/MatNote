@@ -7,7 +7,7 @@
 }
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -23,7 +23,7 @@
     }
     else
     {
-        <mn-table caption="@L["Common.Tags"]">
+        <mat-table caption="@L["Common.Tags"]">
             <thead>
                 <tr><th scope="col">@L["Tags.Tag"]</th><th scope="col" class="mat-num">@L["Tags.Index.Notes"]</th><th scope="col" class="mat-hide-sm">@L["Tags.Index.LastChanged"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
@@ -43,10 +43,10 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="@(N.Base)/Tags/Edit">@Ui.Icon("plus")<span>@L["Tags.New"]</span></a>

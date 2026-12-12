@@ -83,7 +83,7 @@ public sealed partial class TextCatalogTests
     {
         Assert.Equal("Save", Languages.In("en", () => Text.T("Common.Save")));
         Assert.Equal("Speichern", Languages.In("de", () => Text.T("Common.Save")));
-        Assert.Equal("Seite 3", Languages.In("de", () => Text.T("Common.Pager.Page", 3)));
+        Assert.Equal("Notizen", Languages.In("de", () => Text.T("Notes.Index.Noun.Many")));
         Assert.Equal("en", Languages.In("fr", () => Languages.Current));
         Assert.Equal("de", Languages.In("de-AT", () => Languages.Current));
     }
@@ -130,8 +130,8 @@ public sealed partial class TextCatalogTests
     private static readonly string[] ReadAttributes =
     [
         "aria-label", "title", "placeholder", "alt", "data-tip", "data-confirm", "data-confirm-ok", "data-confirm-title", "data-toast",
-        // MatNote's tag helpers (<mn-field>, <mn-buttons>, <mn-table>, <mn-tabs>)
-        "label", "hint", "save", "back-label", "delete-label", "delete-confirm", "delete-ok", "msg-required", "caption",
+        // MatUi's tag helpers (<mat-field>, <mat-buttons>, <mat-table>, <mat-tabs>)
+        "label", "hint", "save", "back-label", "delete-label", "delete-confirm", "msg-required", "caption",
     ];
 
     private static IEnumerable<string> TextNodes(string source)

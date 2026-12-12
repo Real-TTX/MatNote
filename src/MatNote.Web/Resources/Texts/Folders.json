@@ -6,6 +6,8 @@
   "Folders.TopLevel": { "en": "No folder (top level)", "de": "Kein Ordner (oberste Ebene)" },
   "Folders.Count.One": { "en": "{0} folder", "de": "{0} Ordner" },
   "Folders.Count.Many": { "en": "{0} folders", "de": "{0} Ordner" },
+  "Folders.Noun.One": { "en": "folder", "de": "Ordner" },
+  "Folders.Noun.Many": { "en": "folders", "de": "Ordner" },
 
   "Folders.Index.Sub": { "en": "Where your notes live. Folders can hold folders.", "de": "Hier liegen deine Notizen. Ordner können Ordner enthalten." },
   "Folders.Index.Search": { "en": "Search folders", "de": "Ordner durchsuchen" },

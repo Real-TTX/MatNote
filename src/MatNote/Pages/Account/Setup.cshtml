@@ -12,12 +12,12 @@
     </div>
 
     <form class="mat-form" method="post" novalidate>
-        <partial name="_NoteFormSummary" model="ViewData.ModelState" />
-        <mn-field name="DisplayName" label="Your name" required autocomplete="name" value="@Model.DisplayName" autofocus msg-required="Please tell us your name." />
-        <mn-field name="Username" label="User name" required autocomplete="username" value="@Model.Username" hint="You sign in with it. Letters, digits, dots, dashes." msg-required="Please choose a user name." />
-        <mn-field name="Email" kind="email" label="E-mail" optional autocomplete="email" value="@Model.Email" />
-        <mn-field name="Password" kind="password" label="Password" required autocomplete="new-password" minlength="@PasswordService.MinLength" hint="At least @PasswordService.MinLength characters." msg-required="Please choose a password." />
-        <mn-field name="Repeat" kind="password" label="Password again" required autocomplete="new-password" msg-required="Please type the password again." />
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <mat-field name="DisplayName" label="Your name" required autocomplete="name" value="@Model.DisplayName" autofocus msg-required="Please tell us your name." />
+        <mat-field name="Username" label="User name" required autocomplete="username" value="@Model.Username" hint="You sign in with it. Letters, digits, dots, dashes." msg-required="Please choose a user name." />
+        <mat-field name="Email" kind="email" label="E-mail" optional autocomplete="email" value="@Model.Email" />
+        <mat-field name="Password" kind="password" label="Password" required autocomplete="new-password" minlength="@PasswordService.MinLength" hint="At least @PasswordService.MinLength characters." msg-required="Please choose a password." />
+        <mat-field name="Repeat" kind="password" label="Password again" required autocomplete="new-password" msg-required="Please type the password again." />
         <div class="mat-btn-row mat-btn-row--plain">
             <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("check")<span>Create the administrator</span></button>
         </div>

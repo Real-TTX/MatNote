@@ -7,7 +7,7 @@
 }
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -20,7 +20,7 @@
     }
     else
     {
-        <mn-table caption="Users">
+        <mat-table caption="Users">
             <thead>
                 <tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="mat-hide-md">Two-step</th><th scope="col" class="mat-hide-md">Last sign-in</th><th scope="col" class="mat-num mat-hide-sm">Notes</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr>
             </thead>
@@ -38,10 +38,10 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="/Admin/Users/Edit">@Ui.Icon("plus")<span>New user</span></a>

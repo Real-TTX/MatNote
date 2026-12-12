@@ -5,7 +5,7 @@
 <partial name="_Tabs" model='"schedules"' />
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -21,7 +21,7 @@
     }
     else
     {
-        <mn-table caption="Backup schedules">
+        <mat-table caption="Backup schedules">
             <thead>
                 <tr>
                     <th scope="col">Schedule</th>
@@ -82,10 +82,10 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 
     <div class="mat-actions">
         <a class="mat-btn mat-btn--primary" href="/Admin/Backups/Schedules/Edit">@Ui.Icon("plus")<span>New schedule</span></a>

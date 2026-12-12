@@ -1,5 +1,5 @@
 @model string
-<mn-tabs label="@L["Shares.Title"]">
-    <mn-tab href="@(N.Base)/Shares" active="@(Model == "with-me")">@L["Shares.SharedWithMe"]</mn-tab>
-    <mn-tab href="@(N.Base)/Shares/Mine" active="@(Model == "mine")">@L["Shares.SharedByMe"]</mn-tab>
-</mn-tabs>
+<mat-tabs label="@L["Shares.Title"]">
+    <mat-tab href="@(N.Base)/Shares" active="@(Model == "with-me")">@L["Shares.SharedWithMe"]</mat-tab>
+    <mat-tab href="@(N.Base)/Shares/Mine" active="@(Model == "mine")">@L["Shares.SharedByMe"]</mat-tab>
+</mat-tabs>

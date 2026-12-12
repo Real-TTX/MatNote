@@ -5,29 +5,29 @@
 *@
 @if (Model.IsFolder)
 {
-    <mn-tabs label="@L["Common.Folder"]">
-        <mn-tab href="@(N.Base)/Folders/Edit?id=@Model.Id" active="@(Model.Active == "folder")">@Ui.Icon("folder")<span>@L["Common.Folder"]</span></mn-tab>
+    <mat-tabs label="@L["Common.Folder"]">
+        <mat-tab href="@(N.Base)/Folders/Edit?id=@Model.Id" active="@(Model.Active == "folder")">@Ui.Icon("folder")<span>@L["Common.Folder"]</span></mat-tab>
         @if (Model.CanShare)
         {
-            <mn-tab href="@(N.Base)/Shares/Edit?folderId=@Model.Id" active="@(Model.Active == "share")">@Ui.Icon("share")<span>@L["Notes.Tabs.Sharing"]</span></mn-tab>
+            <mat-tab href="@(N.Base)/Shares/Edit?folderId=@Model.Id" active="@(Model.Active == "share")">@Ui.Icon("share")<span>@L["Notes.Tabs.Sharing"]</span></mat-tab>
         }
-    </mn-tabs>
+    </mat-tabs>
 }
 else
 {
-    <mn-tabs label="@L["Notes.Note"]">
-        <mn-tab href="@(N.Base)/Notes/View?id=@Model.Id" active="@(Model.Active == "view")">@Ui.Icon("eye")<span>@L["Notes.Tabs.View"]</span></mn-tab>
+    <mat-tabs label="@L["Notes.Note"]">
+        <mat-tab href="@(N.Base)/Notes/View?id=@Model.Id" active="@(Model.Active == "view")">@Ui.Icon("eye")<span>@L["Notes.Tabs.View"]</span></mat-tab>
         @if (Model.CanEdit)
         {
-            <mn-tab href="@(N.Base)/Notes/Edit?id=@Model.Id" active="@(Model.Active == "edit")">@Ui.Icon("edit")<span>@L["Common.Edit"]</span></mn-tab>
+            <mat-tab href="@(N.Base)/Notes/Edit?id=@Model.Id" active="@(Model.Active == "edit")">@Ui.Icon("edit")<span>@L["Common.Edit"]</span></mat-tab>
         }
         @if (Model.CanEdit)
         {
-            <mn-tab href="@(N.Base)/Notes/History?id=@Model.Id" active="@(Model.Active == "history")">@Ui.Icon("history")<span>@L["History.Name"]</span></mn-tab>
+            <mat-tab href="@(N.Base)/Notes/History?id=@Model.Id" active="@(Model.Active == "history")">@Ui.Icon("history")<span>@L["History.Name"]</span></mat-tab>
         }
         @if (Model.CanShare)
         {
-            <mn-tab href="@(N.Base)/Shares/Edit?noteId=@Model.Id" active="@(Model.Active == "share")">@Ui.Icon("share")<span>@L["Notes.Tabs.Sharing"]</span></mn-tab>
+            <mat-tab href="@(N.Base)/Shares/Edit?noteId=@Model.Id" active="@(Model.Active == "share")">@Ui.Icon("share")<span>@L["Notes.Tabs.Sharing"]</span></mat-tab>
         }
-    </mn-tabs>
+    </mat-tabs>
 }

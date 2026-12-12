@@ -21,10 +21,10 @@
     <form class="mat-form" method="post" novalidate>
         <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
         <input type="hidden" name="Recovery" value="@(Model.Recovery ? "true" : "false")" />
-        <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
         @if (Model.Recovery)
         {
-            <mn-field name="Code" label="Recovery code" required autocomplete="off" mono autofocus placeholder="XXXXX-XXXXX" msg-required="Please enter a recovery code." />
+            <mat-field name="Code" label="Recovery code" required autocomplete="off" mono autofocus placeholder="XXXXX-XXXXX" msg-required="Please enter a recovery code." />
         }
         else
         {

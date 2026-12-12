@@ -15,8 +15,11 @@
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="manifest" href="~/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
-    <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
+    <script src="@UiAssets.BootScript" asp-append-version="true"></script>
+    @foreach (var sheet in UiAssets.Stylesheets)
+    {
+        <link rel="stylesheet" href="@sheet" asp-append-version="true" />
+    }
     <partial name="_NoteHead" />
 </head>
 <body>
@@ -28,7 +31,7 @@
             <p class="mat-footer__text">@Ui.AppName · @AppInfo.Version</p>
         </footer>
     </main>
-    <script src="~/matui/matui.js" asp-append-version="true"></script>
+    <script src="@UiAssets.Script" asp-append-version="true"></script>
     <script src="~/_content/MatNote.Web/js/host.js" asp-append-version="true"></script>
     <script src="~/_content/MatNote.Web/js/app.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

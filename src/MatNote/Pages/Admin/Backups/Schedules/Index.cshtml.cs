@@ -51,16 +51,16 @@ public sealed class IndexModel(BackupStatusService status, BackupService backups
         };
 
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(matching.Count / (double)PageSize)));
-        Items = ListQuery.Slice(matching, page, PageSize).ToList();
+        Items = matching.Skip((page - 1) * PageSize).Take(PageSize).ToList();
         Toolbar = new ToolbarModel
         {
             Id = "schedules",
             Action = "/Admin/Backups/Schedules",
             Label = "Schedules",
             Search = q,
-            SearchField = true,
             SearchPlaceholder = "Search schedules",
             Noun = "schedules",
+            NounOne = "schedule",
             Total = all.Count,
             Matching = matching.Count,
             Sort = sort,

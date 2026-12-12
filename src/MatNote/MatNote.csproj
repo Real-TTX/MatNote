@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Using Include="MatNote.Controls" />
+    <Using Include="MatUi.Razor" />
   </ItemGroup>
 
   <!-- The product (MatDesign docs/PRODUCT-MODULES.md rule 5): the standalone shell takes MatNote.Web as a project, so it is always tested against the product of the same commit. -->

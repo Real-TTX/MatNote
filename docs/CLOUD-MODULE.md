@@ -175,14 +175,15 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
   `MatNote.CloudModule` against `MatCloud.Modules` 1.2.0 with the move of the old items through `IGeneralSync` (they stay 90 days, then the module's
   housekeeping removes them; nobody reads them meanwhile: the app keeps no collection of the general sync); the packages `MatNote.Web` + `MatNote.CloudModule`
   (workflow `module.yml`, tag `MatNote.Module/v<version>`). German (D1): MatNote.Web's text catalog (English and German, the request's UI culture; MatCloud's adapter sets
-  its host's language), module 1.1.0. MatCloud's side is a pull request that waits for ThixNote's client (clients first). Not yet: ThixNote's client (step 5),
-  MatUi's Razor kit in place of the `mn-*` controls (once the kit speaks both languages and has picker, tags and colour).
-- **MatUi's Razor kit** (MatUi 0.16+, MatDesign `docs/RAZOR.md`: `<mat-field>`, `<mat-buttons>`, `<mat-table>`, `<mat-tabs>`, `_MatToolbar`, `_MatPager`,
-  `_MatEmpty`, `_MatFormSummary`, `UiHtml`, `UiDates`, `UiPageModel`) replaces MatNote.Web's own controls (`<mn-field>`, `<mn-buttons>`, `<mn-table>`, `<mn-tabs>`,
-  `_NoteToolbar`, `_NotePager`, `_NoteFormSummary`, parts of `Ui`), which MatNote had before the kit existed – no product library keeps such helpers. It goes
-  together with German (D1), because the kit's texts are German: switched alone it would make the English standalone MatNote half German. Two kinds of
-  `<mn-field>` the kit does not have, `picker` (a searchable select) and `tags`, and the `colour` field, go to MatUi first (a change of MatDesign) or stay
-  MatNote's until then. The adapter (step 3) is built on `MatCloud.Modules` 1.2.0 (`IGeneralSync` for the import, `Stylesheets`/`Scripts` for `_NoteHead`/`_NoteScripts`).
+  its host's language), module 1.1.0. MatCloud's side is a pull request that waits for ThixNote's client (clients first). Not yet: ThixNote's client (step 5).
+- **MatUi's Razor kit** (MatUi 0.18, MatDesign `docs/RAZOR.md`, module 1.2.0): the product and the shell are built from the kit – `<mat-field>` (with its
+  kinds picker, tags, colour, date-picker, time-picker), `<mat-buttons>`, `<mat-table>`, `<mat-tabs>`, `_MatToolbar`, `_MatPager`, `_MatFormSummary` and their
+  models; MatNote's own controls (`<mn-field>`, `<mn-buttons>`, `<mn-table>`, `<mn-tabs>`, `_NoteToolbar`, `_NotePager`, `_NoteFormSummary`, `ListModels`)
+  are deleted, `Product/ToolkitRuleTests` keeps copies out (no type of the kit's names, no tag helper, no partial of lists or forms, no copy of the toolkit's files).
+  MatNote.Web takes the package `MatUi` (`$(MatUiVersion)`); the standalone shell links its files from `/_content/MatUi/` (`UiAssets`, no `wwwroot/matui`)
+  and fixes the kit's language to its own (`AddMatUiTexts`: English, German with `MATNOTE_LANGUAGE=de`); MatCloud's pages are German, the kit's fallback.
+  Not taken 1:1: the delete button's own confirm word (`delete-ok`), the search field as an option (the kit always shows it).
+  The adapter (step 3) is built on `MatCloud.Modules` 1.2.0 (`IGeneralSync` for the import, `Stylesheets`/`Scripts` for `_NoteHead`/`_NoteScripts`).
 - ThixNote.Domain 1.1.0 (ThixNote dev 99d6cf4) brought `NoteEncryption.IsWellFormed`; MatNote takes it. Outside MatNote: the catalog's name of ThixNote (D8).
 
 ## 5. Decisions for the owner

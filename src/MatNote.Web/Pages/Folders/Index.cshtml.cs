@@ -67,7 +67,7 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
         }
 
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(list.Count / (double)PageSize)));
-        Items = ListQuery.Slice(list, page, PageSize).ToList();
+        Items = list.Skip((page - 1) * PageSize).Take(PageSize).ToList();
 
         Toolbar = new ToolbarModel
         {
@@ -75,10 +75,9 @@ public sealed class IndexModel(NoteDb db, CurrentPerson me) : AppPageModel
             Action = To("/Folders"),
             Label = Text.T("Folders.Title"),
             Search = q,
-            SearchField = true,
             SearchPlaceholder = Text.T("Folders.Index.Search"),
-            Noun = Text.T("Folders.Count.Many"),
-            NounOne = Text.T("Folders.Count.One"),
+            Noun = Text.T("Folders.Noun.Many"),
+            NounOne = Text.T("Folders.Noun.One"),
             Total = all.Count,
             Matching = matching.Count,
             Sort = sort,

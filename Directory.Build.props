@@ -20,9 +20,9 @@
   <!-- The module MatCloud takes (MatNote.Web + MatNote.CloudModule, one version, workflow module.yml, tag MatNote.Module/v<version>; docs/CLOUD-MODULE.md
        step 3): SemVer of its own. The adapter compiles against MatCloud's contract and MatUi (both PrivateAssets="all": MatCloud supplies the assemblies). -->
   <PropertyGroup>
-    <MatNoteModuleVersion>1.1.0</MatNoteModuleVersion>
+    <MatNoteModuleVersion>1.2.0</MatNoteModuleVersion>
     <MatCloudModulesVersion>1.2.0</MatCloudModulesVersion>
-    <MatUiVersion>0.17.0</MatUiVersion>
+    <MatUiVersion>0.18.1</MatUiVersion>
   </PropertyGroup>
 
   <!-- Versioning (single source of truth: Major/Minor below). CI overrides Channel / BuildNumber / BuildDate:

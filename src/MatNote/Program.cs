@@ -56,6 +56,11 @@ builder.Services.AddBackup();
 builder.Services.AddScoped<INoteHost, StandaloneNoteHost>();
 builder.Services.AddMatNoteWeb();
 
+// The standalone MatNote speaks English. MATNOTE_LANGUAGE=de shows MatNote.Web's pages in German (to look at them; the shell's own pages stay English):
+// the language of the product is the UI culture of the request (below), MatUi's helpers take the same language (fixed: the shell runs with invariant data).
+var language = Languages.Normalize(Environment.GetEnvironmentVariable("MATNOTE_LANGUAGE"));
+builder.Services.AddMatUiTexts(t => t.Language = language);
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
@@ -125,9 +130,7 @@ await Database.MigrateWithRetryAsync(app);
 
 app.UseForwardedHeaders();
 
-// The standalone MatNote speaks English. MATNOTE_LANGUAGE=de shows MatNote.Web's pages in German (to look at them; the shell's own pages stay English):
-// the language of the product is the UI culture of the request.
-var language = Languages.Normalize(Environment.GetEnvironmentVariable("MATNOTE_LANGUAGE"));
+// MATNOTE_LANGUAGE=de (above): the UI culture of every request, so MatNote.Web's pages speak German.
 if (language != Languages.Default)
 {
     var culture = Languages.UiCulture(language);

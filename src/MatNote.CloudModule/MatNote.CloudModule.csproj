@@ -21,7 +21,6 @@
 
   <ItemGroup>
     <PackageReference Include="MatCloud.Modules" Version="$(MatCloudModulesVersion)" PrivateAssets="all" />
-    <PackageReference Include="MatUi" Version="$(MatUiVersion)" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

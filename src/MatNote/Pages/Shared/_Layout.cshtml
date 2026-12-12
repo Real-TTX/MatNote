@@ -22,8 +22,11 @@
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="manifest" href="~/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
-    <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
+    <script src="@UiAssets.BootScript" asp-append-version="true"></script>
+    @foreach (var sheet in UiAssets.Stylesheets)
+    {
+        <link rel="stylesheet" href="@sheet" asp-append-version="true" />
+    }
     <partial name="_NoteHead" />
 </head>
 <body>
@@ -145,7 +148,7 @@
         <div data-toast="@flashError" data-tone="danger" hidden></div>
     }
 
-    <script src="~/matui/matui.js" asp-append-version="true"></script>
+    <script src="@UiAssets.Script" asp-append-version="true"></script>
     @* MatNote's icons, the base of its pages, the anti-forgery token the scripts send (theme button, share dialogs) and its scripts: MatNote's pages bring them with
        their _NoteLayout (in the section Scripts), the shell's own pages get them here *@
     @if (ViewData["MatNote.Layout"] is not true)

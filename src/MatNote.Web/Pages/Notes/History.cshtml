@@ -28,7 +28,7 @@ else
 <div class="mat-card mat-card--flush">
     <div class="mat-card__head">@Ui.Icon("history")<span class="mat-card__title">@L["History.Versions"]</span></div>
     <div class="mat-card__body">
-        <mn-table caption="@L["History.Caption"]">
+        <mat-table caption="@L["History.Caption"]">
             <thead><tr><th scope="col">@L["History.Col.Saved"]</th><th scope="col">@L["History.Col.By"]</th><th scope="col">@L["History.Col.What"]</th><th scope="col" class="mat-hide-sm mat-num">@L["History.Col.Length"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr></thead>
             <tbody>
                 <tr class="mn-history__now">
@@ -54,7 +54,7 @@ else
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
         @if (Model.Rows.Count == 0)
         {
             <p class="mat-muted mn-pad">@L["History.Empty"]</p>

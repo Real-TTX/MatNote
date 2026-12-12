@@ -38,7 +38,7 @@
 <div class="@(Model.IsSplit ? "mn-split" : "")" @(Model.IsSplit ? "data-split" : "")>
 <div class="@(Model.IsSplit ? "mn-split__list" : "")" data-file-drop="@(Model.CanAddHere ? "true" : "false")" data-folder="@Model.FolderId">
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     <div data-split-rows>
     @if (Model.Items.Count == 0)
@@ -89,7 +89,7 @@
         }
         else
         {
-        <mn-table caption="@L["Notes.Notes"]">
+        <mat-table caption="@L["Notes.Notes"]">
             <thead>
                 <tr><th scope="col">@L["Notes.Note"]</th><th scope="col" class="mat-hide-md mn-wide-col">@L["Common.Folder"]</th><th scope="col" class="mat-hide-sm mn-wide-col">@L["Common.Type"]</th><th scope="col">@L["Notes.Index.Changed"]</th><th scope="col" class="mn-wide-col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
@@ -125,11 +125,11 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
         }
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
     </div>
 </div>
 </div>

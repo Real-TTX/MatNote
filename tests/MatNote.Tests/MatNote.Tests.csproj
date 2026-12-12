@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- the fixtures of the package ThixNote.Domain, from the restored package (ProtectedNoteFixtureTests: MatNote's browser code passes them) -->
     <None Include="$(NuGetPackageRoot)thixnote.domain/$(ThixNoteDomainVersion)/fixtures/*.json" Link="Fixtures/Note/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- MatUi's icon sprite, from the restored package (MarkupTests: every icon that is used exists) -->
+    <None Include="$(NuGetPackageRoot)matui/$(MatUiVersion)/staticwebassets/img/matui-icons.svg" Link="Fixtures/MatUi/matui-icons.svg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

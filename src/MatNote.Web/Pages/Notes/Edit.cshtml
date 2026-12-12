@@ -39,7 +39,7 @@ else if (!Model.IsNew)
         @* a new note in a folder that was shared with edit rights: the folder is fixed *@
         <input type="hidden" name="Folder" value="@Model.Folder" />
     }
-    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
 
     @if (!Model.IsOwner)
     {
@@ -52,19 +52,19 @@ else if (!Model.IsNew)
             <div class="mat-form__grid mn-edit-meta">
                 @if (!Model.Embed)
                 {
-                    <mn-field name="Title" label="@L["Common.Title"]" required full value="@Model.Title" maxlength="250" autofocus msg-required="@L["Notes.Edit.TitleRequired"]" />
+                    <mat-field name="Title" label="@L["Common.Title"]" required full value="@Model.Title" maxlength="250" autofocus msg-required="@L["Notes.Edit.TitleRequired"]" />
                 }
 
                 @if (Model.IsNew)
                 {
-                    <mn-field name="Kind" kind="select" label="@L["Common.Type"]" full value="@Model.Kind" options="EditModel.Kinds" hint="@L["Notes.Edit.Kind.Hint"]" />
+                    <mat-field name="Kind" kind="select" label="@L["Common.Type"]" full value="@Model.Kind" options="EditModel.Kinds" hint="@L["Notes.Edit.Kind.Hint"]" />
                 }
 
                 @if (Model.IsOwner)
                 {
-                    <mn-field name="Folder" kind="picker" label="@L["Common.Folder"]" optional value="@Model.Folder" options="Model.FolderChoices" placeholder="@L["Notes.Edit.NoFolder"]" picker="search clearable" />
-                    <mn-field name="Tags" kind="tags" label="@L["Common.Tags"]" optional value="@Model.Tags" options="Model.TagChoices" placeholder="@L["Notes.Edit.AddTag"]" hint="@L["Notes.Edit.TagsHint"]" />
-                    <mn-field name="Favorite" kind="switch" label="@L["Common.Favorite"]" full="@(!Model.Embed)" value="@Model.Favorite.ToString()" />
+                    <mat-field name="Folder" kind="picker" label="@L["Common.Folder"]" optional value="@Model.Folder" options="Model.FolderChoices" placeholder="@L["Notes.Edit.NoFolder"]" clearable />
+                    <mat-field name="Tags" kind="tags" label="@L["Common.Tags"]" optional value="@Model.Tags" options="Model.TagChoices" placeholder="@L["Notes.Edit.AddTag"]" hint="@L["Notes.Edit.TagsHint"]" />
+                    <mat-field name="Favorite" kind="switch" label="@L["Common.Favorite"]" full="@(!Model.Embed)" value="@Model.Favorite.ToString()" />
                 }
             </div>
 
@@ -145,13 +145,13 @@ else if (!Model.IsNew)
             <p class="mn-autosave" data-autosave-status role="status">@Ui.Icon("check-circle")<span>@L["Notes.Edit.Autosave"]</span></p>
         }
 
-        <mn-buttons save="@L["Notes.Edit.Save"]" back="@back" delete-handler="@(Model.IsNew || !Model.IsOwner ? null : "Delete")" delete-label="@L["Notes.Delete"]" delete-ok="@L["Notes.DeleteOk"]"
+        <mat-buttons save="@L["Notes.Edit.Save"]" back="@back" delete-handler="@(Model.IsNew || !Model.IsOwner ? null : "Delete")" delete-label="@L["Notes.Delete"]"
                     delete-confirm="@L["Notes.DeleteConfirm"]">
             @if (!Model.IsNew && Model.IsOwner)
             {
                 <button type="button" class="mat-btn mat-btn--secondary" data-duplicate="note:@Model.Id" data-tip="@L["Notes.DuplicateTip"]">@Ui.Icon("layers")<span>@L["Common.Duplicate"]</span></button>
             }
-        </mn-buttons>
+        </mat-buttons>
     }
 </form>
 

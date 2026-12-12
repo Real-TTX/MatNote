@@ -5,69 +5,6 @@ namespace MatNote.Tests;
 
 public class ListAndConfigTests
 {
-    private static ToolbarModel Toolbar(string? search = null, string? sort = null, bool descending = false, string? type = null) => new()
-    {
-        Id = "t",
-        Action = "/Notes",
-        Search = search,
-        Sort = sort,
-        Descending = descending,
-        DefaultSort = "updated",
-        DefaultDescending = true,
-        Filters = [new("type", "Type", [new("Pdf", "PDF")], type)],
-        SortOptions = [new("updated", "Last changed"), new("title", "Title")],
-        Keep = new Dictionary<string, string?> { ["folder"] = "7" },
-        Noun = "notes",
-    };
-
-    [Fact]
-    public void The_default_sort_is_not_a_tool_in_effect()
-    {
-        Assert.False(Toolbar(sort: "updated", descending: true).SortActive);
-        Assert.True(Toolbar(sort: "updated", descending: false).SortActive);
-        Assert.True(Toolbar(sort: "title", descending: true).SortActive);
-    }
-
-    [Fact]
-    public void Urls_keep_what_the_list_is_about_and_drop_what_is_removed()
-    {
-        var bar = Toolbar(search: "a b", type: "Pdf", sort: "title");
-        Assert.Equal("/Notes?folder=7&q=a+b&type=Pdf&sort=title&dir=asc", bar.UrlWithout(string.Empty));
-        Assert.Equal("/Notes?folder=7&type=Pdf&sort=title&dir=asc", bar.UrlWithout("q"));
-        Assert.Equal("/Notes?folder=7&q=a+b&sort=title&dir=asc", bar.UrlWithout("type"));
-        Assert.Equal("/Notes?folder=7", bar.UrlReset());
-        Assert.EndsWith("&page=3", bar.UrlWithPage(3));
-        Assert.DoesNotContain("page=", bar.UrlWithPage(1));
-    }
-
-    [Fact]
-    public void Counting_uses_the_singular_for_one()
-    {
-        Assert.Equal("1 note", Toolbar().Counted(1));
-        Assert.Equal("0 notes", Toolbar().Counted(0));
-        Assert.Equal("12 notes", Toolbar().Counted(12));
-    }
-
-    [Theory]
-    [InlineData(1, 10, new[] { 1, 2, 3, 0, 10 })]
-    [InlineData(5, 10, new[] { 1, 0, 3, 4, 5, 6, 7, 0, 10 })]
-    [InlineData(10, 10, new[] { 1, 0, 8, 9, 10 })]
-    [InlineData(1, 1, new[] { 1 })]
-    public void The_pager_shows_first_last_and_the_neighbours(int page, int pages, int[] expected)
-    {
-        var pager = new PagerModel { Page = page, PageSize = 10, Total = pages * 10, Url = p => "?page=" + p };
-        Assert.Equal(pages, pager.Pages);
-        Assert.Equal(expected, pager.Window());
-    }
-
-    [Fact]
-    public void The_pager_counts_from_and_to()
-    {
-        var pager = new PagerModel { Page = 3, PageSize = 25, Total = 60, Url = p => "?" };
-        Assert.Equal(51, pager.From);
-        Assert.Equal(60, pager.To);
-    }
-
     [Theory]
     [InlineData("report.docx", NoteType.Docx, false)]
     [InlineData("Sheet.XLSX", NoteType.Xlsx, false)]

@@ -30,7 +30,7 @@ else if (Model.FolderId is { } tabFolder)
     <input type="hidden" name="Id" value="@Model.Id" />
     <input type="hidden" name="NoteId" value="@Model.NoteId" />
     <input type="hidden" name="FolderId" value="@Model.FolderId" />
-    <partial name="_NoteFormSummary" model="ViewData.ModelState" />
+    <partial name="_MatFormSummary" model="ViewData.ModelState" />
 
     <div class="mat-card">
         <div class="mat-card__head mn-item-head">@Ui.Icon(Model.ItemIcon)<span class="mat-card__title">@Model.ItemName</span><span class="mat-pill mat-pill--plain">@Model.ItemKind</span></div>
@@ -56,38 +56,38 @@ else if (Model.FolderId is { } tabFolder)
                 }
                 else
                 {
-                    <mn-field name="Kind" kind="select" label="@L["Shares.Edit.ShareWith"]" full value="@Model.Kind" options="EditModel.Kinds" />
-                    <mn-field name="UserName" label="@L["Shares.Edit.UserName"]" required full value="@Model.UserName" autocomplete="off" show-if="#Kind" show-value="User"
+                    <mat-field name="Kind" kind="select" label="@L["Shares.Edit.ShareWith"]" full value="@Model.Kind" options="EditModel.Kinds" />
+                    <mat-field name="UserName" label="@L["Shares.Edit.UserName"]" required full value="@Model.UserName" autocomplete="off" show-if="#Kind" show-value="User"
                               hint="@L["Shares.Edit.UserName.Hint"]" msg-required="@L["Shares.Edit.UserNameRequired"]" />
                 }
 
                 @if (Model.Kind == "User" || !Model.KindIsFixed)
                 {
-                    <mn-field name="Permission" kind="select" label="@L["Shares.Edit.Permission"]" full value="@Model.Permission" options="EditModel.Permissions"
+                    <mat-field name="Permission" kind="select" label="@L["Shares.Edit.Permission"]" full value="@Model.Permission" options="EditModel.Permissions"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "User")" />
                 }
 
                 @if (Model.Kind == "Link" || !Model.KindIsFixed)
                 {
-                    <mn-field name="Password" kind="password" label="@L["Common.Password"]" optional full autocomplete="new-password" minlength="4"
+                    <mat-field name="Password" kind="password" label="@L["Common.Password"]" optional full autocomplete="new-password" minlength="4"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "Link")"
                               hint="@(Model.HasPassword ? L["Shares.Edit.Password.HintSet"] : L["Shares.Edit.Password.Hint"])" />
                     @if (Model.HasPassword)
                     {
-                        <mn-field name="RemovePassword" kind="check" label="@L["Shares.Edit.RemovePassword"]" full value="@Model.RemovePassword.ToString()" />
+                        <mat-field name="RemovePassword" kind="check" label="@L["Shares.Edit.RemovePassword"]" full value="@Model.RemovePassword.ToString()" />
                     }
 
-                    <mn-field name="AllowExport" kind="switch" label="@L["Shares.Edit.AllowExport"]" full value="@Model.AllowExport.ToString()"
+                    <mat-field name="AllowExport" kind="switch" label="@L["Shares.Edit.AllowExport"]" full value="@Model.AllowExport.ToString()"
                               show-if="@(Model.KindIsFixed ? null : "#Kind")" show-value="@(Model.KindIsFixed ? null : "Link")" />
                 }
 
-                <mn-field name="Until" kind="date" label="@L["Shares.Edit.WorksUntil"]" optional full value="@Model.Until" hint="@L["Shares.Edit.WorksUntil.Hint"]" />
-                <mn-field name="Label" label="@L["Shares.Edit.Label"]" optional full value="@Model.Label" maxlength="120" hint="@L["Shares.Edit.Label.Hint"]" />
+                <mat-field name="Until" kind="date-picker" label="@L["Shares.Edit.WorksUntil"]" optional full value="@Model.Until" hint="@L["Shares.Edit.WorksUntil.Hint"]" />
+                <mat-field name="Label" label="@L["Shares.Edit.Label"]" optional full value="@Model.Label" maxlength="120" hint="@L["Shares.Edit.Label.Hint"]" />
             </div>
         </div>
     </div>
 
-    <mn-buttons save="@(Model.IsNew ? L["Common.Share"] : L["Common.Save"])" save-icon="share" back="@Model.BackUrl" delete-handler="@delete" delete-label="@L["Shares.Edit.Stop"]" delete-ok="@L["Shares.Edit.Stop"]"
+    <mat-buttons save="@(Model.IsNew ? L["Common.Share"] : L["Common.Save"])" save-icon="share" back="@Model.BackUrl" delete-handler="@delete" delete-label="@L["Shares.Edit.Stop"]"
                 delete-confirm="@L["Shares.Edit.StopConfirm"]" />
 </form>
 
@@ -107,7 +107,7 @@ else if (Model.FolderId is { } tabFolder)
             }
             else
             {
-            <mn-table caption="@L["Shares.Edit.OtherShares"]">
+            <mat-table caption="@L["Shares.Edit.OtherShares"]">
                 <thead><tr><th scope="col">@L["Shares.With"]</th><th scope="col">@L["Shares.Access"]</th><th scope="col" class="mat-hide-sm">@L["Shares.Until"]</th><th scope="col" class="mat-hide-md mat-num">@L["Shares.Edit.Opened"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr></thead>
                 <tbody>
                     @foreach (var o in Model.Others)
@@ -137,7 +137,7 @@ else if (Model.FolderId is { } tabFolder)
                         </tr>
                     }
                 </tbody>
-            </mn-table>
+            </mat-table>
             }
         </div>
     </div>

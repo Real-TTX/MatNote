@@ -23,9 +23,9 @@ public sealed class StandaloneNoteHost(CurrentUser current, DatabaseInfo databas
     public NoteLook Look => new(
         current.Snapshot?.Theme ?? "system",
         current.Snapshot?.Scheme ?? "standard",
-        ["/matui/matui.css?v=" + assets.Hash],
-        "/matui/matui.boot.js?v=" + assets.Hash,
-        "/matui/matui.js?v=" + assets.Hash,
+        [.. UiAssets.Stylesheets.Select(s => s + "?v=" + assets.Hash)],
+        UiAssets.BootScript + "?v=" + assets.Hash,
+        UiAssets.Script + "?v=" + assets.Hash,
         assets.ToolkitSprite,
         "/favicon.svg");
 

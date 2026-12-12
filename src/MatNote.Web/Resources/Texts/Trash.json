@@ -3,8 +3,8 @@
 
   "Trash.Index.Sub": { "en": "Deleted notes stay here for {0} days. Restore a note, or delete it for good.", "de": "Gelöschte Notizen bleiben {0} Tage hier. Stelle eine Notiz wieder her oder lösche sie endgültig." },
   "Trash.Index.Search": { "en": "Search the trash", "de": "Papierkorb durchsuchen" },
-  "Trash.Index.Count.One": { "en": "{0} note", "de": "{0} Notiz" },
-  "Trash.Index.Count.Many": { "en": "{0} notes", "de": "{0} Notizen" },
+  "Trash.Index.Noun.One": { "en": "note", "de": "Notiz" },
+  "Trash.Index.Noun.Many": { "en": "notes", "de": "Notizen" },
   "Trash.Index.DeletedOn": { "en": "Deleted on", "de": "Gelöscht am" },
   "Trash.Index.Empty.NoMatch": { "en": "No note matches", "de": "Keine Notiz passt" },
   "Trash.Index.Empty.Title": { "en": "The trash is empty", "de": "Der Papierkorb ist leer" },

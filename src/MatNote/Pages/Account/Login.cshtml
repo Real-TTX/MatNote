@@ -13,10 +13,10 @@
 
     <form class="mat-form" method="post" novalidate>
         <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
-        <partial name="_NoteFormSummary" model="ViewData.ModelState" />
-        <mn-field name="Username" label="User name or e-mail" required autocomplete="username" value="@Model.Username" autofocus msg-required="Please enter your user name." />
-        <mn-field name="Password" kind="password" label="Password" required autocomplete="current-password" msg-required="Please enter your password." />
-        <mn-field name="Remember" kind="check" label="Stay signed in on this device" value="@Model.Remember.ToString()" />
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <mat-field name="Username" label="User name or e-mail" required autocomplete="username" value="@Model.Username" autofocus msg-required="Please enter your user name." />
+        <mat-field name="Password" kind="password" label="Password" required autocomplete="current-password" msg-required="Please enter your password." />
+        <mat-field name="Remember" kind="check" label="Stay signed in on this device" value="@Model.Remember.ToString()" />
         <div class="mat-btn-row mat-btn-row--plain">
             <button type="submit" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("login")<span>Sign in</span></button>
         </div>

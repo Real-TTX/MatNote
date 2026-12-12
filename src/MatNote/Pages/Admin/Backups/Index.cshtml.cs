@@ -78,7 +78,7 @@ public sealed class IndexModel(AppDbContext db, ConfigStore<BackupConfig> config
         };
 
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(matching.Count / (double)PageSize)));
-        Items = ListQuery.Slice(matching, page, PageSize).ToList();
+        Items = matching.Skip((page - 1) * PageSize).Take(PageSize).ToList();
 
         var scheduleOptions = current.Schedules.Select(s => new FilterOption(s.Id, s.Name)).ToList();
         foreach (var id in all.Select(r => r.ScheduleId).Distinct().Where(id => scheduleOptions.All(o => o.Value != id)))
@@ -92,9 +92,9 @@ public sealed class IndexModel(AppDbContext db, ConfigStore<BackupConfig> config
             Action = "/Admin/Backups",
             Label = "Backups",
             Search = q,
-            SearchField = true,
             SearchPlaceholder = "Search backups",
             Noun = "backups",
+            NounOne = "backup",
             Total = all.Count,
             Matching = matching.Count,
             Sort = sort,

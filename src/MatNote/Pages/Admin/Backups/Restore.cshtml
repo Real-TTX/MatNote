@@ -106,9 +106,9 @@ else
             <div class="mat-card__head">@Ui.Icon("settings")<span class="mat-card__title">Options</span></div>
             <div class="mat-card__body">
                 <div class="mat-form__grid">
-                    <mn-field name="SafetyBackup" kind="switch" label="Back up the current data first" full value="@Model.SafetyBackup"
+                    <mat-field name="SafetyBackup" kind="switch" label="Back up the current data first" full value="@Model.SafetyBackup"
                               hint="Recommended. The data as they are now go to the same target as a safety backup, so that you can go back. If that backup fails, nothing is restored." />
-                    <mn-field name="RestoreKeys" kind="switch" label="Also restore the encryption keys (needs a restart of the container)" full value="@Model.RestoreKeys"
+                    <mat-field name="RestoreKeys" kind="switch" label="Also restore the encryption keys (needs a restart of the container)" full value="@Model.RestoreKeys"
                               hint="Only when you restore onto a new server: the keys read the authenticator secrets and the NAS passwords. On the same server leave this off. The accounts, notes and settings are restored either way." />
                 </div>
             </div>

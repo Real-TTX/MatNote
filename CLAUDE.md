@@ -12,8 +12,8 @@ codes). An administrator manages accounts and the **backups** (schedules with re
 **Privacy is the product.** A user never sees another user in the UI: no user list, no autocomplete, no avatars of others. Sharing with a user needs their exact user name. An
 administrator manages accounts but has **no access to the notes of others** (`AccessService`). A shared note shows the display name of the sharer, nothing else.
 
-Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (CSS + one script + an icon sprite,
-copied into `wwwroot/matui`, plain JavaScript, no build step). Docker-first. Web port **2301**. UI language: English (the product also speaks German, see "Texts" below).
+Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (the NuGet package `MatUi`, `$(MatUiVersion)`:
+CSS, one script, an icon sprite under `/_content/MatUi/` and its Razor helpers; never a copy), plain JavaScript, no build step. Docker-first. Web port **2301**. UI language: English (the product also speaks German, see "Texts" below).
 
 ## Product and shell (MatDesign docs/PRODUCT-MODULES.md, docs/CLOUD-MODULE.md)
 
@@ -26,7 +26,7 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
 - **MatNote.Web knows no host**: no reference to MatCloud or the shell. It asks the seam `Hosting/INoteHost` (who acts as a `NoteActor`, the base path, the
   layout, the look and the host's MatUi for its own layouts, the connection, the zone, the limits, the public address, the one person a share names by the exact
   sign-in name), implemented once per host (`src/MatNote/Platform/StandaloneNoteHost.cs`). Pages read the person through `CurrentPerson`; below the pages
-  (Services/, Data/, Hosting/) nothing touches the request – page helpers that do (`NoteLinks`, `ListModels`, `PublicShareAccess`) are in `Controls/`.
+  (Services/, Data/, Hosting/) nothing touches the request – page helpers that do (`NoteLinks`, `PublicShareAccess`) are in `Controls/`.
 - **A person** is `matnote."Person"` with the host's account id, sign-in name and display name (`PeopleService`, made before every page of MatNote by
   `PersonPageFilter` and when a share names a person); every table of MatNote points to it. The shell's `User` keeps the account. `PersonDataService` gives the
   shell the numbers of a person and the erasure of an account's notes; `NoteHousekeeping` empties the trash.
@@ -40,7 +40,7 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   partial of the same name would win).
 - The standalone MatNote takes MatNote.Web as a project; **the shell has no line for MatCloud**.
 - **The adapter** `src/MatNote.CloudModule` (`NoteModule : ICloudModule`, app `note`, home `/Note`) compiles against MatCloud's contract `MatCloud.Modules` and the
-  toolkit `MatUi` only (`$(MatCloudModulesVersion)`, `$(MatUiVersion)`, PrivateAssets="all", GitHub Packages through `nuget.config`) and the product:
+  product (which brings MatUi) only (`$(MatCloudModulesVersion)`, PrivateAssets="all", GitHub Packages through `nuget.config`):
   `CloudNoteHost` (MatCloud's Actor → NoteActor, the names from the account the person filter read, `FindToShareWithAsync` → the person a share names, MatUi's
   `UiAssets` for MatNote's own layouts), pages under `/Note` (`PrefixPages`), the API for apps `/api/v1/note` behind `IDeviceRoutes.ForApp`, the live list
   `/live/note`, `NoteCulture` (the host's language as UI culture), `NotePersonFilter` (app on, pages for browsers only, person, the move of the old items at the
@@ -69,7 +69,7 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   The language is the request's UI culture (`Languages.Current`: German for `de`, else English); the product never asks a host. MatCloud sets German; the
   standalone shell stays English and its own pages are English only – `MATNOTE_LANGUAGE=de` shows the product's pages in German to look at them (the shell has
   `InvariantGlobalization` with `PredefinedCulturesOnly=false`, so a culture "de" exists with invariant data; `Languages` reads its name). Lists built once
-  (`static readonly` choices) would freeze the first request's language: build them per request. Counts with a noun: `ToolbarModel.Noun`/`NounOne` ("{0} notes"/"{0} note").
+  (`static readonly` choices) would freeze the first request's language: build them per request. Counts with a noun: `ToolbarModel.Noun`/`NounOne` are plain words ("notes"/"note": MatUi counts). MatUi's helpers speak the same language (their own catalog, `UiTexts`).
   `Product/TextCatalogTests`: every key in both languages, one file per key, same placeholders, every key used exists and every key exists for a use, and a
   scan of the product's cshtml for English of its own (text nodes and the attributes a person reads). Names the exporter writes and the importer reads back
   (`<Note> - attachments/`, `matnotes-folder.json`) and file-format structure stay English.
@@ -105,7 +105,7 @@ src/MatNote.Web              THE product (namespaces MatNote.*): Hosting/ (INote
                              Services/, Controls/, Pages/ (Notes incl. Home = "/", Folders, Tags, Shares, Trash, Public, the _Note… partials and layouts),
                              Resources/app-icons.svg (embedded), wwwroot/css, wwwroot/js. Below: where a file of the product is named src/MatNote/..., read src/MatNote.Web/...
 src/MatNote                  the standalone shell: Program, Infrastructure, Data/ (ShellEntities: User, UserSession, BackupRun; AppDbContext; Migrations),
-                             Platform/StandaloneNoteHost, Services/ (Auth, Backup, Config with ShellClock, Assets), Pages/ (Account, Admin, Error, _Layout, _LayoutAuth, _Menu), wwwroot (matui, img, favicon)
+                             Platform/StandaloneNoteHost, Services/ (Auth, Backup, Config with ShellClock, Assets), Pages/ (Account, Admin, Error, _Layout, _LayoutAuth, _Menu), wwwroot (img, favicon)
   Program.cs                 composition root: services, cookie auth, razor pages conventions, middleware
   Infrastructure.cs          DatabaseInfo, HealthCheck (--healthcheck for Docker), Database.MigrateWithRetry, SetupRedirect, ForcePasswordChange, SecurityHeaders (CSP: no inline script/style),
                              MaintenanceService (old sessions, trash), EmptyStringBinderProvider
@@ -119,7 +119,7 @@ src/MatNote                  the standalone shell: Program, Infrastructure, Data
   Services/Backup/           backups: BackupConfig (config/backup.json: targets, schedules), IBackupTarget (FolderTarget, SmbTarget over SMBLibrary), Retention (pure), ScheduleCalculator (friendly fields -> cron,
                              next run), BackupArchive (zip: manifest.json, database.dump, config/, keys/), BackupService (one gate for backups AND restore), BackupScheduler (30 s loop), RestoreService
                              (pg_restore --single-transaction); registered by BackupRegistration.AddBackup(); pages in Pages/Admin/Backups (Backups, Runs, Schedules/, Targets/, Restore)
-  Services/                  Ui (icons, logo, helpers), MenuService (folder tree of the menu), Assets (sprites, hash), ListModels (toolbar, pager), Features.cs (DI registration)
+  Services/                  Ui (icons, logo, helpers), MenuService (folder tree of the menu), Assets (sprites, hash), Features.cs (DI registration)
   Pages/Notes/Index          the list. Layout "split" (default, from 1100 px up): list at the left, the note in an <iframe name=note-pane> at the right; layout "list": a page per note (the cookie mn.layout,
                              set by ?layout=). The frame loads Notes/View, Notes/Edit or Notes/Pane with ?embed=1: _ViewStart then picks _LayoutEmbed (no menu). AppPageModel.Embed/EmbedValue/EmbedQuery keep
                              embed=1 in addresses and redirects (Edit.cshtml also posts a hidden embed field, because a button with its own formaction loses the query). embed.js sends the list a
@@ -142,7 +142,7 @@ src/MatNote                  the standalone shell: Program, Infrastructure, Data
                              Own notes from read-only ones (a shared collection of snippets stays read-only and is never copied): compose.js ("Add to a note" in the note ribbon and the right-click menu) puts a LINK to the
                              note at the end of one of the person's own text notes or of a new one (POST Notes/Reference, JSON; the target must be the person's own text note, Lookup?mine=true lists them); the page and
                              the export show the current text of the snippet where the link is. The target picked last is offered first (localStorage mn.compose.target).
-  Controls/                  ONE code base per control: <mn-field>, <mn-buttons>, <mn-table>, <mn-tabs>/<mn-tab>; partials _Toolbar, _Pager, _FormSummary in Pages/Shared
+  (package MatUi)            the controls: <mat-field>, <mat-buttons>, <mat-table>, <mat-tabs>/<mat-tab>; partials _MatToolbar, _MatPager, _MatFormSummary (ToolkitRuleTests: never a copy)
                              A link to a FOLDER (Public/Share) looks like a file explorer: folder tree of the share at the left (_PublicTree, only folders inside the shared one; hidden below 900 px), an address bar, then
                              the content of the open folder, folders first, then the notes (.mn-files; the type and date move under the name on a phone); a note opens beside the same tree. ?folder= outside the share falls back to its top.
                              Folder export / import (Folders/Export, Folders/Import; Services/Export/FolderArchive + Services/FolderImporter): "MatNotes archive" = the readable zip (notes as .html/.md/.txt, files as they are,
@@ -168,7 +168,6 @@ src/MatNote                  the standalone shell: Program, Infrastructure, Data
                              looked and put it back (what is there now is kept first as "before a restore"; the usual save runs, so editors see a 409 and reload). Only for someone who may edit; "who" is You / the
                              owner by name / "Another editor" (editors never learn each other's names; the owner sees names). History is a TAB (and an icon in the pane bar), never a button.
   Pages/                     Razor Pages: Account/ (sign-in, TOTP step, setup, account, security), Notes/, Folders/, Tags/, Shares/, Trash/, Public/ (link shares, anonymous), Admin/ (Users/, Backups/, Settings/ = the System page; the folder is not called System because the namespace would hide System.*)
-  wwwroot/matui/             the toolkit (copied from MatDesign: never edit by hand, update by copying again)
   wwwroot/css/app.css        the accent (orange) and the few app-only styles (prefix mn-);  wwwroot/js/app.js, editor.js: the few app-only behaviours
 tests/MatNote.Tests          unit tests
 ```
@@ -188,15 +187,15 @@ tests/MatNote.Tests          unit tests
 
 **UI (MatDesign rules, see `../MatDesign/CLAUDE.md` and its `docs/ADOPTING.md`)**
 - Pages are built only from `mat-*` classes: no inline styles, no inline scripts, no event-handler attributes, no literal colours outside `app.css`'s accent. App-only classes start with `mn-`.
-- CRUD = a list page and a **separate** edit page (no modal editing). A list has its **toolbar above** (search, filter, sort: `_Toolbar` + `ToolbarModel`), the table, the **pager directly under**
-  it (`_Pager`), then the list actions left-aligned (`mat-actions`). **Delete lives on the edit page**, separated by `mat-btn-row__spacer`. Buttons: positive to negative (`Save`, `Back`, space, `Delete`) via `<mn-buttons>`.
+- CRUD = a list page and a **separate** edit page (no modal editing). A list has its **toolbar above** (search, filter, sort: `_MatToolbar` + `ToolbarModel`), the table, the **pager directly under**
+  it (`_MatPager`), then the list actions left-aligned (`mat-actions`). **Delete lives on the edit page**, separated by `mat-btn-row__spacer`. Buttons: positive to negative (`Save`, `Back`, space, `Delete`) via `<mat-buttons>`.
 - **Tabs or buttons?** What is a part of one item and has a page of its own is a **tab** (`_ItemTabs`: a note has View | Edit | Sharing, a folder Folder | Sharing; in the note pane the same three are the switch of
   the pane bar). What only does something (copy, export, favorite, download, delete, back) is a **button**. Never a button that really opens another aspect of the item.
 - A card with `mat-card--flush` (a list or table runs edge to edge) has NO padding in its body: text in it (an empty message) needs `mn-pad` on the body, or a `mat-empty` block.
-- Every `td` has `data-label` (rows become cards on a phone). Use icons (`Ui.Icon("name")`, names in `wwwroot/matui/matui-icons.svg` and `wwwroot/img/app-icons.svg`; a missing name is a bug).
+- Every `td` has `data-label` (rows become cards on a phone). Use icons (`Ui.Icon("name")`, names in MatUi's sprite and `wwwroot/img/app-icons.svg`; a missing name is a bug).
 - The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
 - Dependent fields only appear when needed (`show-if` / `data-show-if`). Account, sign out and the theme button are at the bottom left of the menu.
-- Controls have one code base and can appear several times on a page (ids come from the model: `ToolbarModel.Id`, `mn-field id=`).
+- Controls have one code base and can appear several times on a page (ids come from the model: `ToolbarModel.Id`, `mat-field id=`).
 - Mobile first: check 390 px. Scrollbars are the toolkit's (visible only while scrolling).
 
 **Backups**

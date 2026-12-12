@@ -4,7 +4,7 @@ namespace MatNote.Tests;
 
 /// <summary>
 /// The UI rules of the design system, held by tests: pages are made of toolkit classes only (no inline style, no inline script, no event-handler attribute),
-/// every icon exists, the toolkit files are untouched copies, the controls have one code base.
+/// every icon exists (the toolkit's sprite from the package MatUi, ToolkitRuleTests: never a copy).
 /// </summary>
 public partial class MarkupTests
 {
@@ -65,7 +65,7 @@ public partial class MarkupTests
     [Fact]
     public void Every_icon_that_is_used_exists_in_a_sprite()
     {
-        var sprite = Read("src/MatNote/wwwroot/matui/matui-icons.svg") + Read("src/MatNote.Web/Resources/app-icons.svg");
+        var sprite = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MatUi", "matui-icons.svg")) + Read("src/MatNote.Web/Resources/app-icons.svg");
         var known = IconDefinition().Matches(sprite).Select(m => m.Groups[1].Value).ToHashSet();
         var used = new HashSet<string>();
         foreach (var file in Src(string.Empty).SelectMany(d => Directory.GetFiles(d, "*.*", SearchOption.AllDirectories)).Where(f => (f.EndsWith(".cs") || f.EndsWith(".cshtml") || f.EndsWith("editor.js")) && !f.Contains("Migrations") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
@@ -108,18 +108,6 @@ public partial class MarkupTests
     }
 
     [Fact]
-    public void The_toolkit_is_a_copy_of_the_parts_in_order_and_names_its_source()
-    {
-        var css = Read("src/MatNote/wwwroot/matui/matui.css");
-        Assert.StartsWith("/* MatUi", css);
-        var tokens = css.IndexOf("MatUi · tokens", StringComparison.Ordinal);
-        var shell = css.IndexOf("MatUi · shell", StringComparison.Ordinal);
-        var apps = css.IndexOf("MatUi · apps", StringComparison.Ordinal);
-        Assert.True(0 < tokens && tokens < shell && shell < apps);
-        Assert.Contains("MatUi boot", Read("src/MatNote/wwwroot/matui/matui.boot.js"));
-    }
-
-    [Fact]
     public void Tables_label_their_cells_for_the_card_view_on_a_phone()
     {
         foreach (var view in Views().Select(v => (string)v[0]))
@@ -139,7 +127,7 @@ public partial class MarkupTests
     [Fact]
     public void Every_list_page_has_a_toolbar_and_a_pager()
     {
-        foreach (var view in Views().Select(v => (string)v[0]).Where(v => Read(v).Contains("<mn-table")))
+        foreach (var view in Views().Select(v => (string)v[0]).Where(v => Read(v).Contains("<mat-table")))
         {
             var text = Read(view);
             if (text.Contains("Admin/Backups", StringComparison.Ordinal) || view.Contains("Security") || view.Contains("Edit.cshtml") || view.Contains("History.cshtml") || view.Contains("Share.cshtml"))
@@ -147,7 +135,7 @@ public partial class MarkupTests
                 continue; // a table inside a card of an edit page, not a list page
             }
 
-            Assert.True(text.Contains("_NoteToolbar") && text.Contains("_NotePager"), $"{view} is a list without a toolbar or a pager");
+            Assert.True(text.Contains("_MatToolbar") && text.Contains("_MatPager"), $"{view} is a list without a toolbar or a pager");
         }
     }
 

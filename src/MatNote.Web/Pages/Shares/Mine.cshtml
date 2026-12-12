@@ -8,7 +8,7 @@
 <partial name="_ShareTabs" model="@("mine")" />
 
 <div class="mat-list">
-    <partial name="_NoteToolbar" model="Model.Toolbar" />
+    <partial name="_MatToolbar" model="Model.Toolbar" />
 
     @if (Model.Items.Count == 0)
     {
@@ -30,7 +30,7 @@
     }
     else
     {
-        <mn-table caption="@L["Shares.SharedByMe"]">
+        <mat-table caption="@L["Shares.SharedByMe"]">
             <thead>
                 <tr><th scope="col">@L["Common.Name"]</th><th scope="col">@L["Shares.With"]</th><th scope="col" class="mat-hide-sm">@L["Shares.Access"]</th><th scope="col" class="mat-hide-md">@L["Shares.Until"]</th><th scope="col" class="mat-num mat-hide-md">@L["Shares.Mine.Views"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr>
             </thead>
@@ -65,8 +65,8 @@
                     </tr>
                 }
             </tbody>
-        </mn-table>
+        </mat-table>
     }
 
-    <partial name="_NotePager" model="Model.Pager" />
+    <partial name="_MatPager" model="Model.Pager" />
 </div>
