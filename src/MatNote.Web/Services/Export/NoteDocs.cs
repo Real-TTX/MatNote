@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 using MatNote.Data;
+using MatNote.Localization;
 
 namespace MatNote.Services.Export;
 
@@ -62,7 +63,7 @@ internal static class NoteDocs
 
                 var id = long.Parse(m.Groups[2].Value);
                 var title = m.Groups[1].Value.Trim();
-                current.Add(new Inline(title.Length == 0 ? $"Note {id}" : title, NoteId: id));
+                current.Add(new Inline(title.Length == 0 ? Text.T("Export.Note.Untitled", id) : title, NoteId: id));
                 last = m.Index + m.Length;
             }
 

@@ -21,31 +21,32 @@
   function $(sel, ctx) { return (ctx || doc).querySelector(sel); }
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
   function icon(name) { return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-' + name + '"></use></svg>'; }
+  function t() { return MatNoteHost.t.apply(null, arguments); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ---- the rich text editor ---------------------------------------------------------------------------------------------------------
 
   var BUTTONS = [
-    { cmd: 'bold', icon: 'bold', label: 'Bold', key: 'b' },
-    { cmd: 'italic', icon: 'italic', label: 'Italic', key: 'i' },
-    { cmd: 'underline', icon: 'underline', label: 'Underline', key: 'u' },
-    { cmd: 'strikeThrough', icon: 'strikethrough', label: 'Strikethrough' },
+    { cmd: 'bold', icon: 'bold', label: t('Js.Editor.Bold'), key: 'b' },
+    { cmd: 'italic', icon: 'italic', label: t('Js.Editor.Italic'), key: 'i' },
+    { cmd: 'underline', icon: 'underline', label: t('Js.Editor.Underline'), key: 'u' },
+    { cmd: 'strikeThrough', icon: 'strikethrough', label: t('Js.Editor.Strikethrough') },
     '|',
-    { cmd: 'formatBlock', arg: 'h2', icon: 'heading', label: 'Heading', block: 'h2' },
-    { cmd: 'formatBlock', arg: 'blockquote', icon: 'quote', label: 'Quote', block: 'blockquote' },
-    { cmd: 'formatBlock', arg: 'pre', icon: 'code', label: 'Code block', block: 'pre' },
+    { cmd: 'formatBlock', arg: 'h2', icon: 'heading', label: t('Js.Editor.Heading'), block: 'h2' },
+    { cmd: 'formatBlock', arg: 'blockquote', icon: 'quote', label: t('Js.Editor.Quote'), block: 'blockquote' },
+    { cmd: 'formatBlock', arg: 'pre', icon: 'code', label: t('Js.Editor.CodeBlock'), block: 'pre' },
     '|',
-    { cmd: 'insertUnorderedList', icon: 'list', label: 'Bulleted list' },
-    { cmd: 'insertOrderedList', icon: 'list-ordered', label: 'Numbered list' },
-    { cmd: 'insertHorizontalRule', icon: 'minus', label: 'Divider' },
+    { cmd: 'insertUnorderedList', icon: 'list', label: t('Js.Editor.BulletedList') },
+    { cmd: 'insertOrderedList', icon: 'list-ordered', label: t('Js.Editor.NumberedList') },
+    { cmd: 'insertHorizontalRule', icon: 'minus', label: t('Js.Editor.Divider') },
     '|',
-    { action: 'link', icon: 'link', label: 'Link to a web page' },
-    { action: 'note-link', icon: 'note-link', label: 'Link to a note' },
+    { action: 'link', icon: 'link', label: t('Js.Editor.WebLink') },
+    { action: 'note-link', icon: 'note-link', label: t('Js.Editor.NoteLink') },
     '|',
-    { cmd: 'undo', icon: 'undo', label: 'Undo' },
-    { cmd: 'redo', icon: 'redo', label: 'Redo' },
-    { cmd: 'removeFormat', icon: 'x', label: 'Clear formatting' },
-    { action: 'source', icon: 'code', label: 'Edit the HTML' }
+    { cmd: 'undo', icon: 'undo', label: t('Js.Editor.Undo') },
+    { cmd: 'redo', icon: 'redo', label: t('Js.Editor.Redo') },
+    { cmd: 'removeFormat', icon: 'x', label: t('Js.Editor.ClearFormatting') },
+    { action: 'source', icon: 'code', label: t('Js.Editor.EditHtml') }
   ];
 
   function setupEditor(box) {
@@ -56,15 +57,15 @@
     var bar = doc.createElement('div');
     bar.className = 'mn-editor__bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'Formatting');
+    bar.setAttribute('aria-label', t('Js.Editor.Toolbar'));
 
     var area = doc.createElement('div');
     area.className = 'mn-editor__area mn-doc';
     area.setAttribute('contenteditable', 'true');
     area.setAttribute('role', 'textbox');
     area.setAttribute('aria-multiline', 'true');
-    area.setAttribute('aria-label', source.getAttribute('aria-label') || 'Text of the note');
-    area.setAttribute('data-placeholder', 'Start writing ...');
+    area.setAttribute('aria-label', source.getAttribute('aria-label') || t('Js.Editor.TextLabel'));
+    area.setAttribute('data-placeholder', t('Js.Editor.Placeholder'));
     area.id = source.id + '-editor';
     area.innerHTML = source.value;
     box.setAttribute('data-editor-ready', '');
@@ -116,8 +117,8 @@
     function askLink() {
       var saved = saveRange();
       var ask = window.MatUi && window.MatUi.prompt
-        ? window.MatUi.prompt('Address of the web page', { title: 'Link', placeholder: 'https://', ok: 'Add the link' })
-        : Promise.resolve(window.prompt('Address of the web page', 'https://'));
+        ? window.MatUi.prompt(t('Js.Editor.LinkAddress'), { title: t('Js.Editor.LinkTitle'), placeholder: 'https://', ok: t('Js.Editor.LinkOk') })
+        : Promise.resolve(window.prompt(t('Js.Editor.LinkAddress'), 'https://'));
       ask.then(function (url) {
         if (!url) { return; }
         url = url.trim();
@@ -335,12 +336,13 @@
     if (!here && !others) { return ''; }
     var text;
     if (here) {
-      text = others ? 'In this note and in ' + others + (others === 1 ? ' other' : ' others') : 'In this note already';
+      text = others ? t(others === 1 ? 'Js.Editor.Linked.HereAndOne' : 'Js.Editor.Linked.HereAndMany', others) : t('Js.Editor.Linked.Here');
     } else {
       var rest = others - 1;
-      text = 'Linked in “' + (names[0] || 'a note') + '”' + (rest > 0 ? ' and ' + rest + (rest === 1 ? ' other' : ' others') : '');
+      var first = names[0] || t('Js.Editor.Linked.ANote');
+      text = rest > 0 ? t(rest === 1 ? 'Js.Editor.Linked.InAndOne' : 'Js.Editor.Linked.InAndMany', first, rest) : t('Js.Editor.Linked.In', first);
     }
-    var tip = names.length ? 'Linked in: ' + names.join(', ') + (others > names.length ? ' …' : '') : '';
+    var tip = names.length ? t('Js.Editor.Linked.Tip', names.join(', ') + (others > names.length ? ' …' : '')) : '';
     return '<small class="mn-linked' + (here ? ' mn-linked--here' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + icon('note-link') + '<span>' + esc(text) + '</span></small>';
   }
 
@@ -364,12 +366,12 @@
     fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (items) {
-        if (!items.length) { list.innerHTML = '<li class="mat-muted mn-lookup__none">No note found.</li>'; return; }
+        if (!items.length) { list.innerHTML = '<li class="mat-muted mn-lookup__none">' + esc(t('Js.Editor.NoneFound')) + '</li>'; return; }
         list.innerHTML = items.map(function (n) {
           return '<li><button type="button" class="mat-menu__item" data-id="' + n.id + '" data-title="' + esc(n.title) + '">' + icon(n.icon || 'file-text') + '<span>' + esc(n.title) + (n.folder ? ' <small class="mat-muted">' + esc(n.folder) + '</small>' : '') + linkedLine(n, target) + '</span></button></li>';
         }).join('');
       })
-      .catch(function () { list.innerHTML = '<li class="mat-muted mn-lookup__none">The notes could not be loaded.</li>'; });
+      .catch(function () { list.innerHTML = '<li class="mat-muted mn-lookup__none">' + esc(t('Js.Common.LoadFailed')) + '</li>'; });
   }
 
   function insertNoteLink(id, title) {
@@ -484,7 +486,7 @@
     picker = doc.createElement('div');
     picker.className = 'mn-linkpop';
     picker.setAttribute('role', 'listbox');
-    picker.setAttribute('aria-label', 'Notes to link');
+    picker.setAttribute('aria-label', t('Js.Editor.PickerLabel'));
     picker.hidden = true;
     // a click must not take the cursor out of the text
     picker.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -506,7 +508,7 @@
     var pop = ensurePicker();
     if (tip) { tip.hidden = true; } // the bar over a link would cover the list
     if (!pick.items.length) {
-      pop.innerHTML = '<p class="mat-muted mn-linkpop__none">' + (pick.loaded ? 'No note found.' : 'Searching …') + '</p>';
+      pop.innerHTML = '<p class="mat-muted mn-linkpop__none">' + esc(pick.loaded ? t('Js.Editor.NoneFound') : t('Js.Editor.Searching')) + '</p>';
     } else {
       pop.innerHTML = pick.items.map(function (n, i) {
         return '<button type="button" role="option" class="mat-menu__item' + (i === pick.index ? ' is-active' : '') + '" data-id="' + n.id + '" data-index="' + i + '" aria-selected="' + (i === pick.index ? 'true' : 'false') + '">' +
@@ -617,8 +619,8 @@
     tip = doc.createElement('div');
     tip.className = 'mn-linkpop mn-linkpop--tip';
     tip.hidden = true;
-    tip.innerHTML = '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-act="open">' + icon('external') + '<span>Open</span></button>' +
-      '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-act="unlink">' + icon('x') + '<span>Remove link</span></button>';
+    tip.innerHTML = '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-act="open">' + icon('external') + '<span>' + esc(t('Js.Editor.Open')) + '</span></button>' +
+      '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-act="unlink">' + icon('x') + '<span>' + esc(t('Js.Editor.RemoveLink')) + '</span></button>';
     tip.addEventListener('mousedown', function (e) { e.preventDefault(); });
     tip.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');
@@ -667,7 +669,7 @@
       while ((m = re.exec(field.value))) {
         if (seen[m[2]]) { continue; }
         seen[m[2]] = true;
-        html += '<a class="mat-tag mn-chip-link" href="' + noteUrl(m[2]) + '">' + icon('note-link') + '<span>' + esc(m[1] || ('Note ' + m[2])) + '</span></a>';
+        html += '<a class="mat-tag mn-chip-link" href="' + noteUrl(m[2]) + '">' + icon('note-link') + '<span>' + esc(m[1] || t('Js.Editor.NoteFallback', m[2])) + '</span></a>';
       }
       box.innerHTML = html;
       box.hidden = !html;

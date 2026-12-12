@@ -14,6 +14,7 @@
 
   var state = null; // after the unlock: { key, salt, iterations }
   var dialogMode = 'protect';
+  function t() { return MatNoteHost.t.apply(null, arguments); }
 
   function toast(message, tone) {
     if (window.MatUi && window.MatUi.toast) { window.MatUi.toast(message, { tone: tone || 'success' }); }
@@ -26,7 +27,7 @@
 
   function canCrypt() {
     if (window.crypto && crypto.subtle) { return true; }
-    toast('This browser cannot encrypt or decrypt here (the page needs HTTPS).', 'danger');
+    toast(t('Js.Protected.NoCrypto'), 'danger');
     return false;
   }
 
@@ -35,7 +36,7 @@
     body.append('__RequestVerificationToken', token());
     Object.keys(fields).forEach(function (k) { body.append(k, fields[k]); });
     return fetch(url + '?handler=' + handler + '&id=' + encodeURIComponent(fields.id), { method: 'POST', credentials: 'same-origin', body: body })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'The server did not answer (' + r.status + ').' }; }); });
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: t('Js.Protected.NoAnswer', r.status) }; }); });
   }
 
   // encrypts, and decrypts the result once more before anything leaves the page: a wrong file would reach every device
@@ -68,7 +69,7 @@
 
     var open = function () {
       showError('');
-      if (!password.value) { showError('Please enter the password.'); password.focus(); return; }
+      if (!password.value) { showError(t('Js.Protected.EnterPassword')); password.focus(); return; }
       if (!canCrypt()) { return; }
       var button = root.querySelector('[data-protected-open-button]');
       button.disabled = true;
@@ -76,7 +77,7 @@
         .then(function (r) { if (!r.ok) { throw new Error('http'); } return r.json(); })
         .then(function (answer) {
           var file;
-          try { file = core.parse(core.fromBase64(answer.bytes)); } catch (x) { showError('This note is no valid protected note.'); return null; }
+          try { file = core.parse(core.fromBase64(answer.bytes)); } catch (x) { showError(t('Js.Protected.Invalid')); return null; }
           setStamp(answer.stamp);
           return core.deriveKey(password.value, file.salt, file.iterations).then(function (key) {
             return core.decrypt(key, file).then(function (plain) {
@@ -87,10 +88,10 @@
               unlock.hidden = true;
               opened.hidden = false;
               if (editing) { text.focus(); }
-            }, function () { showError('The password is not right.'); password.select(); });
+            }, function () { showError(t('Js.Protected.WrongPassword')); password.select(); });
           });
         })
-        .catch(function () { showError('The note could not be loaded.'); })
+        .catch(function () { showError(t('Js.Protected.LoadFailed')); })
         .then(function () { button.disabled = false; });
     };
 
@@ -107,13 +108,13 @@
       seal(key, iterations, salt, plain)
         .then(function (bytes) { return post(url, 'Save', { id: id, bytes: bytes, stamp: stamp() }); })
         .then(function (answer) {
-          if (!answer.ok) { toast(answer.error || 'The note could not be saved.', 'danger'); return; }
+          if (!answer.ok) { toast(answer.error || t('Js.Protected.SaveFailed'), 'danger'); return; }
           setStamp(answer.stamp);
           saved = plain;
           state = { key: key, salt: salt, iterations: iterations };
           toast(done);
         })
-        .catch(function () { toast('The note could not be encrypted; nothing was saved.', 'danger'); });
+        .catch(function () { toast(t('Js.Protected.EncryptFailed'), 'danger'); });
     };
 
     password.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); open(); } });
@@ -123,12 +124,12 @@
       if (target.hasAttribute('data-protected-open-button')) { open(); }
       else if (target.hasAttribute('data-protected-lock')) { lock(); }
       else if (target.hasAttribute('data-protected-copy') && navigator.clipboard) {
-        navigator.clipboard.writeText(text.textContent).then(function () { toast('Copied.'); });
+        navigator.clipboard.writeText(text.textContent).then(function () { toast(t('Js.Protected.Copied')); });
       }
-      else if (target.hasAttribute('data-protected-save') && state) { save(state.key, state.iterations, state.salt, 'The protected text is saved.'); }
+      else if (target.hasAttribute('data-protected-save') && state) { save(state.key, state.iterations, state.salt, t('Js.Protected.Saved')); }
       else if (target.hasAttribute('data-protected-unprotect') && state) {
         post(url, 'Unprotect', { id: id, text: text.value.replace(/\r\n/g, '\n'), stamp: stamp() }).then(function (answer) {
-          if (!answer.ok) { toast(answer.error || 'The protection could not be removed.', 'danger'); return; }
+          if (!answer.ok) { toast(answer.error || t('Js.Protected.UnprotectFailed'), 'danger'); return; }
           location.href = answer.url + (document.body.getAttribute('data-embed') === 'true' ? '&embed=1' : '');
         });
       }
@@ -139,7 +140,7 @@
       if (editing && state && text.value.replace(/\r\n/g, '\n') !== saved) { e.preventDefault(); e.returnValue = ''; }
     });
 
-    root.protectedSave = function (key, salt, iterations) { save(key, iterations, salt, 'The note has a new password.'); };
+    root.protectedSave = function (key, salt, iterations) { save(key, iterations, salt, t('Js.Protected.NewPasswordSaved')); };
   }
 
   // ---- the dialog of a new password: protect a note, or a new password for a protected one ----
@@ -154,8 +155,8 @@
       var opener = e.target.closest ? e.target.closest('[data-dialog-open="protect-dialog"]') : null;
       if (!opener) { return; }
       dialogMode = opener.getAttribute('data-protect-mode') || 'protect';
-      title.textContent = dialogMode === 'password' ? 'A new password' : 'Protect with a password';
-      confirm.querySelector('span').textContent = dialogMode === 'password' ? 'Set the new password' : 'Protect';
+      title.textContent = dialogMode === 'password' ? t('Js.Protected.NewPasswordTitle') : t('Js.Protected.ProtectTitle');
+      confirm.querySelector('span').textContent = dialogMode === 'password' ? t('Js.Protected.SetPassword') : t('Js.Protected.Protect');
       first.value = '';
       repeat.value = '';
       problem.hidden = true;
@@ -164,8 +165,8 @@
     confirm.addEventListener('click', function () {
       var fail = function (message) { problem.textContent = message; problem.hidden = false; };
       problem.hidden = true;
-      if (first.value.length < 4) { fail('The password needs at least 4 characters.'); first.focus(); return; }
-      if (first.value !== repeat.value) { fail('The two passwords are not the same.'); repeat.focus(); return; }
+      if (first.value.length < 4) { fail(t('Js.Protected.TooShort', 4)); first.focus(); return; }
+      if (first.value !== repeat.value) { fail(t('Js.Protected.Mismatch')); repeat.focus(); return; }
       if (!canCrypt()) { return; }
       confirm.disabled = true;
       var secret = first.value;
@@ -190,11 +191,11 @@
           var protectUrl = dialog.getAttribute('data-url');
           return post(protectUrl, 'Protect', { id: dialog.getAttribute('data-note-id'), bytes: bytes, stamp: form ? (form.querySelector('[name="Stamp"]') || {}).value || '' : '' });
         }).then(function (answer) {
-          if (!answer.ok) { fail(answer.error || 'The note could not be protected.'); return; }
+          if (!answer.ok) { fail(answer.error || t('Js.Protected.ProtectFailed')); return; }
           location.href = answer.url + (document.body.getAttribute('data-embed') === 'true' ? '&embed=1' : '');
         });
       })
-        .catch(function () { fail('The note could not be encrypted; nothing was saved.'); })
+        .catch(function () { fail(t('Js.Protected.EncryptFailed')); })
         .then(function () { confirm.disabled = false; });
     });
   }

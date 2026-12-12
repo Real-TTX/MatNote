@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using MatNote.Data;
+using MatNote.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace MatNote.Services;
@@ -57,5 +58,5 @@ public sealed class ShareService(NoteDb db, PasswordService passwords, INoteHost
     }
 
     /// <summary>The name of what is shared, with its kind: for the lists.</summary>
-    public static string TargetName(Share share) => share.Note?.Title ?? share.Folder?.Name ?? "(deleted)";
+    public static string TargetName(Share share) => share.Note?.Title ?? share.Folder?.Name ?? Text.T("Messages.Share.Deleted");
 }

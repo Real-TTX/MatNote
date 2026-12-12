@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using AngleSharp.Html.Parser;
 using MatNote.Data;
+using MatNote.Localization;
 
 namespace MatNote.Services.Export;
 
@@ -178,7 +179,7 @@ public static class FolderArchive
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         if (zip.Entries.Count > MaxEntries)
         {
-            throw new InvalidDataException($"The zip has too many entries ({MaxEntries} at most).");
+            throw new InvalidDataException(Text.T("Import.Archive.TooManyEntries", MaxEntries));
         }
 
         var budget = new Budget(MaxTotalBytes);
@@ -195,7 +196,7 @@ public static class FolderArchive
             Left -= bytes;
             if (Left < 0)
             {
-                throw new InvalidDataException("The zip holds too much (1 GB at most).");
+                throw new InvalidDataException(Text.T("Import.Archive.TooMuch"));
             }
         }
     }
@@ -236,7 +237,7 @@ public static class FolderArchive
 
     private static ImportPlan ReadManifest(ZipArchive zip, ZipArchiveEntry manifestEntry, long maxEntryBytes, Budget budget)
     {
-        var bytes = ReadBounded(manifestEntry, 20L * 1024 * 1024, budget) ?? throw new InvalidDataException("The list of the archive is too big.");
+        var bytes = ReadBounded(manifestEntry, 20L * 1024 * 1024, budget) ?? throw new InvalidDataException(Text.T("Import.Archive.ListTooBig"));
         Manifest? manifest;
         try
         {
@@ -244,41 +245,41 @@ public static class FolderArchive
         }
         catch (JsonException)
         {
-            throw new InvalidDataException("The list of the archive (" + ManifestName + ") cannot be read.");
+            throw new InvalidDataException(Text.T("Import.Archive.ListUnreadable", ManifestName));
         }
 
         if (manifest is null || manifest.Version != 1 || manifest.Format != "folder" || manifest.Folders is null || manifest.Notes is null)
         {
-            throw new InvalidDataException("This is not an archive of a folder that this version can import.");
+            throw new InvalidDataException(Text.T("Import.Archive.NotSupported"));
         }
 
-        var plan = new ImportPlan { Name = Clamp(string.IsNullOrWhiteSpace(manifest.Name) ? "Import" : manifest.Name, 120), RootKey = "f" + manifest.Root };
+        var plan = new ImportPlan { Name = Clamp(string.IsNullOrWhiteSpace(manifest.Name) ? Text.T("Import.Fallback.Name") : manifest.Name, 120), RootKey = "f" + manifest.Root };
         var known = manifest.Folders.Select(f => f.Id).ToHashSet();
         foreach (var f in manifest.Folders)
         {
             var parent = f.ParentId is { } p && known.Contains(p) && f.Id != manifest.Root ? "f" + p : null;
-            plan.Folders.Add(new ImportFolder("f" + f.Id, parent, Clamp(string.IsNullOrWhiteSpace(f.Name) ? "Folder" : f.Name, 120), Ui.IsColour(f.Color) ? f.Color : null));
+            plan.Folders.Add(new ImportFolder("f" + f.Id, parent, Clamp(string.IsNullOrWhiteSpace(f.Name) ? Text.T("Common.Folder") : f.Name, 120), Ui.IsColour(f.Color) ? f.Color : null));
         }
 
         if (known.Count == 0 || !known.Contains(manifest.Root))
         {
-            throw new InvalidDataException("The archive does not say which folder it holds.");
+            throw new InvalidDataException(Text.T("Import.Archive.NoRoot"));
         }
 
         var entries = zip.Entries.Where(e => !e.FullName.EndsWith('/')).GroupBy(e => e.FullName).ToDictionary(g => g.Key, g => g.First());
         foreach (var n in manifest.Notes)
         {
-            var title = Clamp(string.IsNullOrWhiteSpace(n.Title) ? "Note" : n.Title.Trim(), NoteService.MaxTitleLength);
+            var title = Clamp(string.IsNullOrWhiteSpace(n.Title) ? Text.T("Import.Fallback.Note") : n.Title.Trim(), NoteService.MaxTitleLength);
             if (n.Path is null || !entries.TryGetValue(n.Path, out var entry))
             {
-                plan.Skipped.Add($"{title}: its file is not in the zip");
+                plan.Skipped.Add(Text.T("Import.Skipped.FileMissing", title));
                 continue;
             }
 
             var data = ReadBounded(entry, maxEntryBytes, budget);
             if (data is null)
             {
-                plan.Skipped.Add($"{title}: too big");
+                plan.Skipped.Add(Text.T("Import.Skipped.TooBig", title));
                 continue;
             }
 
@@ -292,14 +293,14 @@ public static class FolderArchive
             {
                 if (!entries.TryGetValue(path, out var attachmentEntry))
                 {
-                    plan.Skipped.Add($"{title}: an attachment is not in the zip");
+                    plan.Skipped.Add(Text.T("Import.Skipped.AttachmentMissing", title));
                     continue;
                 }
 
                 var attachment = ReadBounded(attachmentEntry, maxEntryBytes, budget);
                 if (attachment is null || attachment.Length == 0)
                 {
-                    plan.Skipped.Add($"{title}: the attachment {AttachmentService.CleanName(path)} is empty or too big");
+                    plan.Skipped.Add(Text.T("Import.Skipped.AttachmentEmpty", title, AttachmentService.CleanName(path)));
                     continue;
                 }
 
@@ -316,7 +317,7 @@ public static class FolderArchive
 
     private static ImportPlan ReadPlain(ZipArchive zip, long maxEntryBytes, string fallbackName, Budget budget)
     {
-        var plan = new ImportPlan { Name = Clamp(string.IsNullOrWhiteSpace(fallbackName) ? "Import" : fallbackName, 120) };
+        var plan = new ImportPlan { Name = Clamp(string.IsNullOrWhiteSpace(fallbackName) ? Text.T("Import.Fallback.Name") : fallbackName, 120) };
         var keys = new HashSet<string>(StringComparer.Ordinal);
 
         string? FolderFor(string[] segments)
@@ -344,7 +345,7 @@ public static class FolderArchive
             {
                 if (!entry.FullName.EndsWith('/') && parts.Length > 0 && !parts[^1].StartsWith('.') && parts[0] != "__MACOSX")
                 {
-                    plan.Skipped.Add($"{entry.FullName}: the name is not allowed");
+                    plan.Skipped.Add(Text.T("Import.Skipped.NameNotAllowed", entry.FullName));
                 }
 
                 continue;
@@ -365,13 +366,13 @@ public static class FolderArchive
             var data = ReadBounded(entry, maxEntryBytes, budget);
             if (data is null)
             {
-                plan.Skipped.Add($"{entry.FullName}: too big");
+                plan.Skipped.Add(Text.T("Import.Skipped.TooBig", entry.FullName));
                 continue;
             }
 
             if (data.Length == 0)
             {
-                plan.Skipped.Add($"{entry.FullName}: empty");
+                plan.Skipped.Add(Text.T("Import.Skipped.Empty", entry.FullName));
                 continue;
             }
 

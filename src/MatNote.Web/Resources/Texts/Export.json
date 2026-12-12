@@ -1,0 +1,10 @@
+{
+  "Export.Note.Untitled": { "en": "Note {0}", "de": "Notiz {0}" },
+
+  "Export.Preview.NoContent": { "en": "This file has no content.", "de": "Diese Datei hat keinen Inhalt." },
+  "Export.Preview.Shortened": { "en": "The preview is shortened: download the file to read all of it.", "de": "Die Vorschau ist gekürzt: Lade die Datei herunter, um alles zu lesen." },
+  "Export.Preview.Failed": { "en": "The preview could not be created: the file is damaged or not supported. Download it to open it.", "de": "Die Vorschau ließ sich nicht erstellen: Die Datei ist beschädigt oder wird nicht unterstützt. Lade sie herunter, um sie zu öffnen." },
+
+  "Export.Sheet.Empty": { "en": "(empty sheet)", "de": "(leeres Tabellenblatt)" },
+  "Export.Sheet.Truncated": { "en": "Only the first {0} rows and {1} columns are shown.", "de": "Nur die ersten {0} Zeilen und {1} Spalten werden angezeigt." }
+}

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using MatNote.Data;
+using MatNote.Localization;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -36,10 +37,10 @@ public sealed class NoteService(NoteDb db, INotePreview preview, INoteHost host,
     {
         if (file.Length == 0)
         {
-            return "The file is empty.";
+            return Text.T("Messages.File.Empty");
         }
 
-        return file.Length > MaxFileBytes ? $"The file is too big. The limit is {host.Limits.MaxUploadMb} MB." : null;
+        return file.Length > MaxFileBytes ? Text.T("Messages.File.TooBig", host.Limits.MaxUploadMb) : null;
     }
 
     /// <summary>

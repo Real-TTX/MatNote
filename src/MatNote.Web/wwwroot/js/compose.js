@@ -11,6 +11,7 @@
   var dialog = null;
   var current = null; // { id, title } of the note that is added
   var timer = null;
+  function t() { return MatNoteHost.t.apply(null, arguments); }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -52,15 +53,15 @@
     fetch(MatNoteHost.base + '/Notes/Reference?id=' + encodeURIComponent(current.id), { method: 'POST', credentials: 'same-origin', body: body })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (a) { return { status: r.status, answer: a }; }); })
       .then(function (r) {
-        if (!r.answer.ok) { toast(r.answer.error || 'That did not work.', 'danger'); return; }
+        if (!r.answer.ok) { toast(r.answer.error || t('Js.Common.Failed'), 'danger'); return; }
         remember(r.answer.id, r.answer.title);
         dialog.close();
-        var where = '“' + (r.answer.title || targetTitle) + '”';
-        toast(r.answer.already ? 'Already in ' + where + '.' : (r.answer.created ? 'New note ' + where + ' made with the link.' : 'Linked in ' + where + '.'));
+        var where = r.answer.title || targetTitle;
+        toast(r.answer.already ? t('Js.Compose.Already', where) : (r.answer.created ? t('Js.Compose.Created', where) : t('Js.Compose.Linked', where)));
         // a list of notes beside shows a new note at once
         document.dispatchEvent(new CustomEvent('mn:refresh-list'));
       })
-      .catch(function () { toast('That did not work.', 'danger'); });
+      .catch(function () { toast(t('Js.Common.Failed'), 'danger'); });
   }
 
   function addTo(id, title) {
@@ -76,12 +77,12 @@
 
     var head = el('div', 'mat-dialog__head');
     head.appendChild(icon('note-link'));
-    var h = el('h2', 'mat-dialog__title', 'Add to a note');
+    var h = el('h2', 'mat-dialog__title', t('Js.Compose.Title'));
     h.id = 'mn-compose-title';
     head.appendChild(h);
     var close = el('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close');
     close.type = 'button';
-    close.setAttribute('aria-label', 'Close');
+    close.setAttribute('aria-label', t('Js.Common.Close'));
     close.appendChild(icon('x'));
     close.addEventListener('click', function () { d.close(); });
     head.appendChild(close);
@@ -95,33 +96,33 @@
     body.appendChild(quick);
 
     var search = el('div', 'mat-field');
-    var label = el('label', 'mat-label', 'One of your notes');
+    var label = el('label', 'mat-label', t('Js.Compose.Search'));
     label.setAttribute('for', 'mn-compose-q');
     var q = el('input', 'mat-input');
     q.type = 'search';
     q.id = 'mn-compose-q';
     q.autocomplete = 'off';
-    q.placeholder = 'A title';
+    q.placeholder = t('Js.Compose.SearchPlaceholder');
     search.appendChild(label);
     search.appendChild(q);
     var list = el('ul', 'mn-lookup__list');
     list.id = 'mn-compose-list';
-    list.setAttribute('aria-label', 'Your notes');
+    list.setAttribute('aria-label', t('Js.Compose.List'));
     search.appendChild(list);
     body.appendChild(search);
 
     var fresh = el('div', 'mat-field');
-    var nl = el('label', 'mat-label', 'Or a new note');
+    var nl = el('label', 'mat-label', t('Js.Compose.New'));
     nl.setAttribute('for', 'mn-compose-new');
     var row = el('div', 'mn-linkbox');
     var title = el('input', 'mat-input');
     title.id = 'mn-compose-new';
-    title.placeholder = 'Title of the new note';
+    title.placeholder = t('Js.Compose.NewPlaceholder');
     title.maxLength = 250;
     var make = el('button', 'mat-btn mat-btn--secondary');
     make.type = 'button';
     make.appendChild(icon('file-plus'));
-    make.appendChild(el('span', '', 'Create'));
+    make.appendChild(el('span', '', t('Js.Compose.Create')));
     row.appendChild(title);
     row.appendChild(make);
     fresh.appendChild(nl);
@@ -131,7 +132,7 @@
 
     var foot = el('div', 'mat-dialog__foot');
     var buttons = el('div', 'mat-btn-row mat-btn-row--plain');
-    var cancel = el('button', 'mat-btn mat-btn--secondary', 'Cancel');
+    var cancel = el('button', 'mat-btn mat-btn--secondary', t('Js.Common.Cancel'));
     cancel.type = 'button';
     cancel.addEventListener('click', function () { d.close(); });
     buttons.appendChild(cancel);
@@ -169,7 +170,7 @@
       .then(function (r) { return r.json(); })
       .then(function (items) {
         list.textContent = '';
-        if (!items.length) { list.appendChild(el('li', 'mat-muted mn-lookup__none', 'None of your notes matches.')); return; }
+        if (!items.length) { list.appendChild(el('li', 'mat-muted mn-lookup__none', t('Js.Compose.None'))); return; }
         items.forEach(function (n) {
           var li = el('li');
           var b = el('button', 'mat-menu__item');
@@ -183,7 +184,7 @@
             // the note has a link to this one already (adding it again only says so)
             var mark = el('small', 'mn-linked mn-linked--here');
             mark.appendChild(icon('note-link'));
-            mark.appendChild(el('span', '', 'Links to it already'));
+            mark.appendChild(el('span', '', t('Js.Compose.LinksAlready')));
             text.appendChild(mark);
           }
           b.appendChild(text);
@@ -191,14 +192,14 @@
           list.appendChild(li);
         });
       })
-      .catch(function () { list.textContent = ''; list.appendChild(el('li', 'mat-muted mn-lookup__none', 'The notes could not be loaded.')); });
+      .catch(function () { list.textContent = ''; list.appendChild(el('li', 'mat-muted mn-lookup__none', t('Js.Common.LoadFailed'))); });
   }
 
   function open(id, title) {
     if (!id) { return; }
-    current = { id: id, title: title || 'this note' };
+    current = { id: id, title: title || t('Js.Compose.ThisNote') };
     if (!dialog) { dialog = build(); }
-    dialog.querySelector('#mn-compose-about').textContent = '“' + current.title + '” is linked, not copied: it stays as it is, and your note shows its current text where the link is.';
+    dialog.querySelector('#mn-compose-about').textContent = t('Js.Compose.About', current.title);
     var quick = dialog.querySelector('#mn-compose-quick');
     quick.textContent = '';
     var prev = last();
@@ -208,7 +209,7 @@
       b.setAttribute('data-id', prev.id);
       b.setAttribute('data-title', prev.title || '');
       b.appendChild(icon('note-link'));
-      b.appendChild(el('span', '', 'Add to “' + (prev.title || 'the last note') + '”'));
+      b.appendChild(el('span', '', t('Js.Compose.AddToLast', prev.title || t('Js.Compose.LastNote'))));
       quick.appendChild(b);
     }
     dialog.querySelector('#mn-compose-q').value = '';

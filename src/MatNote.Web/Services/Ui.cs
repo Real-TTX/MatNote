@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using MatNote.Data;
+using MatNote.Localization;
 using Microsoft.AspNetCore.Html;
 
 namespace MatNote.Services;
@@ -56,14 +57,14 @@ public static partial class Ui
     /// <summary>The name of the type of a note, as the user reads it.</summary>
     public static string TypeName(NoteType type) => type switch
     {
-        NoteType.RichText => "Rich text",
-        NoteType.PlainText => "Plain text",
-        NoteType.Markdown => "Markdown",
-        NoteType.Docx => "Word document",
-        NoteType.Xlsx => "Excel workbook",
-        NoteType.Pdf => "PDF",
-        NoteType.Protected => "Protected",
-        _ => "File",
+        NoteType.RichText => Text.T("Types.Name.RichText"),
+        NoteType.PlainText => Text.T("Types.Name.PlainText"),
+        NoteType.Markdown => Text.T("Types.Name.Markdown"),
+        NoteType.Docx => Text.T("Types.Name.Docx"),
+        NoteType.Xlsx => Text.T("Types.Name.Xlsx"),
+        NoteType.Pdf => Text.T("Types.Name.Pdf"),
+        NoteType.Protected => Text.T("Types.Name.Protected"),
+        _ => Text.T("Types.Name.File"),
     };
 
     public static string TypeIcon(NoteType type) => type switch

@@ -15,6 +15,7 @@
   var split = document.querySelector('[data-split]');
   var frame = split && split.querySelector('iframe');
   var busy = false;
+  function t() { return MatNoteHost.t.apply(null, arguments); }
 
   function toast(message, tone) {
     if (window.MatUi && window.MatUi.toast) { window.MatUi.toast(message, { tone: tone || 'success' }); }
@@ -28,7 +29,7 @@
   function titleOf(name) {
     var dot = name.lastIndexOf('.');
     var title = (dot > 0 ? name.slice(0, dot) : name).trim();
-    return (title || name || 'File').slice(0, 250);
+    return (title || name || t('Js.FileDrop.Untitled')).slice(0, 250);
   }
 
   // one note from one file; the answer is the page of the new note (the request is redirected to it): its address has the id
@@ -59,8 +60,11 @@
     return fetch(MatNoteHost.base + '/Folders/Import', { method: 'POST', credentials: 'same-origin', body: body }).then(function (r) { return r.text(); }).then(function (html) {
       var page = new DOMParser().parseFromString(html, 'text/html');
       var done = page.querySelector('.mat-alert--success');
-      if (!done) { var error = page.querySelector('.mat-error'); throw new Error(error ? error.textContent.trim() : 'not imported'); }
-      return done.textContent.replace(/\s+/g, ' ').replace('Open the folder', '').replace('Open your notes', '').trim();
+      if (!done) { var error = page.querySelector('.mat-error'); throw new Error(error ? error.textContent.trim() : t('Js.FileDrop.NotImported')); }
+      // what came in, without the link to open the folder (or the notes) that follows it
+      var summary = done.cloneNode(true);
+      Array.prototype.forEach.call(summary.querySelectorAll('a'), function (a) { a.remove(); });
+      return summary.textContent.replace(/\s+/g, ' ').trim();
     });
   }
 
@@ -83,10 +87,10 @@
     }, Promise.resolve()).then(function () {
       busy = false;
       zone.classList.remove('is-busy');
-      if (failed.length) { toast('Not saved (too big, empty or not allowed): ' + failed.join(', '), 'danger'); }
+      if (failed.length) { toast(t('Js.FileDrop.Failed', failed.join(', ')), 'danger'); }
       imported.forEach(function (message) { toast(message); });
       if (!made.length) { if (imported.length) { location.reload(); } return; }
-      toast(made.length === 1 ? 'Note created from the file.' : made.length + ' notes created from the files.');
+      toast(made.length === 1 ? t('Js.FileDrop.CreatedOne') : t('Js.FileDrop.CreatedMany', made.length));
       if (frame && window.matchMedia('(min-width: 1100px)').matches) {
         // the last one opens beside the list; the list picks up the new rows when the pane reports it
         frame.contentWindow.location.replace(MatNoteHost.base + '/Notes/View?id=' + made[made.length - 1] + '&embed=1');

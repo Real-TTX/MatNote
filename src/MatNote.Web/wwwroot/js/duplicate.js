@@ -8,6 +8,7 @@
 
   var busy = false;
   var embedded = window.parent !== window;
+  function t() { return MatNoteHost.t.apply(null, arguments); }
 
   function toast(message, tone) {
     if (window.MatUi && window.MatUi.toast) { window.MatUi.toast(message, { tone: tone || 'success' }); }
@@ -20,7 +21,7 @@
 
   function show(kind, answer) {
     if (kind === 'folder') { location.href = MatNoteHost.base + '/Notes?folder=' + answer.id; return; }
-    toast('Duplicated as “' + answer.title + '”.');
+    toast(t('Js.Duplicate.Done', answer.title));
     if (embedded) {
       // in the pane: the copy opens here, the list beside it gets the new row
       try { window.parent.document.dispatchEvent(new CustomEvent('mn:refresh-list')); } catch (e) { /* the list is not reachable */ }
@@ -50,7 +51,7 @@
     })
       .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.json(); })
       .then(function (answer) { busy = false; show(kind, answer); })
-      .catch(function () { busy = false; toast('It could not be duplicated.', 'danger'); });
+      .catch(function () { busy = false; toast(t('Js.Duplicate.Failed'), 'danger'); });
   }
 
   document.addEventListener('click', function (e) {

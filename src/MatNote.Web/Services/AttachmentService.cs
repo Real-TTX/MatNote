@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using MatNote.Data;
+using MatNote.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace MatNote.Services;
@@ -35,12 +36,12 @@ public sealed class AttachmentService(NoteDb db, NoteService notes)
 
         if (await db.Notes.AnyAsync(n => n.Id == noteId && n.Type == NoteType.Protected))
         {
-            return (null, "A note protected with a password has no attachments: they would not be encrypted.");
+            return (null, Text.T("Messages.Attachments.Protected"));
         }
 
         if (await CountAsync(noteId) >= MaxPerNote)
         {
-            return (null, $"A note can carry up to {MaxPerNote} attachments.");
+            return (null, Text.T("Messages.Attachments.TooMany", MaxPerNote));
         }
 
         await using var stream = file.OpenReadStream();
