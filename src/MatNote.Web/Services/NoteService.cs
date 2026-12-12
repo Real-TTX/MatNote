@@ -56,6 +56,12 @@ public sealed class NoteService(NoteDb db, INotePreview preview, INoteHost host,
             await stream.CopyToAsync(memory);
             bytes = memory.ToArray();
             var (type, textImport) = TypeFor(file.FileName);
+            if (ProtectedNotes.IsProtectedFile(file.FileName, bytes))
+            {
+                // a .txts of ThixNote (an upload, an import, a copy) stays a protected note: its bytes as they are, never read here
+                type = NoteType.Protected;
+            }
+
             if (textImport)
             {
                 note.Type = type;
@@ -70,7 +76,7 @@ public sealed class NoteService(NoteDb db, INotePreview preview, INoteHost host,
                 note.Type = type;
                 note.Content = string.Empty;
                 note.FileName = Path.GetFileName(file.FileName);
-                note.ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+                note.ContentType = type == NoteType.Protected ? ProtectedNotes.ContentType : string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
                 note.FileSize = bytes.Length;
             }
         }
@@ -86,7 +92,12 @@ public sealed class NoteService(NoteDb db, INotePreview preview, INoteHost host,
             db.Notes.Add(note);
         }
 
-        if (bytes is not null || Ui.IsText(note.Type))
+        if (note.Type == NoteType.Protected)
+        {
+            note.SearchText = string.Empty; // the server never reads a protected note: only its title is found
+            note.FileName = FileNames.Safe(note.Title) + ProtectedNotes.Extension;
+        }
+        else if (bytes is not null || Ui.IsText(note.Type))
         {
             note.SearchText = await preview.BuildSearchTextAsync(note, bytes);
         }

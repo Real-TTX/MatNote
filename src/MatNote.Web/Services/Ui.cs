@@ -62,6 +62,7 @@ public static partial class Ui
         NoteType.Docx => "Word document",
         NoteType.Xlsx => "Excel workbook",
         NoteType.Pdf => "PDF",
+        NoteType.Protected => "Protected",
         _ => "File",
     };
 
@@ -73,6 +74,7 @@ public static partial class Ui
         NoteType.Docx => "file-text",
         NoteType.Xlsx => "table",
         NoteType.Pdf => "book",
+        NoteType.Protected => "lock",
         _ => "paperclip",
     };
 

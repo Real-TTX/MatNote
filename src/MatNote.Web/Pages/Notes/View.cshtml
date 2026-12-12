@@ -97,6 +97,10 @@ else
         {
             <iframe class="mn-pdf" src="@(N.Base)/Notes/File?id=@note.Id&inline=true" title="@note.Title"></iframe>
         }
+        else if (note.Type == NoteType.Protected)
+        {
+            <partial name="_NoteProtected" model="new MatNote.Pages.Shared.ProtectedNoteModel(note.Id, ProtectedNotes.StampOf(note), false, canEdit, Model.IsOwner)" />
+        }
         else if (Model.FileHtml is not null)
         {
             <div class="mn-doc mn-preview" id="note-body">@Html.Raw(Model.FileHtml)</div>
@@ -109,7 +113,10 @@ else
                 <p>There is no preview for this kind of file. Download it to open it.</p>
             </div>
         }
-        <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, canEdit)" />
+        @if (note.Type != NoteType.Protected)
+        {
+            <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(note.Id, Model.Attachments, canEdit)" />
+        }
     </div>
 </div>
 
@@ -185,5 +192,10 @@ else
 </dialog>
 
 @section Scripts {
+    @if (note.Type == NoteType.Protected)
+    {
+        <script src="~/_content/MatNote.Web/js/note-crypt-core.js" asp-append-version="true"></script>
+        <script src="~/_content/MatNote.Web/js/protected.js" asp-append-version="true"></script>
+    }
     <script src="~/_content/MatNote.Web/js/attachments.js" asp-append-version="true"></script>
 }

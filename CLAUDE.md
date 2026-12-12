@@ -39,6 +39,14 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   (`_NoteLayoutPublic`) are MatNote's own layouts with the host's MatUi (`INoteHost.Look`). Every shared partial of the product is called `_Note…` (a host's
   partial of the same name would win).
 - The standalone MatNote takes MatNote.Web as a project; **the shell has no line for MatCloud**.
+- **ThixNote.Domain** (NuGet from GitHub Packages, `$(ThixNoteDomainVersion)` in `Directory.Build.props`, `nuget.config`: set `NUGET_AUTH_TOKEN` to a token with
+  read:packages; CI and the Dockerfile pass the `GITHUB_TOKEN`) is the one source of the format of a protected note and of MatCloud's sync items: never copy it.
+- **Protected notes** (`NoteType.Protected`, docs/CLOUD-MODULE.md 1.2): the note's file (`NoteFile`) is a ThixNote `.txts`; only the browser opens and saves it
+  (`js/note-crypt-core.js` = the format, held to the package's `fixtures/encryption.json` by `ProtectedNoteTests` in Node; `js/protected.js` = the page; partials
+  `_NoteProtected`, `_NoteProtectDialog`; JSON endpoints `Notes/Protected`). The server only checks the form (`ProtectedNotes.IsWellFormed`, through the package) and
+  keeps nothing readable: protecting (owner, Markdown or plain text, no attachments) deletes the history and the links, no search text, no attachments, a plain save
+  over it is refused (`Opened` of the edit form, the stamp), removing the protection is a deliberate action and gives Markdown. A `.txts` upload/import/copy stays protected;
+  exports give the encrypted file; a link share never decrypts it.
 
 ## Build / run / test
 

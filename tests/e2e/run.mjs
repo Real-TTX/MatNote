@@ -81,6 +81,54 @@ try {
 
     if (shots) { await page.goto(`${base}/Notes/View?id=${noteId}`); await page.waitForTimeout(800); await page.screenshot({ path: `${shots}/note-${width}-${scheme}.png` }); }
 
+    // a note protected with a password (docs/CLOUD-MODULE.md 1.2): encrypted and opened only in the browser, the server never sees the text
+    {
+      const secret = `Geheim ${width} ${Date.now()}`;
+      await page.goto(`${base}/Notes/Edit?layout=list&Kind=Markdown`);
+      await page.locator('input[name="Title"]').fill(`Tagebuch ${width}`);
+      await page.locator('#TextContent').fill(secret);
+      await page.waitForURL(/[?&]id=\d+/, { timeout: 15000 });
+      const protectedId = new URL(page.url()).searchParams.get('id');
+      await page.waitForTimeout(1500);
+      await page.goto(`${base}/Notes/Edit?id=${protectedId}&layout=list`);
+      await page.getByRole('button', { name: 'Protect with a password' }).click();
+      await page.locator('#protect-password').fill('pferd-batterie');
+      await page.locator('#protect-repeat').fill('pferd-batterie');
+      await Promise.all([page.waitForURL(/\/Notes\/View/, { timeout: 20000 }), page.locator('[data-protect-confirm]').click()]);
+      check(await page.locator('[data-protected]').count() === 1, 'the note is protected');
+      check(!(await page.content()).includes(secret), 'the page of a protected note does not hold its text');
+      await page.locator('[data-protected-password]').fill('falsch');
+      await page.locator('[data-protected-open-button]').click();
+      await page.locator('[data-protected-error]:not([hidden])').waitFor({ timeout: 15000 });
+      check((await page.locator('[data-protected-error]').textContent()).includes('not right'), 'a wrong password does not open it');
+      await page.locator('[data-protected-password]').fill('pferd-batterie');
+      await page.locator('[data-protected-open-button]').click();
+      await page.locator('[data-protected-opened]:not([hidden])').waitFor({ timeout: 15000 });
+      check((await page.locator('[data-protected-text]').textContent()) === secret, 'the password opens it in the browser');
+      if (shots) { await page.screenshot({ path: `${shots}/protected-${width}-${scheme}.png` }); }
+      const found = await page.goto(`${base}/Notes?layout=list&q=${encodeURIComponent(secret)}`);
+      check(found?.status() === 200 && await page.locator(`text=Tagebuch ${width}`).count() === 0, 'the search never finds the text of a protected note');
+      const raw = await page.request.get(`${base}/Notes/File?id=${protectedId}`);
+      check(raw.ok() && (await raw.body()).subarray(0, 6).toString() === 'QNSEC1', 'the server keeps the encrypted .txts of ThixNote');
+
+      // change it in the edit page, then remove the protection on purpose
+      await page.goto(`${base}/Notes/Edit?id=${protectedId}&layout=list`);
+      await page.locator('[data-protected-password]').fill('pferd-batterie');
+      await page.locator('[data-protected-open-button]').click();
+      await page.locator('[data-protected-opened]:not([hidden])').waitFor({ timeout: 15000 });
+      await page.locator('[data-protected-opened] textarea').fill(secret + ' – geändert');
+      const savedProtected = page.waitForResponse(r => r.url().includes('/Notes/Protected?handler=Save'));
+      await page.locator('[data-protected-save]').click();
+      check((await (await savedProtected).json()).ok === true, 'the changed text is saved encrypted');
+      const unprotect = page.waitForResponse(r => r.url().includes('/Notes/Protected?handler=Unprotect'));
+      await page.locator('[data-protected-unprotect]').click();
+      // MatUi's question (data-confirm) answered with its own button; the dialog goes away while the click lands
+      await page.locator('dialog[open] button[value="ok"]').click({ timeout: 5000 }).catch(() => {});
+      check((await unprotect).status() === 200, 'the protection is removed on purpose');
+      await page.waitForURL(/\/Notes\/Edit/, { timeout: 15000 });
+      check(await page.locator('#TextContent').inputValue() === secret + ' – geändert', 'the note is Markdown again, with the text that was saved');
+    }
+
     // share it with the second person by the exact user name (the host finds the person), and by a link
     await page.goto(`${base}/Shares/Edit?noteId=${noteId}`);
     await page.evaluate(() => { const k = document.querySelector('[name="Kind"]'); k.value = 'User'; k.dispatchEvent(new Event('input', { bubbles: true })); k.dispatchEvent(new Event('change', { bubbles: true })); });

@@ -1,0 +1,33 @@
+@*
+    The dialog of a new password (docs/CLOUD-MODULE.md 1.2): "Protect with a password" on the edit page of a Markdown or plain text note (data-protect-mode="protect")
+    and "New password" of a protected note (data-protect-mode="password"). js/protected.js encrypts in this browser; nothing of it is posted by a form.
+    The model is the id of the note.
+*@
+@model long
+<dialog class="mat-dialog mat-dialog--sm" id="protect-dialog" aria-labelledby="protect-title" data-protect-dialog data-url="@N.To("/Notes/Protected")" data-note-id="@Model">
+    <div class="mat-dialog__form">
+        <div class="mat-dialog__head">
+            @Ui.Icon("lock")
+            <h2 class="mat-dialog__title" id="protect-title">Protect with a password</h2>
+            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">@Ui.Icon("x")</button>
+        </div>
+        <div class="mat-dialog__body mat-form">
+            <p data-protect-about>The text is encrypted here, in your browser, and the server keeps only the encrypted file – the same as a .txts of ThixNote. Without the password nobody can open it again, not even an administrator. Earlier versions of the text are deleted; backups made before still hold it.</p>
+            <div class="mat-field">
+                <label class="mat-label" for="protect-password">Password</label>
+                <input class="mat-input" type="password" id="protect-password" autocomplete="new-password" data-protect-password />
+            </div>
+            <div class="mat-field">
+                <label class="mat-label" for="protect-repeat">Password again</label>
+                <input class="mat-input" type="password" id="protect-repeat" autocomplete="new-password" data-protect-repeat />
+                <span class="mat-error" data-protect-error role="alert" hidden></span>
+            </div>
+        </div>
+        <div class="mat-dialog__foot">
+            <div class="mat-btn-row mat-btn-row--plain">
+                <button type="button" class="mat-btn mat-btn--primary" data-protect-confirm>@Ui.Icon("lock")<span>Protect</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+            </div>
+        </div>
+    </div>
+</dialog>

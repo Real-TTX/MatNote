@@ -58,6 +58,15 @@
             {
                 <div class="mn-doc mn-preview">@Html.Raw(Model.FileHtml)</div>
             }
+            else if (note.Type == NoteType.Protected)
+            {
+                @* a link share never decrypts a protected note (docs/CLOUD-MODULE.md 1.2, decision D4): the title, a lock, and the encrypted file when exports are allowed *@
+                <div class="mat-empty">
+                    <span class="mat-empty__icon">@Ui.Icon("lock")</span>
+                    <div class="mat-empty__title">Protected with a password</div>
+                    <p>@(Model.Share.AllowExport ? "Download the protected file and open it in MatNote or ThixNote with its password." : "This note can only be opened in MatNote, with its password.")</p>
+                </div>
+            }
             else
             {
                 <div class="mat-empty">

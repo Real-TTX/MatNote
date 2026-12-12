@@ -308,3 +308,12 @@ a.mn-stat:hover { border-color: var(--mat-border-strong); }
 .mn-diff__line--del { background: var(--mat-danger-bg, rgba(248, 81, 73, .15)); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
 .mn-diff__line--gap { color: var(--mat-text-muted); background: var(--mat-surface-2, transparent); justify-content: center; }
 .mn-embed .mn-history__about { margin-top: var(--mat-space-3); }
+
+/* ---- A note protected with a password (_NoteProtected): opened in the browser only --------------------------------------------- */
+.mn-protected { display: grid; gap: var(--mat-space-3); }
+.mn-protected__lead { display: flex; align-items: flex-start; gap: var(--mat-space-2); margin: 0; color: var(--mat-text-muted); }
+.mn-protected__lead .mat-icon { flex: none; margin-top: 2px; color: var(--mat-accent-text); }
+.mn-protected__unlock { display: grid; gap: var(--mat-space-3); max-width: 28rem; }
+.mn-protected__open { display: grid; gap: var(--mat-space-3); }
+.mn-protected__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.mn-protected [hidden] { display: none; }

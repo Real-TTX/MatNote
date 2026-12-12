@@ -33,6 +33,7 @@ public static class MatNoteWeb
         services.AddScoped<FolderService>();
         services.AddScoped<NoteVersionService>();
         services.AddScoped<NoteService>();
+        services.AddScoped<ProtectedNotes>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<FolderImporter>();
         services.AddScoped<DuplicateService>();

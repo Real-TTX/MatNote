@@ -13,6 +13,8 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
+  # nuget.config reads it for GitHub Packages (ThixNote.Domain of Real-TTX/ThixNote)
+  NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 
 jobs:
@@ -130,6 +132,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'push' }}
+          # the token for GitHub Packages (ThixNote.Domain); never in a layer
+          secrets: |
+            nuget_auth_token=${{ secrets.GITHUB_TOKEN }}
           build-args: |
             Channel=${{ steps.ver.outputs.channel }}
             BuildNumber=${{ steps.ver.outputs.build }}

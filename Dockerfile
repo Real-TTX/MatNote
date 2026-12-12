@@ -11,10 +11,13 @@ ARG BuildDate=
 WORKDIR /src
 
 # Restore first (better layer caching).
-COPY ["global.json", "Directory.Build.props", "./"]
+COPY ["global.json", "Directory.Build.props", "nuget.config", "./"]
 COPY ["src/MatNote/MatNote.csproj", "src/MatNote/"]
 COPY ["src/MatNote.Web/MatNote.Web.csproj", "src/MatNote.Web/"]
-RUN dotnet restore "src/MatNote/MatNote.csproj"
+# ThixNote.Domain comes from GitHub Packages, which wants a token (build secret nuget_auth_token: CI's GITHUB_TOKEN; never in a layer).
+RUN --mount=type=secret,id=nuget_auth_token,required=false \
+    NUGET_AUTH_TOKEN="$(cat /run/secrets/nuget_auth_token 2>/dev/null || true)" \
+    dotnet restore "src/MatNote/MatNote.csproj"
 
 COPY src src
 # Fall back to today's date when BuildDate is not supplied, so the version never ends in "-".

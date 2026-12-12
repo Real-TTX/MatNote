@@ -43,6 +43,12 @@ public enum NoteType
 
     /// <summary>Any other file.</summary>
     File = 6,
+
+    /// <summary>
+    /// A note protected with a password: its file bytes (<see cref="NoteFile"/>) are a ThixNote <c>.txts</c> file (<c>QNSEC1</c>, PBKDF2-SHA256, AES-256-GCM; ThixNote.Domain).
+    /// Only the browser opens and saves it; the server never sees its text (docs/CLOUD-MODULE.md 1.2). The title, folder and tags stay readable.
+    /// </summary>
+    Protected = 7,
 }
 
 public enum SharePermission

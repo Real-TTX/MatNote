@@ -65,6 +65,11 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
             return;
         }
 
+        if (!Ui.IsText((NoteType)entry.Property(n => n.Type).OriginalValue!))
+        {
+            return; // a protected note (or a file) that becomes a text note had no text to keep
+        }
+
         var title = (string)entry.Property(n => n.Title).OriginalValue!;
         var content = (string)entry.Property(n => n.Content).OriginalValue!;
         if (title == note.Title && content == note.Content)

@@ -33,6 +33,11 @@ public sealed class AttachmentService(NoteDb db, NoteService notes)
             return (null, $"{CleanName(file.FileName)}: {problem}");
         }
 
+        if (await db.Notes.AnyAsync(n => n.Id == noteId && n.Type == NoteType.Protected))
+        {
+            return (null, "A note protected with a password has no attachments: they would not be encrypted.");
+        }
+
         if (await CountAsync(noteId) >= MaxPerNote)
         {
             return (null, $"A note can carry up to {MaxPerNote} attachments.");

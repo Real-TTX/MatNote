@@ -10,6 +10,9 @@
     // text notes are saved while typing (a file needs its Save button)
     var autosave = Model.IsNew || Ui.IsText(Model.Type);
     var canLink = Model.IsNew || Ui.IsText(Model.Type);
+    // the owner protects a Markdown or plain text note with a password (docs/CLOUD-MODULE.md 1.2); a note with attachments must lose them first
+    var canProtect = !Model.IsNew && Model.IsOwner && (Model.Type is NoteType.PlainText or NoteType.Markdown) && Model.Attachments.Count == 0;
+    var crypt = canProtect || Model.Type == NoteType.Protected;
 }
 
 @if (Model.Embed)
@@ -25,6 +28,7 @@ else if (!Model.IsNew)
 <form class="mat-form" id="note-form" method="post" enctype="multipart/form-data" novalidate data-autosave="@(autosave ? "true" : null)">
     <input type="hidden" name="Id" value="@Model.Id" />
     <input type="hidden" name="Stamp" value="@Model.Stamp" />
+    <input type="hidden" name="Opened" value="@Model.Opened" />
     @if (Model.Embed)
     {
         @* the buttons with an address of their own (Delete) lose the query: this field keeps the page in the pane *@
@@ -96,10 +100,21 @@ else if (!Model.IsNew)
                             Write <code>{{name}}</code> (or <code>{{name|default}}</code>) for a value that is asked when the note is copied or exported.
                         </span>
                         <span class="mat-error" aria-live="polite">@Model.ErrorFor("Content")</span>
+                        @if (canProtect)
+                        {
+                            <div class="mat-btn-row mat-btn-row--plain">
+                                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-open="protect-dialog" data-protect-mode="protect" aria-haspopup="dialog"
+                                        data-tip="Encrypt the text with a password in this browser: the server keeps only the encrypted file">@Ui.Icon("lock")<span>Protect with a password</span></button>
+                            </div>
+                        }
                     </div>
                 }
 
-                @if (isFile || Model.IsNew)
+                @if (Model.Type == NoteType.Protected && !Model.IsNew)
+                {
+                    <partial name="_NoteProtected" model="new MatNote.Pages.Shared.ProtectedNoteModel(Model.Id!.Value, Model.Stamp, true, true, Model.IsOwner)" />
+                }
+                else if (isFile || Model.IsNew)
                 {
                     <div class="mat-field mat-field--full@(Model.ErrorFor("Upload") is null ? "" : " is-invalid")" @Html.Raw(Model.IsNew ? "data-show-if=\"#Kind\" data-show-value=\"File\"" : "")>
                         <label class="mat-label" for="Upload">@(Model.IsNew ? "File" : "Replace the file") @if (Model.IsNew) { <span class="mat-req" aria-hidden="true">*</span> } else { <span class="mat-opt">(optional)</span> }</label>
@@ -115,7 +130,10 @@ else if (!Model.IsNew)
                     </div>
                 }
 
-                <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(Model.Id, Model.Attachments, true)" />
+                @if (Model.Type != NoteType.Protected)
+                {
+                    <partial name="_NoteAttachments" model="new MatNote.Pages.Shared.AttachmentsModel(Model.Id, Model.Attachments, true)" />
+                }
             </div>
         </div>
     </div>
@@ -162,7 +180,17 @@ else if (!Model.IsNew)
     </dialog>
 }
 
+@if (crypt)
+{
+    <partial name="_NoteProtectDialog" model="Model.Id!.Value" />
+}
+
 @section Scripts {
+    @if (crypt)
+    {
+        <script src="~/_content/MatNote.Web/js/note-crypt-core.js" asp-append-version="true"></script>
+        <script src="~/_content/MatNote.Web/js/protected.js" asp-append-version="true"></script>
+    }
     <script src="~/_content/MatNote.Web/js/editor.js" asp-append-version="true"></script>
     <script src="~/_content/MatNote.Web/js/autosave.js" asp-append-version="true"></script>
     <script src="~/_content/MatNote.Web/js/attachments.js" asp-append-version="true"></script>

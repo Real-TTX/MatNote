@@ -34,6 +34,11 @@
     <PackageReference Include="PdfPig" Version="0.*" />
   </ItemGroup>
 
+  <!-- The domain of ThixNote (MatNote's desktop client): the format of a protected note and the items of MatCloud's general sync – one source, never a copy. -->
+  <ItemGroup>
+    <PackageReference Include="ThixNote.Domain" Version="$(ThixNoteDomainVersion)" />
+  </ItemGroup>
+
   <!-- The implicit usings of the web SDK (a Razor class library has only those of the base library). -->
   <ItemGroup>
     <Using Include="MatNote.Controls" />

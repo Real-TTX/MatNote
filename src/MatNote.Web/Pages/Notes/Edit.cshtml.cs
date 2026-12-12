@@ -41,6 +41,9 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
     /// <summary>When the note was last saved, as the page last saw it (microseconds of the update date): autosave refuses to overwrite a newer text. The JSON answer carries it as text: it is larger than a script number can hold exactly.</summary>
     [BindProperty] public long Stamp { get; set; }
 
+    /// <summary>The type of the note when the page was opened: a page opened on a plain note never saves its text over a note that was protected since.</summary>
+    [BindProperty] public string Opened { get; set; } = string.Empty;
+
     public bool IsNew => Id is null;
 
     private static long StampOf(Note note) => StampOf(note.UpdateDate);
@@ -75,6 +78,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             Stamp = StampOf(note);
             Access = level;
             Type = note.Type;
+            Opened = note.Type.ToString();
             Title = note.Title;
             Content = note.Content;
             Folder = note.FolderId?.ToString() ?? string.Empty;
@@ -178,6 +182,14 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             Type = note.Type;
             Existing = note;
             ownerId = note.OwnerId;
+            if (note.Type == NoteType.Protected && Opened.Length > 0 && Opened != nameof(NoteType.Protected) && Enum.TryParse<NoteType>(Opened, out var opened))
+            {
+                // the page was opened on the plain note and somebody protected it since: its text is never saved as plain text, and never dropped silently
+                Type = opened;
+                ModelState.AddModelError(nameof(Content), "This note was protected with a password in the meantime. Your text is not saved – copy it if you want to keep it, then reload the note.");
+                await PrepareAsync();
+                return (Page(), null);
+            }
         }
         else
         {
@@ -227,6 +239,10 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             if (notes.CheckFile(Upload) is { } problem)
             {
                 ModelState.AddModelError(nameof(Upload), problem);
+            }
+            else if (Type == NoteType.Protected)
+            {
+                ModelState.AddModelError(nameof(Upload), "A protected note is changed in its own field: open it with its password.");
             }
             else if (!IsNew && isFile && NoteService.TypeFor(Upload.FileName).IsTextImport)
             {

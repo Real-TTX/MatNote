@@ -18,17 +18,10 @@ public sealed class MigrationTests
 {
     private const string BeforeTheMove = "20261023080938_NoteVersions";
 
-    private static string? Server()
-    {
-        var value = Environment.GetEnvironmentVariable("MATNOTE_TEST_DB");
-        Assert.False(string.IsNullOrEmpty(value) && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true", "CI must set MATNOTE_TEST_DB");
-        return string.IsNullOrEmpty(value) ? null : value;
-    }
-
     [Fact]
     public async Task The_move_gives_exactly_the_schema_of_MatNote_Web_and_keeps_every_row()
     {
-        if (Server() is not { } server)
+        if (TempDatabase.Server() is not { } server)
         {
             return;
         }
@@ -102,7 +95,7 @@ public sealed class MigrationTests
     [Fact]
     public async Task A_backup_from_before_the_move_restored_over_a_moved_database_wins()
     {
-        if (Server() is not { } server)
+        if (TempDatabase.Server() is not { } server)
         {
             return;
         }
@@ -282,37 +275,5 @@ public sealed class MigrationTests
     {
         await using var cmd = new NpgsqlCommand(sql, c);
         await cmd.ExecuteNonQueryAsync();
-    }
-
-    /// <summary>A database of its own for one test, dropped afterwards.</summary>
-    private sealed class TempDatabase : IAsyncDisposable
-    {
-        private readonly string _server;
-        private readonly string _name;
-
-        private TempDatabase(string server, string name)
-        {
-            _server = server;
-            _name = name;
-            ConnectionString = new NpgsqlConnectionStringBuilder(server) { Database = name, Pooling = false }.ConnectionString;
-        }
-
-        public string ConnectionString { get; }
-
-        public static async Task<TempDatabase> CreateAsync(string server)
-        {
-            var name = "mn_test_" + Guid.NewGuid().ToString("N")[..12];
-            await using var c = new NpgsqlConnection(server);
-            await c.OpenAsync();
-            await Execute(c, $"CREATE DATABASE {name}");
-            return new TempDatabase(server, name);
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await using var c = new NpgsqlConnection(_server);
-            await c.OpenAsync();
-            await Execute(c, $"DROP DATABASE IF EXISTS {_name} WITH (FORCE)");
-        }
     }
 }
