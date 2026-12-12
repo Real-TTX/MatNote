@@ -1,4 +1,5 @@
 using System.Net;
+using MatNote.Localization;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace MatNote.Controls;
@@ -30,7 +31,7 @@ public sealed class TableTagHelper : TagHelper
 [HtmlTargetElement("mn-tabs")]
 public sealed class TabsTagHelper : TagHelper
 {
-    [HtmlAttributeName("label")] public string Label { get; set; } = "Sections";
+    [HtmlAttributeName("label")] public string Label { get; set; } = Text.T("Common.Sections");
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {

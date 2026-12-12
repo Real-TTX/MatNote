@@ -1,10 +1,11 @@
 @model NoteScripts
 @*
     MatNote's part of the end of a page, drawn after MatUi's script: by the host's layout (NoteScripts.Full) and by MatNote's own layouts (Embed, Public).
-    It brings MatNote's icons, the base address of its pages for the scripts (data-matnote-base, js/host.js: MatNoteHost.page(path)), the anti-forgery token
+    It brings MatNote's icons, the texts of the scripts (#mn-texts: the catalog's Js.* keys in the request's language, read with MatNoteHost.t), the base address of its pages for the scripts (data-matnote-base, js/host.js: MatNoteHost.page(path)), the anti-forgery token
     the scripts send, and MatNote's scripts. In its own layouts it also shows the message of the last save (a toast).
 *@
 @Html.Raw(NoteAssets.AppIcons)
+@ClientTexts.Script()
 <div id="mn-shell" data-matnote-base="@N.Base" hidden></div>
 @if (Model != NoteScripts.Public)
 {

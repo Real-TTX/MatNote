@@ -55,6 +55,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="MatNote.Tests" />
+    <!-- the interface texts, English and German (Localization/TextCatalog, docs/CLOUD-MODULE.md D1) -->
+    <EmbeddedResource Include="Resources\Texts\*.json" />
     <EmbeddedResource Include="Resources\app-icons.svg" LogicalName="MatNote.Web.app-icons.svg" />
   </ItemGroup>
 

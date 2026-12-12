@@ -1,4 +1,5 @@
 using System.Web;
+using MatNote.Localization;
 
 namespace MatNote.Controls;
 
@@ -23,11 +24,11 @@ public sealed class ToolbarModel
     public required string Action { get; init; }
 
     /// <summary>Names the list for screen readers ("Rules tools").</summary>
-    public string Label { get; init; } = "List";
+    public string Label { get; init; } = Text.T("Common.Toolbar.List");
 
     public string? Search { get; init; }
 
-    public string SearchPlaceholder { get; init; } = "Search";
+    public string SearchPlaceholder { get; init; } = Text.T("Common.Search");
 
     /// <summary>The search is a field right in the toolbar (at its left) and Filter and Sort stand at its right end; without it the search is a button that opens a dialog.</summary>
     public bool SearchField { get; init; }
@@ -49,7 +50,14 @@ public sealed class ToolbarModel
 
     public int Matching { get; init; }
 
+    /// <summary>
+    /// What the list counts: a plural noun ("users": "1 user", "3 users"), or a text with <c>{0}</c> from the catalog ("{0} notes" / "{0} Notizen") with
+    /// <see cref="NounOne"/> for one ("{0} note" / "{0} Notiz").
+    /// </summary>
     public string Noun { get; init; } = "items";
+
+    /// <summary>The text for exactly one, with <c>{0}</c> (only with a <see cref="Noun"/> that has <c>{0}</c>).</summary>
+    public string? NounOne { get; init; }
 
     /// <summary>The views a list can be shown in (list and gallery); empty for a list that has only one.</summary>
     public IReadOnlyList<ViewOption> Views { get; init; } = [];
@@ -60,7 +68,18 @@ public sealed class ToolbarModel
     public IReadOnlyDictionary<string, string?> Keep { get; init; } = new Dictionary<string, string?>();
 
     /// <summary>"1 note", "3 notes": the noun is given in the plural.</summary>
-    public string Counted(int n) => n == 1 && Noun.EndsWith('s') ? $"1 {Noun[..^1]}" : $"{n} {Noun}";
+    public string Counted(int n)
+    {
+        if (Noun.Contains("{0}", StringComparison.Ordinal))
+        {
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, n == 1 && NounOne is not null ? NounOne : Noun, n);
+        }
+
+        return n == 1 && Noun.EndsWith('s') ? $"1 {Noun[..^1]}" : $"{n} {Noun}";
+    }
+
+    /// <summary>What the toolbar says at its right: "12 notes" or "3 of 12 notes".</summary>
+    public string CountText => Matching == Total ? Counted(Total) : Text.T("Common.Toolbar.Of", Matching, Counted(Total));
 
     public bool SearchActive => !string.IsNullOrWhiteSpace(Search);
 
