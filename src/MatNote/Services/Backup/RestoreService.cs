@@ -192,6 +192,26 @@ public sealed class RestoreService(
             logger.LogWarning(ex, "The history of the runs could not be tidied after the restore.");
         }
 
+        // Connected apps sign in again: a backup from before the devices leaves today's tokens standing (their table is not in its dump), and an account they belong
+        // to may not exist in the backup – its id could be given to somebody else later. A device that signs in again syncs the restored notes from the start.
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var apps = await db.AppDevices.ExecuteDeleteAsync(ct);
+            await db.AppDeviceCodes.ExecuteDeleteAsync(ct);
+            Devices.AppDeviceService.Invalidate();
+            if (apps > 0)
+            {
+                result.Steps.Add($"Disconnected {apps} connected {(apps == 1 ? "app" : "apps")}: they sign in again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "The connected apps could not be disconnected after the restore.");
+            result.Warnings.Add($"The connected apps could not be disconnected: {ex.Message} Disconnect them under Account › Connected apps.");
+        }
+
         // 4. the configuration files
         var written = 0;
         foreach (var entry in configEntries)

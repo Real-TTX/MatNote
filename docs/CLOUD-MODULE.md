@@ -264,7 +264,8 @@ In every case the desktop resolves `note:ID` links (open the note, *Linked notes
 
 ### 6.5 Steps (replace step 5 of section 3)
 
-5a. **The standalone shell**: device sign-in, `/Account/Apps`, `NoteApi` at `/api/apps/v1` (tests as MatDo's `AppApiTests`).
+5a. **The standalone shell**: device sign-in, `/Account/Apps`, `NoteApi` at `/api/apps/v1` (tests as MatDo's `AppApiTests`). **Built 2026-12-15** (docs/APP-API.md,
+    `DeviceSignInTests`); the device tables have no foreign key to `User` and a restore disconnects every app (an old backup must still restore).
 5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up).
 5c. **The desktop client** (ThixNote, later MatNote Desktop): libraries (6.2), `NoteApiClient`, sharing (6.3), rich text as 6.4 decides, note links and
     parameters. Released before MatCloud switches (`Real-TTX/MatCloud#9`).

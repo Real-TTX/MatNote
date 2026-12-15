@@ -13,7 +13,9 @@ namespace MatNote.Platform;
 public sealed class StandaloneNoteHost(CurrentUser current, DatabaseInfo database, ConfigStore<AppConfig> config, ShellClock clock, Assets assets, AppDbContext accounts) : INoteHost
 {
     public NoteActor? Actor => current.Snapshot is { } user
-        ? new NoteActor(user.Id, user.Username, user.DisplayName, user.Role == UserRole.Admin)
+        ? current.Device is { } device
+            ? new NoteActor(user.Id, user.Username, user.DisplayName, user.Role == UserRole.Admin, NoteChannel.Device, device.Name)
+            : new NoteActor(user.Id, user.Username, user.DisplayName, user.Role == UserRole.Admin)
         : null;
 
     public string BasePath => "/";

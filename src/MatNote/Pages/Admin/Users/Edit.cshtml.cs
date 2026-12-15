@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Admin.Users;
 
 /// <summary>Create or change an account, reset its two-step verification, end its sessions, delete it. Delete is here, not in the list.</summary>
-public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users, PasswordService passwords, SessionService sessions, PersonDataService people) : AppPageModel
+public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users, PasswordService passwords, SessionService sessions, PersonDataService people, MatNote.Services.Devices.AppDeviceService devices) : AppPageModel
 {
     public static readonly Choice[] Roles = [new("User", "User", "Their own notes, folders and tags; shares"), new("Admin", "Administrator", "Also: users, backups, system. Still no access to the notes of others")];
 
@@ -119,6 +119,12 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users
             {
                 await sessions.RevokeAllAsync(user.Id);
             }
+
+            // a switched-off account keeps no connected app (a new password does not disconnect them, as in MatDo)
+            if (!IsActive)
+            {
+                await devices.RevokeAllAsync(user.Id);
+            }
         }
 
         await db.SaveChangesAsync();
@@ -194,6 +200,7 @@ public sealed class EditModel(AppDbContext db, CurrentUser me, UserService users
         }
 
         await sessions.RevokeAllAsync(user.Id);
+        await devices.RevokeAllAsync(user.Id);
         // MatNote's part: the notes, folders and tags into the trash, every share by or with the account ended
         await people.EraseAsync(user.Id);
 

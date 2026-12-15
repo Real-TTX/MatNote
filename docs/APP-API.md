@@ -8,7 +8,26 @@ The API ThixNote (MatNote's desktop client) speaks to MatNote (docs/CLOUD-MODULE
 | Host | Address | Sign-in |
 | --- | --- | --- |
 | MatCloud (module `note`) | `<cloud>/api/v1/note/…` | MatCloud's device token of the app `note` (Konto › Geräte), the guard `IDeviceRoutes.ForApp` |
-| Standalone MatNote | `<server>/api/apps/v1/…` (planned, CLOUD-MODULE.md 6.1) | the shell's device sign-in (`device/start`, `device/poll`, `/Account/Apps`), as MatDo's |
+| Standalone MatNote | `<server>/api/apps/v1/…` | the shell's device sign-in, as MatDo's (below) |
+
+### Sign-in at a standalone MatNote
+
+Each device signs in in the browser – nobody copies a key (the same steps as MatDo's and MatCloud's; `src/MatNote/Platform/AppsApi.cs`):
+
+1. `POST device/start` (no token) `{ "client": "matnote-desktop", "deviceName": "ANNA-PC" }` → `{ "deviceCode", "userCode": "WXYZ-1234",
+   "verificationUrl": "<server>/Account/Apps/Link?code=WXYZ-1234", "interval": 3, "expiresIn": 600 }`. A MatNote without it answers 404 (or, before its setup,
+   a redirect): the app says the server needs an update.
+2. The app shows `userCode` and opens `verificationUrl`. The person signs in as always (with two-step verification), compares the code and allows or denies
+   the device for their own account – any person, not only administrators.
+3. Meanwhile the app polls `POST device/poll` `{ "deviceCode" }` every `interval` seconds: `428 { "error": "authorization_pending" }` while waiting,
+   `200 { "token": "mno_…", "accountName": "Anna" }` exactly once, `400 { "error": "access_denied" }` when denied, `400 { "error": "expired_token" }` when
+   expired, unknown, fetched already or the account was switched off. Start and poll: 30 a minute per address; every other call 600 a minute per token; over
+   it `429 { "error": "rate_limited" }`.
+
+Every call then carries `Authorization: Bearer mno_…`. The device appears under Account › Connected apps (`/Account/Apps`: app, device, connected, last used,
+*Disconnect*). Signing in the same client and device name again replaces its old token; MatNote keeps only a SHA-256 of it. A disconnected device, a switched-off
+or deleted account, and every restore of a backup answer **401** `{ "error": "unauthorized" }` – the app signs the library out and offers to sign in again.
+A new password does not disconnect the apps; *Disconnect* does.
 
 The person is the host's account of the device. Answers are JSON (camelCase, nulls left out). Errors: `{ "error", "message", "field"?, "current"? }` with 404
 (not there, or not the person's: the same answer), 409 (changed meanwhile: `current` is the note or folder as it is now), 422 (a field is wrong: `field`).

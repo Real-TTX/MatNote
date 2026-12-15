@@ -59,7 +59,7 @@ public sealed class MigrationTests
 
         Assert.Equal(await SchemaAsync(fresh.ConnectionString), await SchemaAsync(moved.ConnectionString));
         Assert.Equal(before, await CountsAsync(moved.ConnectionString, "matnote"));
-        Assert.Equal(["BackupRun", "User", "UserSession", "__EFMigrationsHistory"], await TablesAsync(moved.ConnectionString, "public"));
+        Assert.Equal(["AppDevice", "AppDeviceCode", "BackupRun", "User", "UserSession", "__EFMigrationsHistory"], await TablesAsync(moved.ConnectionString, "public"));
 
         await using (var notes = Notes(moved.ConnectionString))
         {
@@ -117,6 +117,13 @@ public sealed class MigrationTests
         {
             notes.People.Add(new Person { Id = 99, Username = "gone", DisplayName = "Gone" });
             await notes.SaveChangesAsync();
+        }
+
+        // a connected app of today: its table is not in the old dump and stays standing, so its migration must run once more on it
+        await using (var shell = Shell(db.ConnectionString))
+        {
+            shell.AppDevices.Add(new AppDevice { UserId = 99, Client = "matnote-desktop", DeviceName = "ANNA-PC", TokenHash = new string('a', 64) });
+            await shell.SaveChangesAsync();
         }
 
         // what pg_restore --clean of an old backup leaves: every table of the old dump in public again (with its history, without the move), matnote still there

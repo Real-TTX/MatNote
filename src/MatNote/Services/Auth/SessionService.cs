@@ -20,6 +20,9 @@ public sealed class SessionService(AppDbContext db, ConfigStore<AppConfig> confi
     private static readonly TimeSpan TouchEvery = TimeSpan.FromMinutes(5);
     private static int _generation;
 
+    /// <summary>The generation of the cache (the tokens of the API for apps are cached under it too: a change of a person forgets them).</summary>
+    internal static int Generation => Volatile.Read(ref _generation);
+
     private sealed record Cached(UserSnapshot User, long SessionId, DateTime ExpiresDate, DateTime LastSeenDate, bool Remember);
 
     /// <summary>Forget what was cached about sessions and users (after a user or a session changed): every session is checked again on its next request.</summary>

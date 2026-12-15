@@ -1,0 +1,51 @@
+@page "/Account/Apps/Link"
+@model MatNote.Pages.Account.Apps.LinkModel
+@using MatNote.Services.Devices
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Connect an app";
+    ViewData["Width"] = "narrow";
+    var r = Model.Device;
+}
+
+@if (r is not null)
+{
+    <form class="mat-form" method="post" novalidate>
+        <input type="hidden" name="Code" value="@r.UserCode" />
+        <div class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("plug")<span class="mat-card__title">Allow “@r.DeviceName” to open your notes?</span></div>
+            <div class="mat-card__body mat-stack">
+                <div class="mat-field">
+                    <span class="mat-label">Code</span>
+                    <span class="mat-mono mn-key" data-device-code>@r.UserCode</span>
+                    <span class="mat-hint">Compare it with the code the app shows. Allow only if they are the same.</span>
+                </div>
+                <div class="mat-field">
+                    <span class="mat-label">App</span>
+                    <span>@AppDeviceService.ClientName(r.Client) on “@r.DeviceName”</span>
+                </div>
+                <p class="mat-muted">The app gets the same rights as you (@Model.AccountName): your notes and folders and what others share with you. You can disconnect it at any time under Account › Connected apps.</p>
+            </div>
+        </div>
+        <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--primary" asp-page-handler="Allow">@Ui.Icon("check")<span>Allow</span></button>
+            <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Deny">@Ui.Icon("x")<span>Deny</span></button>
+        </div>
+    </form>
+}
+else
+{
+    <form class="mat-form" method="get" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("key")<span class="mat-card__title">Enter the code of the app</span></div>
+            <div class="mat-card__body">
+                <mat-field name="Code" label="Code" required value="@Model.Code" maxlength="9" autocomplete="off" mono hint="The app shows it, for example WXYZ-1234." msg-required="Please enter the code the app shows." />
+            </div>
+        </div>
+        <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("arrow-right")<span>Next</span></button>
+            <a class="mat-btn mat-btn--secondary" href="/Account/Apps">Back</a>
+        </div>
+    </form>
+}

@@ -149,6 +149,7 @@ public sealed class MaintenanceService(IServiceScopeFactory scopes, ILogger<Main
         var now = DateTime.UtcNow;
 
         var sessions = await db.Sessions.Where(s => s.IsRevoked || s.ExpiresDate < now.AddDays(-1)).ExecuteDeleteAsync(ct);
+        sessions += await MatNote.Services.Devices.AppDeviceService.CleanUpAsync(db, now, ct);
         var removed = await notesHousekeeping.RunOnceAsync(ct);
         var limit = now.AddDays(-Math.Max(1, config.Value.TrashDays));
         // an account deleted long ago goes for good once MatNote keeps nothing of it (its notes and folders are gone from the trash)

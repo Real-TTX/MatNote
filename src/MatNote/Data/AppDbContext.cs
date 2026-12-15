@@ -16,6 +16,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
 
     public DbSet<BackupRun> BackupRuns => Set<BackupRun>();
 
+    public DbSet<AppDevice> AppDevices => Set<AppDevice>();
+
+    public DbSet<AppDeviceCode> AppDeviceCodes => Set<AppDeviceCode>();
+
     /// <summary>
     /// The options of the shell's context. Its history is named with its schema: the database user of the stacks is called <c>matnote</c>, so the default
     /// <c>search_path</c> (<c>"$user", public</c>) would find MatNote.Web's <c>matnote."__EFMigrationsHistory"</c> first once that schema exists.
@@ -56,6 +60,32 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             e.Property(x => x.TargetName).HasMaxLength(120);
             e.Property(x => x.Trigger).HasMaxLength(16);
             e.Property(x => x.FileName).HasMaxLength(260);
+        });
+
+        // The devices of the API for apps: named with their schema (the user "matnote" finds the schema matnote first, see Use), and without a foreign key to User –
+        // a backup from before them must still restore (pg_restore --clean drops "User", which a key of a table outside the dump would forbid); a restore
+        // disconnects every app (RestoreService), the deletion of an account its apps (AppDeviceService.RevokeAllAsync).
+        b.Entity<AppDevice>(e =>
+        {
+            e.ToTable("AppDevice", "public");
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.UserId);
+            e.Property(x => x.Client).HasMaxLength(40);
+            e.Property(x => x.DeviceName).HasMaxLength(120);
+            e.Property(x => x.TokenHash).HasMaxLength(64);
+            e.Property(x => x.LastIpAddress).HasMaxLength(64);
+        });
+
+        b.Entity<AppDeviceCode>(e =>
+        {
+            e.ToTable("AppDeviceCode", "public");
+            e.HasIndex(x => x.DeviceCodeHash).IsUnique();
+            e.HasIndex(x => x.UserCode);
+            e.HasIndex(x => x.UserId);
+            e.Property(x => x.DeviceCodeHash).HasMaxLength(64);
+            e.Property(x => x.UserCode).HasMaxLength(9);
+            e.Property(x => x.Client).HasMaxLength(40);
+            e.Property(x => x.DeviceName).HasMaxLength(120);
         });
     }
 

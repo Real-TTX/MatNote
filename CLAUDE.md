@@ -50,7 +50,16 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   `MatNote.CloudModule` with one version (`MatNoteModuleVersion`) and tags `MatNote.Module/v<version>`; a change of the module needs a new version.
 - **The API for apps** (`Api/NoteApi.cs` = routes, `Services/Apps/NoteAppService.cs` = rules, docs/APP-API.md): ThixNote's sync – the change feed of the person's own notes
   and folders by revision (microseconds of `UpdateDate`), writes with `base` (409 with `current`), protected notes as their `.txts`, `shared`, `legacy-ids`. The host maps
-  it behind its device guard (MatCloud: `/api/v1/note`; the standalone shell has no device sign-in yet). `Note.UpdateSource` = the device that wrote it last.
+  it behind its device guard (MatCloud: `/api/v1/note`; the standalone shell: `/api/apps/v1`, see "The shell's device sign-in"). `Note.UpdateSource` = the device that wrote it last.
+- **The shell's device sign-in** (docs/CLOUD-MODULE.md 6.1, as MatDo's; the shell's, never the product's): `Platform/AppsApi.cs` maps `device/start` + `device/poll`
+  (anonymous, 30 a minute per address) and MatNote.Web's `MapNoteAppApi` at `/api/apps/v1` behind the bearer scheme `AppTokenHandler` (`mno_…`, only for that
+  group: a token never opens a page, a cookie never the API; 600 calls a minute per token; an endpoint filter makes the person). `Services/Devices/AppDeviceService`
+  (codes `WXYZ-1234`, only SHA-256 of device code and token kept, a token once, same client + device name replaces), pages `Account/Apps` ("Connected apps",
+  Disconnect) and `Account/Apps/Link` (allow/deny, behind the sign-in). The token sets `CurrentUser.Snapshot` and `CurrentUser.Device` → `NoteActor` with the
+  device's name. Tables `public."AppDevice"`, `public."AppDeviceCode"`: named with their schema and **without a foreign key to `User`** (an old backup must
+  restore: `pg_restore --clean` drops `User`), migration `AppDevices` hand-written with IF NOT EXISTS (a restore of an old backup leaves them standing); a restore
+  disconnects every app, switching off or deleting an account its apps. Tests: `tests/MatNote.Tests/Platform/DeviceSignInTests` (the whole shell on a throwaway
+  PostgreSQL, collection `Shell`: one at a time).
 - **Live**: `NoteSignals` (singleton, in memory) – a number per person, raised by `NoteDb` after the commit of every change of notes, folders, shares; `js/live.js`
   long-polls `<BrowserApi>/revision` (`NoteAddresses`, standalone `/api/note`) and fires `mn:refresh-list`. MatNote's pages use `_NoteLayout` inside the host's
   layout (it brings `_NoteScripts` in the section Scripts; the standalone layout draws them itself only on the shell's own pages).

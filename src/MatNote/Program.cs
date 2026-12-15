@@ -50,6 +50,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<MaintenanceService
 builder.Services.AddSingleton<ShellClock>();
 builder.Services.AddSingleton<Assets>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<MatNote.Services.Devices.AppDeviceService>();
 builder.Services.AddBackup();
 
 // ---- MatNote itself (MatNote.Web: its data in the schema matnote, its pages, its services) with this shell as its host ----
@@ -87,7 +88,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
             return Task.CompletedTask;
         };
-    });
+    })
+
+    // The API for apps (MatNote's desktop app, /api/apps/v1): a bearer token of the device sign-in, only there (never for the pages).
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MatNote.Services.Devices.AppTokenHandler>(MatNote.Services.Devices.AppTokenHandler.SchemeName, null);
+
+// The API for apps: its sign-in 30 a minute per address, its calls 600 a minute per token.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddAppsRateLimits();
+});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -168,9 +179,11 @@ app.UseAuthentication();
 app.UseMiddleware<SetupRedirect>();
 app.UseMiddleware<ForcePasswordChange>();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/health", async (AppDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok("ok") : Results.StatusCode(503)).AllowAnonymous();
 app.MapMatNoteWeb();
+app.MapAppsApi();
 app.MapRazorPages();
 
 app.Run();

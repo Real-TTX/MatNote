@@ -1,0 +1,58 @@
+@page "/Account/Apps"
+@model MatNote.Pages.Account.Apps.IndexModel
+@using MatNote.Services.Devices
+@inject ShellClock Clock
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Connected apps";
+    ViewData["PageSub"] = "The apps that open your notes on a computer.";
+    ViewData["Width"] = "narrow";
+}
+
+<mat-tabs label="Account">
+    <mat-tab href="/Account">Profile</mat-tab>
+    <mat-tab href="/Account/Security">Security</mat-tab>
+    <mat-tab href="/Account/Apps" active>Connected apps</mat-tab>
+</mat-tabs>
+
+<div class="mat-card">
+    <div class="mat-card__head">@Ui.Icon("plug")<span class="mat-card__title">Connected apps</span></div>
+    @if (Model.Devices.Count == 0)
+    {
+        <div class="mat-card__body">
+            <div class="mat-empty">
+                <span class="mat-empty__icon">@Ui.Icon("plug")</span>
+                <div class="mat-empty__title">No app is connected</div>
+                <p>In MatNote for the desktop, choose <em>Connect a server</em> and enter the address of this MatNote. The app opens this page with a code you allow.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <ul class="mat-itemlist" aria-label="Connected apps">
+            @foreach (var d in Model.Devices)
+            {
+                <li class="mat-item">
+                    <div class="mat-item__main">
+                        <span class="mat-item__body">
+                            <span class="mat-item__title">@d.DeviceName</span>
+                            <span class="mat-item__text">@AppDeviceService.ClientName(d.Client)</span>
+                            <span class="mat-item__text">@(d.LastUsedDate is { } used ? $"Last used {Clock.Format(used)}" : "Not used yet")</span>
+                            <span class="mat-item__text">Connected @Clock.Format(d.CreateDate)</span>
+                        </span>
+                    </div>
+                    <div class="mat-item__aside">
+                        <form method="post" asp-page-handler="Disconnect" asp-route-id="@d.Id">
+                            <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" aria-label="Disconnect @d.DeviceName"
+                                    data-confirm="Disconnect @d.DeviceName? The app stops syncing at once; your notes stay here." data-confirm-ok="Disconnect">@Ui.Icon("power")<span>Disconnect</span></button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="mat-btn-row">
+    <a class="mat-btn mat-btn--secondary" href="/Account/Apps/Link">@Ui.Icon("key")<span>Enter a code</span></a>
+</div>
