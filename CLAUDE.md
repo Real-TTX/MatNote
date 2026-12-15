@@ -49,7 +49,9 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   Tests: `tests/MatNote.CloudModule.Tests` (the contract's host services as fakes, `FakeCloud`). Workflow `module.yml` publishes `MatNote.Web` +
   `MatNote.CloudModule` with one version (`MatNoteModuleVersion`) and tags `MatNote.Module/v<version>`; a change of the module needs a new version.
 - **The API for apps** (`Api/NoteApi.cs` = routes, `Services/Apps/NoteAppService.cs` = rules, docs/APP-API.md): ThixNote's sync – the change feed of the person's own notes
-  and folders by revision (microseconds of `UpdateDate`), writes with `base` (409 with `current`), protected notes as their `.txts`, `shared`, `legacy-ids`. The host maps
+  and folders by revision (microseconds of `UpdateDate`), writes with `base` (409 with `current`), protected notes as their `.txts`, `shared` (folders as a tree, notes with their shared folder), `legacy-ids`, and sharing (`Services/Apps/AppShareService`:
+  `notes|folders/{id}/shares`, `POST|PUT|DELETE shares`, kind `person` or `link`). The rules of a share are ONE set in `ShareService.SaveAsync`/`StopAsync`, used by
+  the page Shares/Edit and the API alike (never a second copy in a page). `GET me` names the server (`NoteAddresses.ServerKind`: `matnote`, MatCloud `matcloud`). The host maps
   it behind its device guard (MatCloud: `/api/v1/note`; the standalone shell: `/api/apps/v1`, see "The shell's device sign-in"). `Note.UpdateSource` = the device that wrote it last.
 - **The shell's device sign-in** (docs/CLOUD-MODULE.md 6.1, as MatDo's; the shell's, never the product's): `Platform/AppsApi.cs` maps `device/start` + `device/poll`
   (anonymous, 30 a minute per address) and MatNote.Web's `MapNoteAppApi` at `/api/apps/v1` behind the bearer scheme `AppTokenHandler` (`mno_…`, only for that

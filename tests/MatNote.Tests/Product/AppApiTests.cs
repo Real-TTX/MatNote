@@ -176,6 +176,100 @@ public sealed class AppApiTests
         Assert.True(await signals.WaitAsync(1, before, TimeSpan.FromMilliseconds(50), CancellationToken.None) > before);
     }
 
+    [Fact]
+    public async Task An_app_shares_with_a_person_by_name_and_by_link_changes_and_stops_it_and_sees_folders_shared_with_it()
+    {
+        if (TempDatabase.Server() is not { } server)
+        {
+            return;
+        }
+
+        await using var db = await TempDatabase.CreateAsync(server);
+        var (app, client, host) = await StartAsync(db.ConnectionString);
+        await using var _app = app;
+        host.Accounts["alex"] = new NotePerson(1, "alex", "Alex");
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/apps/v1/me", Json);
+        Assert.Equal("matnote", me.GetProperty("server").GetProperty("kind").GetString());
+        Assert.Contains("shares", me.GetProperty("features").EnumerateArray().Select(f => f.GetString()));
+
+        var note = await Post(client, "/api/apps/v1/notes", new { title = "Prompts", type = "markdown", content = "# Prompts" });
+        var noteId = note.GetProperty("id").GetInt64();
+
+        // a person by the exact sign-in name; an unknown name and the person themself are refused at the field, nobody is listed
+        var unknown = await client.PostAsJsonAsync("/api/apps/v1/shares", new { noteId, kind = "person", userName = "be" }, Json);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unknown.StatusCode);
+        Assert.Equal("userName", (await unknown.Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("field").GetString());
+        var self = await client.PostAsJsonAsync("/api/apps/v1/shares", new { noteId, kind = "person", userName = "alex" }, Json);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, self.StatusCode);
+        var person = await Post(client, "/api/apps/v1/shares", new { noteId, kind = "person", userName = "bea", permission = "edit" });
+        Assert.Equal("person", person.GetProperty("kind").GetString());
+        Assert.Equal("Bea", person.GetProperty("name").GetString());
+        Assert.Equal("edit", person.GetProperty("permission").GetString());
+
+        // the same person again is the same share, changed
+        var again = await Post(client, "/api/apps/v1/shares", new { noteId, kind = "person", userName = "bea", permission = "read" });
+        Assert.Equal(person.GetProperty("id").GetInt64(), again.GetProperty("id").GetInt64());
+        Assert.Equal("read", again.GetProperty("permission").GetString());
+
+        // a link with a password and an end; a day in the past and a short password are refused
+        var until = DateTime.UtcNow.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/apps/v1/shares", new { noteId, kind = "link", password = "abc" }, Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PostAsJsonAsync("/api/apps/v1/shares", new { noteId, kind = "link", until = "2020-01-01" }, Json)).StatusCode);
+        var link = await Post(client, "/api/apps/v1/shares", new { noteId, kind = "link", label = "Team", password = "geheim", until, allowDownload = false });
+        Assert.True(link.GetProperty("hasPassword").GetBoolean());
+        Assert.False(link.GetProperty("allowDownload").GetBoolean());
+        Assert.Equal(until, link.GetProperty("until").GetString());
+        Assert.Contains("/s/", link.GetProperty("url").GetString());
+
+        var list = await client.GetFromJsonAsync<JsonElement>($"/api/apps/v1/notes/{noteId}/shares", Json);
+        Assert.Equal(2, list.GetProperty("shares").GetArrayLength());
+
+        // a change names only what changes; the password can go
+        var linkId = link.GetProperty("id").GetInt64();
+        var changed = await (await Put(client, $"/api/apps/v1/shares/{linkId}", new { removePassword = true, until = string.Empty })).Content.ReadFromJsonAsync<JsonElement>(Json);
+        Assert.False(changed.GetProperty("hasPassword").GetBoolean());
+        Assert.False(changed.TryGetProperty("until", out _));
+        Assert.Equal("Team", changed.GetProperty("label").GetString());
+        Assert.False(changed.GetProperty("allowDownload").GetBoolean());
+
+        // stopped: gone from the list; a share of somebody else, and somebody else's note, answer 404
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/apps/v1/shares/{linkId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"/api/apps/v1/shares/{linkId}")).StatusCode);
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>($"/api/apps/v1/notes/{noteId}/shares", Json)).GetProperty("shares").EnumerateArray());
+
+        long beaNote;
+        using (var scope = app.Services.CreateScope())
+        {
+            var data = scope.ServiceProvider.GetRequiredService<NoteDb>();
+            var top = new Folder { OwnerId = 2, Name = "Projekte" };
+            data.Folders.Add(top);
+            await data.SaveChangesAsync();
+            var sub = new Folder { OwnerId = 2, Name = "Alt", ParentId = top.Id };
+            data.Folders.Add(sub);
+            await data.SaveChangesAsync();
+            var inside = new Note { OwnerId = 2, FolderId = sub.Id, Title = "Im Ordner", Type = NoteType.Markdown, Content = "x" };
+            data.Notes.Add(inside);
+            await data.SaveChangesAsync();
+            data.Shares.Add(new Share { Kind = ShareKind.User, OwnerId = 2, FolderId = top.Id, SharedWithUserId = 1, Permission = SharePermission.Read });
+            await data.SaveChangesAsync();
+            beaNote = inside.Id;
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/apps/v1/notes/{beaNote}/shares")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/apps/v1/shares", new { noteId = beaNote, kind = "link" }, Json)).StatusCode);
+
+        // what Bea shares: her folder as a tree, the note in its subfolder, her display name only
+        var shared = await client.GetFromJsonAsync<JsonElement>("/api/apps/v1/shared", Json);
+        var folders = shared.GetProperty("folders").EnumerateArray().ToDictionary(f => f.GetProperty("name").GetString()!);
+        Assert.False(folders["Projekte"].TryGetProperty("parentId", out _));
+        Assert.Equal(folders["Projekte"].GetProperty("id").GetInt64(), folders["Alt"].GetProperty("parentId").GetInt64());
+        Assert.Equal("Bea", folders["Alt"].GetProperty("owner").GetString());
+        Assert.Equal("read", folders["Alt"].GetProperty("permission").GetString());
+        var item = Assert.Single(shared.GetProperty("notes").EnumerateArray());
+        Assert.Equal(folders["Alt"].GetProperty("id").GetInt64(), item.GetProperty("folderId").GetInt64());
+    }
+
     private static async Task<JsonElement> Post(HttpClient client, string url, object body)
     {
         var response = await client.PostAsJsonAsync(url, body, Json);

@@ -11,4 +11,7 @@ public sealed class NoteAddresses
 
     /// <summary>The API for apps (ThixNote, docs/APP-API.md): <c>/api/apps/v1</c>; MatCloud: <c>/api/v1/note</c>.</summary>
     public string AppApi { get; set; } = "/api/apps/v1";
+
+    /// <summary>What kind of server an app is connected to (<c>GET me</c> → <c>server.kind</c>): <c>matnote</c>, MatCloud's adapter says <c>matcloud</c>.</summary>
+    public string ServerKind { get; set; } = "matnote";
 }

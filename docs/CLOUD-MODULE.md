@@ -238,13 +238,11 @@ the server.
 MatNote's rules stay (privacy is the product): a person is named by their exact sign-in name, the app never gets a list of people, a shared note shows
 only the sharer's display name. The API gains:
 
-| Call | What |
-| --- | --- |
-| `GET shared` | widened: shared **folders** too (`{ folders: [{ id, name, owner, permission }] }`, their notes through `GET folders/{id}/notes`) |
-| `GET notes/{id}/shares`, `GET folders/{id}/shares` | the shares of the person's own note or folder: with people (sign-in name as the owner typed it, permission) and links (label, address, end, password yes/no, downloads) |
-| `POST shares` | `{ noteId \| folderId, userName, permission: "read" \| "edit" }`; an unknown name answers 422 `userName` with the same sentence as a name that cannot be shared with (no hint that a person exists) |
-| `POST links` | `{ noteId \| folderId, label?, password?, endsAt?, allowDownload }` → the link share with its address |
-| `PUT shares/{id}`, `DELETE shares/{id}`, `PUT links/{id}`, `DELETE links/{id}` | change and stop |
+Built as (2026-12-15, module 1.3.0; docs/APP-API.md has the details): `GET shared` gives the shared **folders** as a tree (`parentId` inside what is
+shared) and every shared note with the `folderId` of its shared folder; `GET notes/{id}/shares` and `GET folders/{id}/shares`; `POST shares` with `kind`
+`person` (the exact sign-in name) or `link` (password, last day, downloads, label); `PUT shares/{id}` changes only what it names; `DELETE shares/{id}`.
+One resource for both kinds instead of `shares` + `links`. The rules are one set for the page and the API: `ShareService.SaveAsync`/`StopAsync` (the page
+Shares/Edit calls them too). `GET me` names the server (`server: { name, kind }`) and the `features`.
 
 The desktop shows a *Freigeben* dialog (person or link, as the browser's Sharing tab), a group *Mit mir geteilt* (notes and folders, read only or
 editable as the share says, opened from the API and never files in the notes folder: D3) and *Von mir geteilt*. A library *Dieser Computer* has no sharing.
@@ -266,7 +264,8 @@ In every case the desktop resolves `note:ID` links (open the note, *Linked notes
 
 5a. **The standalone shell**: device sign-in, `/Account/Apps`, `NoteApi` at `/api/apps/v1` (tests as MatDo's `AppApiTests`). **Built 2026-12-15** (docs/APP-API.md,
     `DeviceSignInTests`); the device tables have no foreign key to `User` and a restore disconnects every app (an old backup must still restore).
-5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up).
+5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up). **Built 2026-12-15** (module 1.3.0,
+    `AppApiTests`); MatCloud#9 takes 1.3.0 when it is rebased.
 5c. **The desktop client** (ThixNote, later MatNote Desktop): libraries (6.2), `NoteApiClient`, sharing (6.3), rich text as 6.4 decides, note links and
     parameters. Released before MatCloud switches (`Real-TTX/MatCloud#9`).
 6. Rollout as before; a Server library works as soon as the standalone MatNote with 5a is live (matnote.schmoldt.it), independent of MatCloud.

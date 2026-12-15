@@ -13,7 +13,7 @@ public sealed record ShareListItem(long Id, ShareKind Kind, string? WithUser, st
 /// Share a note or a folder (everything inside it) with one user or with anyone who has the link, or change or stop an existing share. Only the owner can.
 /// A user is found by the exact user name: there is no list of users to choose from (nobody sees who else uses the app).
 /// </summary>
-public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, ShareService shares, Clock clock, INoteHost host, PeopleService people) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, ShareService shares) : AppPageModel
 {
     public static Choice[] Kinds => [new("Link", Text.T("Shares.AnyoneWithLink"), Text.T("Shares.Edit.Kind.Link.Hint")), new("User", Text.T("Shares.Edit.Kind.User"), Text.T("Shares.Edit.Kind.User.Hint"))];
 
@@ -81,7 +81,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             AllowExport = share.AllowExport;
             Label = share.Label ?? string.Empty;
             HasPassword = share.PasswordHash is not null;
-            Until = share.ExpiresDate is { } end ? clock.ToLocal(end.AddSeconds(-1)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            Until = shares.UntilOf(share) ?? string.Empty;
             if (share.SharedWithUserId is { } uid)
             {
                 UserName = await db.People.AsNoTracking().Where(u => u.Id == uid).Select(u => u.Username).FirstOrDefaultAsync() ?? string.Empty;
@@ -106,57 +106,15 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         }
 
         var kind = IsNew ? (Kind == "User" ? ShareKind.User : ShareKind.Link) : share!.Kind;
-        NotePerson? target = null;
-        if (kind == ShareKind.User && IsNew)
+        var request = new ShareRequest(kind, UserName, Permission == "Edit", Until, Password, RemovePassword, AllowExport, Label);
+        var outcome = await shares.SaveAsync(me.RequiredId, share, NoteId, FolderId, request, HttpContext.RequestAborted);
+        if (!outcome.Ok)
         {
-            var name = UserName.Trim();
-            if (name.Length == 0)
+            foreach (var (field, message) in outcome.Errors)
             {
-                ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.UserNameRequired"));
+                ModelState.AddModelError(field, message);
             }
-            else if (!ShareService.AllowLookup(me.RequiredId))
-            {
-                ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.TooManyTries"));
-            }
-            else
-            {
-                // the host names the one person (never a list): the standalone MatNote by the exact user name of an active account
-                target = await host.FindPersonAsync(name, HttpContext.RequestAborted);
-                if (target is null)
-                {
-                    ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.NoSuchUser"));
-                }
-                else if (target.Id == me.RequiredId)
-                {
-                    ModelState.AddModelError(nameof(UserName), Text.T("Shares.Edit.ThatIsYou"));
-                }
-            }
-        }
 
-        DateTime? expires = null;
-        if (Until.Length > 0)
-        {
-            if (!DateTime.TryParseExact(Until, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day))
-            {
-                ModelState.AddModelError(nameof(Until), Text.T("Shares.Edit.ChooseDate"));
-            }
-            else if (day.Date < clock.ToLocal(DateTime.UtcNow).Date)
-            {
-                ModelState.AddModelError(nameof(Until), Text.T("Shares.Edit.DayInPast"));
-            }
-            else
-            {
-                expires = clock.ToUtc(day.Date.AddDays(1));
-            }
-        }
-
-        if (kind == ShareKind.Link && Password.Length > 0 && Password.Length < 4)
-        {
-            ModelState.AddModelError(nameof(Password), Text.T("Shares.Edit.PasswordShort"));
-        }
-
-        if (!ModelState.IsValid)
-        {
             HasPassword = share?.PasswordHash is not null;
             if (share is { Kind: ShareKind.Link })
             {
@@ -167,43 +125,8 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
             return Page();
         }
 
-        if (target is not null)
-        {
-            // the person a share names gets a row in matnote."Person" (the share points to it)
-            await people.EnsureAsync(target, HttpContext.RequestAborted);
-        }
-
-        if (share is null)
-        {
-            // the same note or folder for the same person is one share: it is changed, not doubled
-            share = kind == ShareKind.User
-                ? await db.Shares.FirstOrDefaultAsync(s => s.Kind == ShareKind.User && s.SharedWithUserId == target!.Id && s.NoteId == NoteId && s.FolderId == FolderId)
-                : null;
-            if (share is null)
-            {
-                share = new Share { Kind = kind, OwnerId = me.RequiredId, NoteId = NoteId, FolderId = FolderId, SharedWithUserId = target?.Id };
-                db.Shares.Add(share);
-            }
-        }
-
-        share.Permission = kind == ShareKind.User && Permission == "Edit" ? SharePermission.Edit : SharePermission.Read;
-        share.ExpiresDate = expires;
-        share.Label = string.IsNullOrWhiteSpace(Label) ? null : Label.Trim();
-        if (kind == ShareKind.Link)
-        {
-            share.AllowExport = AllowExport;
-            if (RemovePassword)
-            {
-                share.PasswordHash = null;
-            }
-
-            if (Password.Length > 0)
-            {
-                share.PasswordHash = shares.HashPassword(Password);
-            }
-        }
-
-        await db.SaveChangesAsync();
+        share = outcome.Share!;
+        var target = outcome.Person;
         if (kind == ShareKind.Link)
         {
             Flash(IsNew ? Text.T("Shares.Edit.LinkReady") : Text.T("Shares.Edit.Saved"));
@@ -216,14 +139,11 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
     public async Task<IActionResult> OnPostDeleteAsync()
     {
-        var share = await db.Shares.FirstOrDefaultAsync(s => s.Id == Id && s.OwnerId == me.RequiredId);
-        if (share is null)
+        if (Id is not { } id || await shares.StopAsync(me.RequiredId, id, HttpContext.RequestAborted) is not { } share)
         {
             return NotFound();
         }
 
-        db.Shares.Remove(share);
-        await db.SaveChangesAsync();
         Flash(Text.T("Shares.Edit.Stopped"));
         return AfterChange(share);
     }

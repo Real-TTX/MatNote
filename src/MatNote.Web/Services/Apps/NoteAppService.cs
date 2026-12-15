@@ -16,9 +16,6 @@ public sealed record AppFolder(long Id, long? ParentId, string Name, string Revi
 /// <summary>What changed since a revision: the person's own notes and folders, those that went into the trash or away, and the revision to ask from next.</summary>
 public sealed record AppChanges(string Revision, bool More, IReadOnlyList<AppNote> Notes, IReadOnlyList<AppFolder> Folders, IReadOnlyList<long> DeletedNotes, IReadOnlyList<long> DeletedFolders);
 
-/// <summary>A note somebody shared with the person: who (the display name, nothing else) and what they may do.</summary>
-public sealed record AppSharedNote(long Id, string Title, string Type, string Owner, string Permission, string Revision);
-
 /// <summary>What an app sends to make or change a note. A field that is missing is not changed.</summary>
 public sealed record AppNoteInput(string? Title, string? Type, long? FolderId, bool? NoFolder, string? Content, string? Bytes, string? Base);
 
@@ -117,15 +114,6 @@ public sealed class NoteAppService(NoteDb db, CurrentPerson me, AccessService ac
     {
         var (note, _) = await access.FindNoteAsync(noteId);
         return note is null ? AppResult<AppNote>.NotFound() : AppResult<AppNote>.Ok((await RecordsAsync([note], ct))[0]);
-    }
-
-    public async Task<IReadOnlyList<AppSharedNote>> SharedAsync(CancellationToken ct = default)
-    {
-        var id = me.RequiredId;
-        var scope = await access.ScopeAsync();
-        var visible = await access.VisibleNotesAsync();
-        var shared = await visible.AsNoTracking().Where(n => n.OwnerId != id).Include(n => n.Owner).OrderBy(n => n.Title).ToListAsync(ct);
-        return shared.Select(n => new AppSharedNote(n.Id, n.Title, TypeName(n.Type), n.Owner?.DisplayName ?? string.Empty, scope.For(n) == Access.Edit ? "edit" : "read", RevisionOf(n.UpdateDate))).ToList();
     }
 
     public async Task<AppResult<AppNote>> CreateAsync(AppNoteInput input, CancellationToken ct = default)

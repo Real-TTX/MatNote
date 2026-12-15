@@ -18,5 +18,7 @@
   "Api.TitleTooLong": { "en": "The title is too long ({0} characters at most).", "de": "Der Titel ist zu lang (höchstens {0} Zeichen)." },
   "Api.TitleMissing": { "en": "Please give the note a title.", "de": "Bitte gib der Notiz einen Titel." },
   "Api.NameMissing": { "en": "Please enter a name.", "de": "Bitte gib einen Namen ein." },
-  "Api.NameTooLong": { "en": "The name is too long ({0} characters at most).", "de": "Der Name ist zu lang (höchstens {0} Zeichen)." }
+  "Api.NameTooLong": { "en": "The name is too long ({0} characters at most).", "de": "Der Name ist zu lang (höchstens {0} Zeichen)." },
+  "Api.ShareTarget": { "en": "Name a note or a folder of yours.", "de": "Gib eine deiner Notizen oder einen deiner Ordner an." },
+  "Api.ShareKind": { "en": "A share is with a person or a link.", "de": "Eine Freigabe geht an eine Person oder ist ein Link." }
 }

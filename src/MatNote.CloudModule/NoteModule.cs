@@ -49,6 +49,7 @@ public sealed class NoteModule : ICloudModule
         {
             o.BrowserApi = "/live/note";
             o.AppApi = "/api/v1/note";
+            o.ServerKind = "matcloud";
         });
         services.AddScoped<NoteCloudImport>();
         services.AddScoped<NotePersonFilter>();

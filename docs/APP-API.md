@@ -42,7 +42,7 @@ revision it saw as `base`; when the record changed since, the answer is 409 with
 
 | Call | What |
 | --- | --- |
-| `GET me` | `{ api: 1, person: { id, name }, maxUploadMb, types: ["markdown","text","protected"] }`. A MatCloud without MatNote's module answers 404: the app keeps the general sync. |
+| `GET me` | `{ api: 1, person: { id, name }, server: { name, kind: "matnote"\|"matcloud" }, maxUploadMb, types: ["markdown","text","protected"], features: ["shares","links","sharedFolders"] }`. `server.name` is the host of the public address (else of the request). A MatCloud without MatNote's module answers 404: the app keeps the general sync. An older MatNote has no `features`: the app hides sharing. |
 | `GET changes?since=<revision>` | The person's **own** notes and folders changed after `since` (all without it): `{ revision, more, notes: [note], folders: [folder], deletedNotes: [id], deletedFolders: [id] }`. At most 200 notes a page; `more: true` → ask again from `revision`. Deleted = in the trash (or a folder deleted with its tree). |
 | `GET ids` | `{ notes: [id], folders: [id] }` of the person now: what an app has that is not here went away (purged from the trash). |
 | `GET notes/{id}` | One note the person may read (their own or shared with them). |
@@ -51,7 +51,11 @@ revision it saw as `base`; when the record changed since, the answer is 409 with
 | `DELETE notes/{id}?base=` | Into MatNote's trash (the owner). |
 | `POST notes/{id}/protect` | `{ base, bytes }`: a Markdown or plain text note becomes protected (the owner; not with attachments). Its text, history and links go on the server. |
 | `POST notes/{id}/unprotect` | `{ base, content }`: removing the protection on purpose; the note becomes Markdown. |
-| `GET shared` | `{ notes: [{ id, title, type, owner, permission: "read"\|"edit", revision }] }`: notes others share with the person (owner = the display name only). Read and write them with `GET`/`PUT notes/{id}`; they never go into the notes folder (decision D3). |
+| `GET shared` | `{ folders: [{ id, parentId?, name, owner, permission }], notes: [{ id, folderId?, title, type, owner, permission: "read"\|"edit", revision }] }`: what others share with the person (owner = the display name only). A shared folder comes with its subfolders (`parentId` only inside what is shared); a note in one of them names it in `folderId`, a note shared alone has none. Read and write the notes with `GET`/`PUT notes/{id}`; they never go into the notes folder (decision D3). |
+| `GET notes/{id}/shares`, `GET folders/{id}/shares` | `{ shares: [share] }` of the person's own note or folder (404 for anything else). |
+| `POST shares` | `{ noteId \| folderId, kind: "person"\|"link", userName?, permission?: "read"\|"edit", until?, password?, allowDownload?, label? }` → 201 share. `person` needs the **exact** sign-in name (`userName`): an unknown one is 422 `userName` – MatNote never lists people. The same person again changes their share. `until` = the last day (`yyyy-MM-dd`, the server's zone). A link: `password` (4 characters at least), `allowDownload` (default true), `label` for the owner. Errors: 422 with `field` `userName`, `until`, `password`, `kind` or `noteId`. |
+| `PUT shares/{id}` | `{ permission?, until?, password?, removePassword?, allowDownload?, label? }` → share. Only what is in the body changes; `until: ""` = no end. The kind and the person stay. |
+| `DELETE shares/{id}` | Stops the share → 204 (404 when it is not the person's). |
 | `POST folders` | `{ name, parentId? }` → 201 folder. |
 | `PUT folders/{id}` | `{ base?, name?, parentId? \| top: true }` → folder (no folder into itself, at most 12 levels). |
 | `DELETE folders/{id}` | The folder, its subfolders and their notes into the trash. |
@@ -61,6 +65,8 @@ A **note**: `{ id, folderId (own notes only), title, type, content? (markdown, t
 `type` is one of `markdown`, `text`, `protected`, `richtext`, `docx`, `xlsx`, `pdf`, `file`; an app shows the last five in its list and opens them in the
 browser (decision D2). `hash` is ThixNote's content hash (ThixNote.Domain `NoteItems.HashOf`: SHA-256 hex of the UTF-8 text or of the encrypted bytes), so an
 app compares without reading. `source` is the device that wrote it last (`ANNA-PC`), none for a browser.
+A **share**: `{ id, kind: "person"|"link", noteId? | folderId?, userName?, name? (person: the sign-in name the owner typed, the display name), permission,
+until?, hasPassword, allowDownload, label?, url? (link), views }`. The rules are the page's (`ShareService`): only the owner shares, a person is named, never chosen.
 A **folder**: `{ id, parentId?, name, revision }`. Names and titles are free text; the app makes file names of them (ThixNote: `SanitizeTitle`,
 `MakeUniquePath`) and keeps which file is which id.
 
