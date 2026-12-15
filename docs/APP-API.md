@@ -8,7 +8,7 @@ The API ThixNote (MatNote's desktop client) speaks to MatNote (docs/CLOUD-MODULE
 | Host | Address | Sign-in |
 | --- | --- | --- |
 | MatCloud (module `note`) | `<cloud>/api/v1/note/…` | MatCloud's device token of the app `note` (Konto › Geräte), the guard `IDeviceRoutes.ForApp` |
-| Standalone MatNote | not mapped yet | a device sign-in of the standalone shell comes later (decision D7) |
+| Standalone MatNote | `<server>/api/apps/v1/…` (planned, CLOUD-MODULE.md 6.1) | the shell's device sign-in (`device/start`, `device/poll`, `/Account/Apps`), as MatDo's |
 
 The person is the host's account of the device. Answers are JSON (camelCase, nulls left out). Errors: `{ "error", "message", "field"?, "current"? }` with 404
 (not there, or not the person's: the same answer), 409 (changed meanwhile: `current` is the note or folder as it is now), 422 (a field is wrong: `field`).

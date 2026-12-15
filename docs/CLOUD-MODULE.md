@@ -192,9 +192,80 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 | --- | --- | --- |
 | D1 | MatNote's pages are English; MatCloud's UI is German. | MatNote gets a text catalog (English and German, as MatDo's) before MatCloud takes the module; the language comes from the host (`de` in MatCloud). |
 | D2 | MatNote's types ThixNote cannot edit (rich text, Word, Excel, PDF, files): what does ThixNote do with them? | ThixNote lists them in its library (title, type) and opens them in the browser; it never writes them into the notes folder (a converted copy would lose formatting on the way back). |
-| D3 | Notes others share with the person, in ThixNote? | A group "Mit mir geteilt" in the library, from the API, read only or editable as the share says; never files in the notes folder. |
+| D3 | Notes others share with the person, in ThixNote? | A group "Mit mir geteilt" in the library, from the API, read only or editable as the share says; never files in the notes folder. **Widened 2026-12-15 (section 6):** the desktop also shares (with a person, by link) and sees shared folders. |
 | D4 | A link share of a protected note? | Title, lock and (if the share allows exports) the protected file to download; the visitor's browser does not decrypt it. |
 | D5 | Attachments on a protected note? | Refused while it is protected (they would not be encrypted). |
 | D6 | Which notes can be protected, and what does removing it give? | Markdown and plain text; removing gives Markdown (ThixNote's rule). Rich text cannot be protected. |
-| D7 | Can ThixNote also sync with a standalone MatNote (not MatCloud)? | Yes, later, with the same app API and a device sign-in of the standalone shell (as MatDo's); MatCloud first. |
+| D7 | Can ThixNote also sync with a standalone MatNote (not MatCloud)? | **Decided 2026-12-15: yes, from the start, as MatDo does** – a library on a Server (a standalone MatNote) or in MatCloud, side by side (section 6). |
 | D8 | Naming: Matthix.Apps `docs/NAMING.md` says a client of a Mat web app carries the Mat name. | ThixNote becomes "MatNote" for the desktop (repository `MatNoteDesktop`), "Desktop" only under About – a follow-up for the catalog, not part of this work. |
+| D9 | MatNote's rich text notes on the desktop (the owner's prompt collection on matnote.schmoldt.it: 91 notes, all rich text, 56 with links, read 2026-12-15) – D2 opens them in the browser only. | Open (section 6.4). |
+
+## 6. Server or MatCloud, as MatDo (decided 2026-12-15)
+
+The owner wants MatNote to work like MatDo: the desktop app connects either to **a MatNote server** (a standalone MatNote, e.g. matnote.schmoldt.it) or
+to **MatCloud**, and sharing works in both. This replaces "MatCloud first, standalone later" (D7).
+
+### 6.1 One API, two hosts
+
+MatNote's API for apps (docs/APP-API.md) already lives in the product (`MatNote.Web`), so both hosts answer the same calls – only the address and the
+sign-in differ, as with MatDo (`MatDo.Web` = the API, `src/MatDo` = the device sign-in):
+
+| Host | Address | Sign-in |
+| --- | --- | --- |
+| MatCloud (module `note`) | `<cloud>/api/v1/note/…` | MatCloud's device sign-in (Konto › Geräte), as today |
+| Standalone MatNote | `<server>/api/apps/v1/…` | **new in the shell**: `device/start` + `device/poll` (code in the browser, RFC 8628 in short), the page `/Account/Apps/Link` where the person allows the code, `/Account/Apps` "Connected apps" with *Disconnect*; tokens `mno_…`, only their SHA-256 kept; rate limits as MatDo's. Ported from MatDo's `DeviceSignInApi`, `AppDeviceService`, `Pages/Account/Apps` – the shell's, never the product's (PRODUCT-MODULES.md section 3). |
+
+The shell maps `NoteApi` behind its token guard; the person is the token's `User`. `GET me` gains `server: { name, kind: "matnote" | "matcloud" }` so
+the app can show where it is connected.
+
+### 6.2 The desktop app: libraries side by side (Matthix.Apps docs/CONNECTIONS.md)
+
+As MatDo's lists, a person has one or more **libraries** ("Bibliothek"), each in one place, and switches between them in the title bar:
+
+| Kind | What it is |
+| --- | --- |
+| **Dieser Computer** | the notes folder as today (`.md`, `.txt`, `.txts`), no account; a folder on an NAS works the same way |
+| **Server** | a MatNote server; "Server verbinden" → address → sign-in in the browser |
+| **MatCloud** | "Mit MatCloud synchronisieren" → sign-in in the browser (or the handover of MatLauncher) |
+
+A Server or MatCloud library keeps its own local folder (one per library, under the app's data folder or a folder the person picks) and syncs it with
+the same client (1.3): the code is one `NoteApiClient` with a base address and a token, not a class per host. The old general sync of `note` is only read
+once through `legacy-ids` (1.4). The settings call the section **Verbindungen**; *Trennen* removes a library from this computer and leaves the notes on
+the server.
+
+### 6.3 Sharing from the desktop
+
+MatNote's rules stay (privacy is the product): a person is named by their exact sign-in name, the app never gets a list of people, a shared note shows
+only the sharer's display name. The API gains:
+
+| Call | What |
+| --- | --- |
+| `GET shared` | widened: shared **folders** too (`{ folders: [{ id, name, owner, permission }] }`, their notes through `GET folders/{id}/notes`) |
+| `GET notes/{id}/shares`, `GET folders/{id}/shares` | the shares of the person's own note or folder: with people (sign-in name as the owner typed it, permission) and links (label, address, end, password yes/no, downloads) |
+| `POST shares` | `{ noteId \| folderId, userName, permission: "read" \| "edit" }`; an unknown name answers 422 `userName` with the same sentence as a name that cannot be shared with (no hint that a person exists) |
+| `POST links` | `{ noteId \| folderId, label?, password?, endsAt?, allowDownload }` → the link share with its address |
+| `PUT shares/{id}`, `DELETE shares/{id}`, `PUT links/{id}`, `DELETE links/{id}` | change and stop |
+
+The desktop shows a *Freigeben* dialog (person or link, as the browser's Sharing tab), a group *Mit mir geteilt* (notes and folders, read only or
+editable as the share says, opened from the API and never files in the notes folder: D3) and *Von mir geteilt*. A library *Dieser Computer* has no sharing.
+
+### 6.4 Rich text on the desktop (D9)
+
+The owner's collection is rich text with links; under D2 the desktop would only list it. Options:
+
+1. **Convert to Markdown** on the server (a one-time action per note or folder; links become `[Title](note:ID)`, which Markdown notes already know). The
+   desktop then has them as `.md` files. Loses what Markdown has no form for (underline, colours of a table).
+2. **A rich text editor in the desktop app** (Avalonia): the note stays rich text; the local file is the sanitized HTML (`.html`). Most work.
+3. **Read only on the desktop**: rendered, copy with parameters, edit in the browser.
+
+Recommended: 3 at first (copy and parameters are what a prompt collection needs), 1 as an action the person may take, 2 only if it is missed.
+
+In every case the desktop resolves `note:ID` links (open the note, *Linked notes in the text*) and asks for `{{parameters}}` when copying, as the browser.
+
+### 6.5 Steps (replace step 5 of section 3)
+
+5a. **The standalone shell**: device sign-in, `/Account/Apps`, `NoteApi` at `/api/apps/v1` (tests as MatDo's `AppApiTests`).
+5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up).
+5c. **The desktop client** (ThixNote, later MatNote Desktop): libraries (6.2), `NoteApiClient`, sharing (6.3), rich text as 6.4 decides, note links and
+    parameters. Released before MatCloud switches (`Real-TTX/MatCloud#9`).
+6. Rollout as before; a Server library works as soon as the standalone MatNote with 5a is live (matnote.schmoldt.it), independent of MatCloud.
