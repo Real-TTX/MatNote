@@ -42,7 +42,8 @@ public sealed class ReferenceModel(AccessService access, NoteService notes, Curr
                 return BadRequest(new { ok = false, error = Text.T("Notes.Reference.TitleRequired", NoteService.MaxTitleLength) });
             }
 
-            target = new Note { OwnerId = me.RequiredId, Type = NoteType.RichText, Title = name, CreateUserId = me.RequiredId };
+            // a new note is Markdown (the default type, docs/CLOUD-MODULE.md 6.4)
+            target = new Note { OwnerId = me.RequiredId, Type = NoteType.Markdown, Title = name, CreateUserId = me.RequiredId };
             created = true;
         }
 

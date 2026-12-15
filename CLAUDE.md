@@ -84,6 +84,11 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   `Product/TextCatalogTests`: every key in both languages, one file per key, same placeholders, every key used exists and every key exists for a use, and a
   scan of the product's cshtml for English of its own (text nodes and the attributes a person reads). Names the exporter writes and the importer reads back
   (`<Note> - attachments/`, `matnotes-folder.json`) and file-format structure stay English.
+- **Convert to Markdown** (docs/CLOUD-MODULE.md 6.4, D9): `Services/MarkdownConversion.cs` – the owner's rich text note (Notes/View, handler ConvertMarkdown) or every
+  rich text note of a folder and its subfolders (Folders/Edit, a card when there are any) becomes Markdown through the export's model
+  (`DocMarkdown.Render(doc, noteLinks: true)`: note links stay `[Title](note:ID)`); the rich text is kept first as a version `VersionKind.BeforeConversion`.
+  A version keeps the type of its state (`NoteVersion.Type`, null = older rows: the note's type); putting one back puts its type back. **Markdown is the
+  default type of a new note** (Notes/Edit, and the new note of "Add to a note").
 - **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's
   `NoteData`) become the person's folders, Markdown/plain text/protected notes, with the item's time, once per person and source (`matnote."NoteImport"`), the old keys
   in `matnote."LegacyId"` for 90 days (the housekeeping forgets them). Tombstones and the marker `"unprotected"` are not taken; what cannot be taken is counted.

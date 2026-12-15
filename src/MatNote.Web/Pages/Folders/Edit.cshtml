@@ -31,3 +31,19 @@
         }
     </mat-buttons>
 </form>
+
+@if (!Model.IsNew && Model.RichTextCount > 0)
+{
+    <form method="post" asp-page-handler="ConvertMarkdown" asp-route-id="@Model.Id">
+        <div class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("replace")<span class="mat-card__title">@L["Folders.Edit.ToMarkdown.Title"]</span></div>
+            <div class="mat-card__body">
+                <p>@(Model.RichTextCount == 1 ? L["Folders.Edit.ToMarkdown.TextOne"] : L["Folders.Edit.ToMarkdown.Text", Model.RichTextCount])</p>
+            </div>
+        </div>
+        <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--secondary" data-confirm="@(Model.RichTextCount == 1 ? L["Folders.Edit.ToMarkdown.ConfirmOne"] : L["Folders.Edit.ToMarkdown.Confirm", Model.RichTextCount])" data-confirm-ok="@L["Folders.Edit.ToMarkdown.Button"]">@Ui.Icon("replace")<span>@L["Folders.Edit.ToMarkdown.Button"]</span></button>
+        </div>
+    </form>
+}
+

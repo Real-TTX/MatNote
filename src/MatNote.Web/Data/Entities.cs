@@ -151,6 +151,9 @@ public enum VersionKind
 
     /// <summary>The state that a restore replaced.</summary>
     BeforeRestore = 2,
+
+    /// <summary>The rich text a conversion to Markdown replaced (docs/CLOUD-MODULE.md 6.4): putting it back makes the note rich text again.</summary>
+    BeforeConversion = 3,
 }
 
 /// <summary>An earlier state of a text note: its title and text as they were, who saved that state and when. Deleted for good together with the note.</summary>
@@ -163,6 +166,9 @@ public sealed class NoteVersion : Entity
     public string Title { get; set; } = string.Empty;
 
     public string Content { get; set; } = string.Empty;
+
+    /// <summary>The type of the note in this state; null for a version from before the types were kept (the type the note has now).</summary>
+    public NoteType? Type { get; set; }
 
     public VersionKind Kind { get; set; }
 

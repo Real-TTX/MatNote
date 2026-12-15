@@ -14,12 +14,12 @@ namespace MatNote.Pages.Notes;
 /// </summary>
 public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access, NoteService notes, FolderService folders, Clock clock, AttachmentService attachments) : AppPageModel
 {
-    /// <summary>The kinds of a new note, in the language of the request.</summary>
+    /// <summary>The kinds of a new note, in the language of the request. Markdown first: it is the default (docs/CLOUD-MODULE.md 6.4, D9), a file on every device.</summary>
     public static Choice[] Kinds =>
     [
+        new("Markdown", Text.T("Notes.Edit.Kind.Markdown"), Text.T("Notes.Edit.Kind.Markdown.About")),
         new("RichText", Text.T("Notes.Edit.Kind.RichText"), Text.T("Notes.Edit.Kind.RichText.About")),
         new("PlainText", Text.T("Notes.Edit.Kind.PlainText"), Text.T("Notes.Edit.Kind.PlainText.About")),
-        new("Markdown", Text.T("Notes.Edit.Kind.Markdown"), Text.T("Notes.Edit.Kind.Markdown.About")),
         new("File", Text.T("Notes.Edit.Kind.File"), Text.T("Notes.Edit.Kind.File.About")),
     ];
 
@@ -27,8 +27,8 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
     [BindProperty] public string Title { get; set; } = string.Empty;
 
-    /// <summary>For a new note: RichText, PlainText, Markdown or File (the type of a file comes from its name).</summary>
-    [BindProperty(SupportsGet = true)] public string Kind { get; set; } = "RichText";
+    /// <summary>For a new note: Markdown (the default), RichText, PlainText or File (the type of a file comes from its name).</summary>
+    [BindProperty(SupportsGet = true)] public string Kind { get; set; } = "Markdown";
 
     [BindProperty] public new string Content { get; set; } = string.Empty;
 
@@ -56,7 +56,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
 
     public Note? Existing { get; private set; }
 
-    public NoteType Type { get; private set; } = NoteType.RichText;
+    public NoteType Type { get; private set; } = NoteType.Markdown;
 
     public List<Choice> FolderChoices { get; private set; } = [];
 
@@ -102,7 +102,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
     /// <summary>A new note: the folder it starts in (the person's own, or a shared one they may edit) and the kind.</summary>
     private async Task<bool> PrepareNewAsync()
     {
-        Kind = Kinds.Any(k => k.Value == Kind) ? Kind : "RichText";
+        Kind = Kinds.Any(k => k.Value == Kind) ? Kind : "Markdown";
         if (Folder.Length > 0)
         {
             if (!long.TryParse(Folder, out var folderId))
@@ -228,7 +228,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, AccessService access,
         var isFile = IsNew ? Kind == "File" : !Ui.IsText(Type);
         if (IsNew && !isFile)
         {
-            Type = Kind switch { "PlainText" => NoteType.PlainText, "Markdown" => NoteType.Markdown, _ => NoteType.RichText };
+            Type = Kind switch { "PlainText" => NoteType.PlainText, "RichText" => NoteType.RichText, _ => NoteType.Markdown };
         }
 
         if (!isFile && Content.Length > NoteService.MaxTextLength)

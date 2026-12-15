@@ -10,7 +10,7 @@ namespace MatNote.Pages.Notes;
 public sealed record LinkedNote(long Id, string Title, NoteType Type);
 
 /// <summary>A note on a page: its text or file, what it links to, what links to it, and the actions (edit, copy, export, share, favorite).</summary>
-public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments) : AppPageModel
+public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments, MarkdownConversionService conversion) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
 
@@ -81,6 +81,18 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
         note.IsFavorite = !note.IsFavorite;
         await db.SaveChangesAsync();
         Flash(note.IsFavorite ? Text.T("Notes.View.Favorited") : Text.T("Notes.View.Unfavorited"));
+        return RedirectToPage(new { id = Id, embed = EmbedValue });
+    }
+
+    /// <summary>"Convert to Markdown" (docs/CLOUD-MODULE.md 6.4): the owner's rich text note becomes a Markdown note; the rich text stays in its history.</summary>
+    public async Task<IActionResult> OnPostConvertMarkdownAsync()
+    {
+        if (!await conversion.ConvertNoteAsync(Id))
+        {
+            return NotFound();
+        }
+
+        Flash(Text.T("Notes.View.ToMarkdown.Done"));
         return RedirectToPage(new { id = Id, embed = EmbedValue });
     }
 

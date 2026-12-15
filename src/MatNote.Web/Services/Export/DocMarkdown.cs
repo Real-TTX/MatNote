@@ -9,7 +9,8 @@ internal static partial class DocMarkdown
     [GeneratedRegex("^(\\s*)(?:(#{1,6}|[-+])(?=\\s|$)|(\\d+)([.)])(?=\\s)|(={3,}|-{3,})\\s*$)")]
     private static partial Regex BlockStart();
 
-    public static string Render(Doc doc)
+    /// <param name="noteLinks">Keep a link to another note as <c>[Title](note:42)</c> (the conversion of a rich text note into a Markdown note) instead of its text alone (an export).</param>
+    public static string Render(Doc doc, bool noteLinks = false)
     {
         var lines = new List<string>();
         if (doc.NeedsTitleHeading)
@@ -18,16 +19,16 @@ internal static partial class DocMarkdown
             lines.Add(string.Empty);
         }
 
-        lines.AddRange(Blocks(doc.Blocks));
+        lines.AddRange(Blocks(doc.Blocks, noteLinks));
         return string.Join("\n", lines).TrimEnd('\n') + "\n";
     }
 
-    private static List<string> Blocks(List<Block> blocks, bool inItem = false)
+    private static List<string> Blocks(List<Block> blocks, bool links, bool inItem = false)
     {
         var result = new List<string>();
         foreach (var block in blocks)
         {
-            var lines = One(block);
+            var lines = One(block, links);
             if (lines.Count == 0)
             {
                 continue;
@@ -44,14 +45,14 @@ internal static partial class DocMarkdown
         return result;
     }
 
-    private static List<string> One(Block block)
+    private static List<string> One(Block block, bool links)
     {
         switch (block)
         {
             case Heading h:
-                return [new string('#', Math.Clamp(h.Level, 1, 6)) + " " + InlineMd(h.Inlines).Replace("  \n", " ").Replace('\n', ' ')];
+                return [new string('#', Math.Clamp(h.Level, 1, 6)) + " " + InlineMd(h.Inlines, links).Replace("  \n", " ").Replace('\n', ' ')];
             case Para p:
-                return [.. InlineMd(p.Inlines).Split('\n').Select(EscapeLineStart)];
+                return [.. InlineMd(p.Inlines, links).Split('\n').Select(EscapeLineStart)];
             case CodeBlock c:
             {
                 var fence = new string('`', Math.Max(3, LongestRun(c.Text, '`') + 1));
@@ -61,15 +62,15 @@ internal static partial class DocMarkdown
             case Rule:
                 return ["---"];
             case Quote q:
-                return [.. Blocks(q.Blocks).Select(l => l.Length == 0 ? ">" : "> " + l)];
+                return [.. Blocks(q.Blocks, links).Select(l => l.Length == 0 ? ">" : "> " + l)];
             case ListBlock l:
-                return ListLines(l);
+                return ListLines(l, links);
             case TableBlock t:
-                return Table(t);
+                return Table(t, links);
             case Section s:
             {
                 var lines = new List<string> { "---", string.Empty, new string('#', s.Level) + " " + Escape(s.Title.Trim()).Replace('\n', ' '), string.Empty };
-                lines.AddRange(Blocks(s.Blocks));
+                lines.AddRange(Blocks(s.Blocks, links));
                 lines.Add(string.Empty);
                 lines.Add("---");
                 return lines;
@@ -82,7 +83,7 @@ internal static partial class DocMarkdown
         }
     }
 
-    private static List<string> ListLines(ListBlock list)
+    private static List<string> ListLines(ListBlock list, bool links)
     {
         var result = new List<string>();
         var n = list.Start;
@@ -90,7 +91,7 @@ internal static partial class DocMarkdown
         {
             var marker = list.Ordered ? $"{n++}. " : "- ";
             var pad = new string(' ', marker.Length);
-            var body = Blocks(item, true);
+            var body = Blocks(item, links, true);
             if (body.Count == 0)
             {
                 result.Add(marker.TrimEnd());
@@ -106,12 +107,12 @@ internal static partial class DocMarkdown
         return result;
     }
 
-    private static List<string> Table(TableBlock table)
+    private static List<string> Table(TableBlock table, bool links)
     {
         var lines = new List<string>();
         for (var r = 0; r < table.Rows.Count; r++)
         {
-            var cells = table.Rows[r].Select(c => InlineMd(c.Inlines, true).Replace("  \n", "<br>").Replace("\n", "<br>").Replace("|", "\\|"));
+            var cells = table.Rows[r].Select(c => InlineMd(c.Inlines, links, true).Replace("  \n", "<br>").Replace("\n", "<br>").Replace("|", "\\|"));
             lines.Add("| " + string.Join(" | ", cells) + " |");
             if (r == 0)
             {
@@ -156,7 +157,7 @@ internal static partial class DocMarkdown
         return best;
     }
 
-    private static string InlineMd(List<Inline> inlines, bool inTable = false)
+    private static string InlineMd(List<Inline> inlines, bool links, bool inTable = false)
     {
         var sb = new StringBuilder();
         var k = 0;
@@ -167,6 +168,21 @@ internal static partial class DocMarkdown
             {
                 sb.Append("  \n");
                 k++;
+                continue;
+            }
+
+            if (links && i.NoteId is { } noteId)
+            {
+                // a link to a note in the form Markdown notes know (MarkdownService.NoteToken): the text may hold no bracket of its own
+                var inner = new StringBuilder();
+                while (k < inlines.Count && !inlines[k].IsBreak && inlines[k].NoteId == noteId)
+                {
+                    inner.Append(Run(inlines[k] with { Href = null, NoteId = null }));
+                    k++;
+                }
+
+                var text = inner.ToString().Replace("\\[", "(").Replace("\\]", ")").Trim();
+                sb.Append('[').Append(text.Length == 0 ? noteId.ToString(System.Globalization.CultureInfo.InvariantCulture) : text).Append("](note:").Append(noteId).Append(')');
                 continue;
             }
 

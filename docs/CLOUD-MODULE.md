@@ -269,7 +269,8 @@ In every case the desktop resolves `note:ID` links (open the note, *Linked notes
     `DeviceSignInTests`); the device tables have no foreign key to `User` and a restore disconnects every app (an old backup must still restore).
 5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up). **Built 2026-12-15** (module 1.3.0,
     `AppApiTests`); MatCloud#9 takes 1.3.0 when it is rebased.
-5b2. **Convert to Markdown** (6.4) and Markdown as the default type of a new note: product, module version up.
+5b2. **Convert to Markdown** (6.4) and Markdown as the default type of a new note: product, module version up. **Built 2026-12-16** (module 1.4.0,
+    `MarkdownConversionService`, `MarkdownConversionTests`; a version keeps its type now: `NoteVersion.Type`, migration `VersionType`).
 5c. **The desktop client** (ThixNote, later MatNote Desktop): libraries (6.2), `NoteApiClient`, sharing (6.3), rich text as 6.4 decides, note links and
     parameters. Released before MatCloud switches (`Real-TTX/MatCloud#9`).
 6. Rollout as before; a Server library works as soon as the standalone MatNote with 5a is live (matnote.schmoldt.it), independent of MatCloud.

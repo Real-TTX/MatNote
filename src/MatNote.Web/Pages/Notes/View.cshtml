@@ -34,6 +34,12 @@
             {
                 <button type="button" class="@btn" data-duplicate="note:@note.Id" data-tip="@L["Notes.DuplicateTip"]">@Ui.Icon("layers")<span>@L["Common.Duplicate"]</span></button>
             }
+            @if (Model.IsOwner && note.Type == NoteType.RichText)
+            {
+                <form method="post" asp-page-handler="ConvertMarkdown" asp-route-id="@note.Id" asp-route-embed="@Model.EmbedValue" class="mn-inline-form">
+                    <button type="submit" class="@btn" data-tip="@L["Notes.View.ToMarkdown.Tip"]" data-confirm="@L["Notes.View.ToMarkdown.Confirm"]" data-confirm-ok="@L["Notes.View.ToMarkdown"]">@Ui.Icon("replace")<span>@L["Notes.View.ToMarkdown"]</span></button>
+                </form>
+            }
             @if (Model.IsOwner)
             {
                 <form method="post" asp-page-handler="Favorite" asp-route-id="@note.Id" asp-route-embed="@Model.EmbedValue" class="mn-inline-form">

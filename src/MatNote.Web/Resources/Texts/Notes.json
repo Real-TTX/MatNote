@@ -89,6 +89,10 @@
   "Notes.View.Export.Linked.None": { "en": "This note has no links to other notes.", "de": "Diese Notiz hat keine Links zu anderen Notizen." },
   "Notes.View.Export.Copy": { "en": "Copy to clipboard", "de": "In die Zwischenablage kopieren" },
   "Notes.View.Export.CopyTip": { "en": "Copy the export as text instead of downloading it", "de": "Den Export als Text kopieren, statt ihn herunterzuladen" },
+  "Notes.View.ToMarkdown": { "en": "Convert to Markdown", "de": "In Markdown umwandeln" },
+  "Notes.View.ToMarkdown.Tip": { "en": "Make this rich text note a Markdown note: the desktop app then has it as a .md file", "de": "Aus dieser Rich-Text-Notiz eine Markdown-Notiz machen: Die Desktop-App hat sie dann als .md-Datei" },
+  "Notes.View.ToMarkdown.Confirm": { "en": "Convert this note to Markdown? Headings, lists, bold, tables and links to notes keep their form. The rich text stays in the history and can be put back.", "de": "Diese Notiz in Markdown umwandeln? Überschriften, Listen, Fett, Tabellen und Links zu Notizen bleiben erhalten. Der Rich Text bleibt im Verlauf und lässt sich zurückholen." },
+  "Notes.View.ToMarkdown.Done": { "en": "The note is Markdown now. The rich text is in its history.", "de": "Die Notiz ist jetzt Markdown. Der Rich Text steht in ihrem Verlauf." },
   "Notes.View.Favorited": { "en": "Added to your favorites.", "de": "Zu deinen Favoriten hinzugefügt." },
   "Notes.View.Unfavorited": { "en": "Removed from your favorites.", "de": "Aus deinen Favoriten entfernt." },
 

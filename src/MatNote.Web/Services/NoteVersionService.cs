@@ -101,7 +101,7 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
             return;
         }
 
-        db.NoteVersions.Add(new NoteVersion { NoteId = note.Id, Title = title, Content = content, Kind = VersionKind.Auto, AuthorId = author, StateDate = stateDate, Size = content.Length });
+        db.NoteVersions.Add(new NoteVersion { NoteId = note.Id, Title = title, Content = content, Type = (NoteType)entry.Property(n => n.Type).OriginalValue!, Kind = VersionKind.Auto, AuthorId = author, StateDate = stateDate, Size = content.Length });
         await PruneAsync(note.Id);
     }
 
@@ -114,6 +114,7 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
             NoteId = note.Id,
             Title = note.Title,
             Content = note.Content,
+            Type = note.Type,
             Kind = VersionKind.Manual,
             Label = label,
             AuthorId = note.UpdateUserId ?? note.OwnerId,
@@ -133,7 +134,8 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
     /// </summary>
     public async Task<bool> PrepareRestoreAsync(Note note, NoteVersion version)
     {
-        if (version.Title == note.Title && version.Content == note.Content)
+        var type = version.Type ?? note.Type;
+        if (version.Title == note.Title && version.Content == note.Content && type == note.Type)
         {
             return false; // nothing to restore: it is the text of the note already
         }
@@ -143,6 +145,7 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
             NoteId = note.Id,
             Title = note.Title,
             Content = note.Content,
+            Type = note.Type,
             Kind = VersionKind.BeforeRestore,
             AuthorId = note.UpdateUserId ?? note.OwnerId,
             StateDate = note.UpdateDate,
@@ -151,7 +154,25 @@ public sealed class NoteVersionService(NoteDb db, CurrentPerson me)
         await db.SaveChangesAsync(); // the old state is kept before the note changes: the usual save then finds it as the last snapshot
         note.Title = version.Title;
         note.Content = version.Content;
+        note.Type = type;
         return true;
+    }
+
+    /// <summary>Keeps the rich text a conversion to Markdown is about to replace (docs/CLOUD-MODULE.md 6.4), so it can be put back. The caller saves the note.</summary>
+    public async Task KeepBeforeConversionAsync(Note note)
+    {
+        db.NoteVersions.Add(new NoteVersion
+        {
+            NoteId = note.Id,
+            Title = note.Title,
+            Content = note.Content,
+            Type = note.Type,
+            Kind = VersionKind.BeforeConversion,
+            AuthorId = note.UpdateUserId ?? note.OwnerId,
+            StateDate = note.UpdateDate,
+            Size = note.Content.Length,
+        });
+        await db.SaveChangesAsync(); // before the note changes: the usual save then finds it as the last snapshot
     }
 
     /// <summary>Keeps the history from growing without end: the oldest automatic versions go first, then the oldest of the ones somebody saved.</summary>

@@ -39,5 +39,6 @@
   "History.Who.Other": { "en": "Another editor", "de": "Eine andere Person" },
   "History.What.Manual": { "en": "Saved on purpose", "de": "Bewusst gespeichert" },
   "History.What.BeforeRestore": { "en": "Before an old version was put back", "de": "Bevor eine alte Version wiederhergestellt wurde" },
+  "History.What.BeforeConversion": { "en": "Rich text, before the conversion to Markdown", "de": "Rich Text, vor der Umwandlung in Markdown" },
   "History.What.Kept": { "en": "Kept before a change", "de": "Vor einer Änderung behalten" }
 }

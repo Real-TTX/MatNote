@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MatNote.Pages.Folders;
 
 /// <summary>Create or change a folder. Delete is here, not in the list (LIST-08).</summary>
-public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders) : AppPageModel
+public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders, MarkdownConversionService conversion) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long? Id { get; set; }
 
@@ -20,6 +20,20 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
     [BindProperty] public string Color { get; set; } = string.Empty;
 
     public bool IsNew => Id is null;
+
+    /// <summary>How many rich text notes are in this folder and its subfolders (they can become Markdown: docs/CLOUD-MODULE.md 6.4).</summary>
+    public int RichTextCount { get; private set; }
+
+    public async Task<IActionResult> OnPostConvertMarkdownAsync()
+    {
+        if (Id is not { } id || await conversion.ConvertFolderAsync(id) is not { } result)
+        {
+            return NotFound();
+        }
+
+        Flash(Text.T("Folders.Edit.ToMarkdown.Done", result.Converted, result.Left));
+        return RedirectToPage(new { id });
+    }
 
     public int NoteCount { get; private set; }
 
@@ -40,6 +54,7 @@ public sealed class EditModel(NoteDb db, CurrentPerson me, FolderService folders
             Name = folder.Name;
             Parent = folder.ParentId?.ToString() ?? string.Empty;
             Color = folder.Color ?? string.Empty;
+            RichTextCount = await conversion.CountInFolderAsync(folder.Id);
         }
 
         await PrepareAsync();

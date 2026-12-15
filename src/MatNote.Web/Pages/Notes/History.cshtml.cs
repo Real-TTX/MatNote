@@ -133,6 +133,7 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
         {
             VersionKind.Manual => string.IsNullOrWhiteSpace(v.Label) ? Text.T("History.What.Manual") : v.Label!,
             VersionKind.BeforeRestore => Text.T("History.What.BeforeRestore"),
+            VersionKind.BeforeConversion => Text.T("History.What.BeforeConversion"),
             _ => Text.T("History.What.Kept"),
         })).ToList();
 
@@ -148,9 +149,11 @@ public sealed class HistoryModel(CurrentPerson me, AccessService access, NoteVer
             return;
         }
 
-        PreviewHtml = preview.RenderText(new Note { Type = Note.Type, Content = SelectedVersion.Content }, noteId => To($"/Notes/View?id={noteId}{EmbedQuery}"));
+        // a version keeps the type it had (rich text before a conversion to Markdown); an older one has the note's
+        var type = SelectedVersion.Type ?? Note.Type;
+        PreviewHtml = preview.RenderText(new Note { Type = type, Content = SelectedVersion.Content }, noteId => To($"/Notes/View?id={noteId}{EmbedQuery}"));
         TitleBefore = SelectedVersion.Title != Note.Title ? SelectedVersion.Title : null;
-        var all = TextDiff.Lines(VersionText.Of(Note.Type, SelectedVersion.Content), VersionText.Of(Note.Type, Note.Content));
+        var all = TextDiff.Lines(VersionText.Of(type, SelectedVersion.Content), VersionText.Of(Note.Type, Note.Content));
         NoChanges = all is not null && all.All(l => l.Op == ' ') && TitleBefore is null;
         Changes = all is null ? null : TextDiff.Collapse(all);
     }
