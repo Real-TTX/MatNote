@@ -198,7 +198,7 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 | D6 | Which notes can be protected, and what does removing it give? | Markdown and plain text; removing gives Markdown (ThixNote's rule). Rich text cannot be protected. |
 | D7 | Can ThixNote also sync with a standalone MatNote (not MatCloud)? | **Decided 2026-12-15: yes, from the start, as MatDo does** – a library on a Server (a standalone MatNote) or in MatCloud, side by side (section 6). |
 | D8 | Naming: Matthix.Apps `docs/NAMING.md` says a client of a Mat web app carries the Mat name. | ThixNote becomes "MatNote" for the desktop (repository `MatNoteDesktop`), "Desktop" only under About – a follow-up for the catalog, not part of this work. |
-| D9 | MatNote's rich text notes on the desktop (the owner's prompt collection on matnote.schmoldt.it: 91 notes, all rich text, 56 with links, read 2026-12-15) – D2 opens them in the browser only. | Open (section 6.4). |
+| D9 | MatNote's rich text notes on the desktop (the owner's prompt collection on matnote.schmoldt.it: 91 notes, all rich text, 56 with links, read 2026-12-15) – D2 opens them in the browser only. | **Decided 2026-12-16: convert to Markdown**; Markdown is the default type of a new note (section 6.4). |
 
 ## 6. Server or MatCloud, as MatDo (decided 2026-12-15)
 
@@ -247,16 +247,19 @@ Shares/Edit calls them too). `GET me` names the server (`server: { name, kind }`
 The desktop shows a *Freigeben* dialog (person or link, as the browser's Sharing tab), a group *Mit mir geteilt* (notes and folders, read only or
 editable as the share says, opened from the API and never files in the notes folder: D3) and *Von mir geteilt*. A library *Dieser Computer* has no sharing.
 
-### 6.4 Rich text on the desktop (D9)
+### 6.4 Rich text on the desktop (D9, decided 2026-12-16)
 
-The owner's collection is rich text with links; under D2 the desktop would only list it. Options:
+What the owner's 91 notes use (read 2026-12-16): lists 75, headings 51, note links 56, bold 6, one table; no italic, underline, strike, colour, code or
+quote; 15 without any formatting. All of it has a Markdown form, so **the owner decided: convert to Markdown** (not "read only on the desktop", not a rich
+text editor in the desktop app), and **Markdown becomes the default type of a new note** (rich text stays a choice).
 
-1. **Convert to Markdown** on the server (a one-time action per note or folder; links become `[Title](note:ID)`, which Markdown notes already know). The
-   desktop then has them as `.md` files. Loses what Markdown has no form for (underline, colours of a table).
-2. **A rich text editor in the desktop app** (Avalonia): the note stays rich text; the local file is the sanitized HTML (`.html`). Most work.
-3. **Read only on the desktop**: rendered, copy with parameters, edit in the browser.
-
-Recommended: 3 at first (copy and parameters are what a prompt collection needs), 1 as an action the person may take, 2 only if it is missed.
+- **An action "Convert to Markdown"** for a rich text note and for a folder (with its subfolders), only for the owner, in the note's ribbon and on the folder
+  page: the text goes through the export's document model (the same as the `.md` export) into Markdown; a note link becomes `[Title](note:ID)` with the
+  same id (Markdown notes know that form: `MarkdownService`); headings, lists, bold and tables keep their form. The note keeps its id, title, folder, tags,
+  shares, attachments and history; the rich text before is kept as a version "before the conversion", so it can be put back. What has no Markdown form
+  (underline, colours) is said before the conversion, never dropped silently; a folder conversion says how many notes it changed and how many it left.
+- **The desktop** then has the converted notes as `.md` files like any other (1.3); D2 stays for what is still rich text, Word, Excel, PDF or a file.
+- Later, with the same Markdown: the Drive mirror the owner asked for (notes as `.md` on MatDrive, links as relative paths). Not part of this step.
 
 In every case the desktop resolves `note:ID` links (open the note, *Linked notes in the text*) and asks for `{{parameters}}` when copying, as the browser.
 
@@ -266,6 +269,7 @@ In every case the desktop resolves `note:ID` links (open the note, *Linked notes
     `DeviceSignInTests`); the device tables have no foreign key to `User` and a restore disconnects every app (an old backup must still restore).
 5b. **The API**: shares and links, shared folders, `me.server` (product, so both hosts get it; module version up). **Built 2026-12-15** (module 1.3.0,
     `AppApiTests`); MatCloud#9 takes 1.3.0 when it is rebased.
+5b2. **Convert to Markdown** (6.4) and Markdown as the default type of a new note: product, module version up.
 5c. **The desktop client** (ThixNote, later MatNote Desktop): libraries (6.2), `NoteApiClient`, sharing (6.3), rich text as 6.4 decides, note links and
     parameters. Released before MatCloud switches (`Real-TTX/MatCloud#9`).
 6. Rollout as before; a Server library works as soon as the standalone MatNote with 5a is live (matnote.schmoldt.it), independent of MatCloud.
