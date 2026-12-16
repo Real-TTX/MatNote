@@ -56,7 +56,7 @@ public static class NoteApi
             server = new { name = ServerName(host, http), kind = addresses.ServerKind },
             maxUploadMb = host.Limits.MaxUploadMb,
             types = new[] { "markdown", "text", "protected" },
-            features = new[] { "shares", "links", "sharedFolders" },
+            features = new[] { "shares", "links", "sharedFolders", "myShares" },
         }, Json));
 
         group.MapGet("/changes", async (NoteAppService app, string? since, CancellationToken ct) => Results.Json(await app.ChangesAsync(since, ct), Json));
@@ -70,6 +70,7 @@ public static class NoteApi
         // sharing the person's own notes and folders (docs/CLOUD-MODULE.md 6.3): with a person by the exact sign-in name, or by link
         group.MapGet("/notes/{id:long}/shares", async (HttpContext http, AppShareService app, long id, CancellationToken ct) => List(await app.ListAsync(id, null, Root(http), ct)));
         group.MapGet("/folders/{id:long}/shares", async (HttpContext http, AppShareService app, long id, CancellationToken ct) => List(await app.ListAsync(null, id, Root(http), ct)));
+        group.MapGet("/shares", async (HttpContext http, AppShareService app, CancellationToken ct) => Results.Json(new { shares = await app.MineAsync(Root(http), ct) }, Json));
         group.MapPost("/shares", async (HttpContext http, AppShareService app, [FromBody] AppShareInput input, CancellationToken ct) => Answer(await app.CreateAsync(input, Root(http), ct)));
         group.MapPut("/shares/{id:long}", async (HttpContext http, AppShareService app, long id, [FromBody] AppShareInput input, CancellationToken ct) => Answer(await app.UpdateAsync(id, input, Root(http), ct)));
         group.MapDelete("/shares/{id:long}", async (AppShareService app, long id, CancellationToken ct) => Answer(await app.DeleteAsync(id, ct)));

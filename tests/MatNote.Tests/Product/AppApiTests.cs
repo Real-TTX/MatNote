@@ -224,6 +224,13 @@ public sealed class AppApiTests
 
         var list = await client.GetFromJsonAsync<JsonElement>($"/api/apps/v1/notes/{noteId}/shares", Json);
         Assert.Equal(2, list.GetProperty("shares").GetArrayLength());
+        Assert.Contains("myShares", me.GetProperty("features").EnumerateArray().Select(f => f.GetString()));
+
+        // every share of the person's own, with the title of what is shared (newest first)
+        var mine = (await client.GetFromJsonAsync<JsonElement>("/api/apps/v1/shares", Json)).GetProperty("shares").EnumerateArray().ToList();
+        Assert.Equal([link.GetProperty("id").GetInt64(), person.GetProperty("id").GetInt64()], mine.Select(s => s.GetProperty("id").GetInt64()));
+        Assert.All(mine, s => Assert.Equal("Prompts", s.GetProperty("title").GetString()));
+        Assert.False(list.GetProperty("shares")[0].TryGetProperty("title", out _));
 
         // a change names only what changes; the password can go
         var linkId = link.GetProperty("id").GetInt64();
@@ -268,6 +275,11 @@ public sealed class AppApiTests
         Assert.Equal("read", folders["Alt"].GetProperty("permission").GetString());
         var item = Assert.Single(shared.GetProperty("notes").EnumerateArray());
         Assert.Equal(folders["Alt"].GetProperty("id").GetInt64(), item.GetProperty("folderId").GetInt64());
+
+        // a note in the trash: its share leaves the list of all shares
+        var current = await client.GetFromJsonAsync<JsonElement>($"/api/apps/v1/notes/{noteId}", Json);
+        Assert.True((await client.DeleteAsync($"/api/apps/v1/notes/{noteId}?base={current.GetProperty("revision").GetString()}")).IsSuccessStatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/apps/v1/shares", Json)).GetProperty("shares").EnumerateArray());
     }
 
     private static async Task<JsonElement> Post(HttpClient client, string url, object body)

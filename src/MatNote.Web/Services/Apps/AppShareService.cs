@@ -7,10 +7,11 @@ namespace MatNote.Services.Apps;
 /// <summary>
 /// A share of the person's own note or folder as the API for apps gives it (docs/APP-API.md): <see cref="Kind"/> <c>person</c> (with <see cref="UserName"/> as the
 /// owner typed it and the display name) or <c>link</c> (with its address, label, password yes/no, downloads, views). <see cref="Until"/> is the last day it works.
+/// <see cref="Title"/> (the note's title or the folder's name) only in the list of all the person's shares (<c>GET shares</c>).
 /// </summary>
 public sealed record AppShare(
     long Id, string Kind, long? NoteId, long? FolderId, string? UserName, string? Name, string Permission, string? Until, bool HasPassword, bool AllowDownload,
-    string? Label, string? Url, int Views);
+    string? Label, string? Url, int Views, string? Title = null);
 
 /// <summary>
 /// What an app sends to share or to change a share. To make one: <see cref="NoteId"/> or <see cref="FolderId"/>, <see cref="Kind"/> (<c>person</c> needs
@@ -48,6 +49,22 @@ public sealed class AppShareService(NoteDb db, CurrentPerson me, AccessService a
             .Where(s => s.OwnerId == id && (noteId != null ? s.NoteId == noteId : s.FolderId == folderId))
             .OrderByDescending(s => s.CreateDate).ToListAsync(ct);
         return AppResult<IReadOnlyList<AppShare>>.Ok(rows.Select(s => Map(s, requestRoot)).ToList());
+    }
+
+    /// <summary>
+    /// Every share of the person's own notes and folders ("Von mir geteilt" of an app), newest first, with the title of what is shared; a share of a note or folder
+    /// in the trash is left out (it works again when the note comes back).
+    /// </summary>
+    public async Task<IReadOnlyList<AppShare>> MineAsync(string requestRoot, CancellationToken ct = default)
+    {
+        var id = me.RequiredId;
+        var rows = await db.Shares.AsNoTracking().Include(s => s.SharedWithUser)
+            .Where(s => s.OwnerId == id
+                && ((s.NoteId != null && db.Notes.Any(n => n.Id == s.NoteId)) || (s.FolderId != null && db.Folders.Any(f => f.Id == s.FolderId))))
+            .OrderByDescending(s => s.CreateDate)
+            .Select(s => new { Share = s, Title = s.NoteId != null ? db.Notes.Where(n => n.Id == s.NoteId).Select(n => n.Title).FirstOrDefault() : db.Folders.Where(f => f.Id == s.FolderId).Select(f => f.Name).FirstOrDefault() })
+            .ToListAsync(ct);
+        return rows.Select(row => Map(row.Share, requestRoot) with { Title = row.Title }).ToList();
     }
 
     public async Task<AppResult<AppShare>> CreateAsync(AppShareInput input, string requestRoot, CancellationToken ct = default)
