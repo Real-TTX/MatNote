@@ -7,16 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MatNote.Services.Drive;
 
-/// <summary>What a run did (for the log: numbers only).</summary>
-public sealed record DriveSyncResult(int Created, int Written, int Moved, int Removed, int Kept);
+/// <summary>What a run did (for the log: numbers only): files made, written, moved and removed, changes of the Drive taken over, conflict copies, files MatNote cannot read.</summary>
+public sealed record DriveSyncResult(int Created, int Written, int Moved, int Removed, int Taken, int Conflicts, int Unreadable);
 
 /// <summary>
-/// Keeps the notes of one person as files in the folder of their Drive they chose (docs/DRIVE.md section 5; the direction MatNote → Drive). A run compares what should
+/// Keeps the notes of one person and the files in the folder of their Drive they chose the same (docs/DRIVE.md section 5). Every round first takes over what changed on the
+/// Drive (<c>DriveSync.Incoming.cs</c>), then writes what changed in MatNote (this file). A run compares what should
 /// be there (<see cref="NoteFileTree"/>, <see cref="NoteFileLinks"/>) with what is there and does what is missing; every step is written down at once, so a run that
-/// was cut off goes on where it was, and a run without a change does nothing. What is not MatNote's is never touched: a file of somebody else keeps its name, a file
-/// whose text was changed on the Drive is not written over, and a directory goes only when it is empty.
+/// was cut off goes on where it was, and a run without a change does nothing. What is no note is never touched: such a file keeps its name, and a directory goes only when
+/// it is empty.
 /// </summary>
-public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection connection)
+public sealed partial class DriveSync(NoteDb db, IDriveClient drive, DriveConnection connection, NoteService noteService, ProtectedNotes protectedNotes, FolderService folderService)
 {
     /// <summary>More files than this, or more than half of at least <see cref="ManyOf"/>, never go at once without asking.</summary>
     public const int ManyRemovals = 20;
@@ -34,7 +35,16 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
     /// <summary>What is on the Drive: everything in MatNote's directories, and MatNote's items wherever they are.</summary>
     private Dictionary<long, DriveEntry> _there = [];
     private List<DriveFile> _files = [];
-    private int _created, _written, _moved, _removed;
+
+    /// <summary>The rows of notes that are in the trash on both sides.</summary>
+    private List<DriveFile> _gone = [];
+
+    /// <summary>Files MatNote made whose row does not name them yet.</summary>
+    private readonly HashSet<long> _own = [];
+
+    /// <summary>The folders of MatNote that are directories.</summary>
+    private HashSet<long> _liveFolders = [];
+    private int _created, _written, _moved, _removed, _taken, _conflicts;
 
     private sealed record NoteRow(long Id, long? FolderId, string Title, NoteType Type, DateTime UpdateDate);
 
@@ -52,7 +62,8 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
     /// <summary>The run. A <see cref="DriveException"/> goes to the caller (it tries again later); a question to the person is written into the connection.</summary>
     public async Task<DriveSyncResult> RunAsync(CancellationToken ct)
     {
-        _files = await db.DriveFiles.Where(f => f.ConnectionId == connection.Id).ToListAsync(ct);
+        var rows = await db.DriveFiles.Where(f => f.ConnectionId == connection.Id).ToListAsync(ct);
+        (_files, _gone) = (rows.FindAll(f => !f.IsGone), rows.FindAll(f => f.IsGone));
         try
         {
             if (connection.State == DriveState.Leaving)
@@ -75,6 +86,9 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             connection.LastSyncDate = DateTime.UtcNow;
             connection.AllowRemovals = false;
             connection.AllowOverwrite = false;
+            connection.AllowNoteRemovals = false;
+            connection.RemakeFiles = false;
+            connection.AllowArrivals = false;
         }
         catch (StopException stop) when (stop.Problem != DriveProblem.None)
         {
@@ -99,7 +113,7 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         return new[] { note, folder }.Max() ?? DateTime.UnixEpoch;
     }
 
-    private DriveSyncResult Result() => new(_created, _written, _moved, _removed, _files.Count(f => f.IsChanged));
+    private DriveSyncResult Result() => new(_created, _written, _moved, _removed, _taken, _conflicts, _files.Count(f => f.IsChanged));
 
     // ------------------------------------------------------------------------------------------------------------------------ one round
 
@@ -112,24 +126,23 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             throw new StopException(DriveProblem.FolderGone);
         }
 
+        await LookAsync(ct);
+        await PendingAsync(ct);
+        await IncomingAsync(ct);
+
         var folders = await FoldersAsync(ct);
-        var inScope = folders.Select(f => f.Id).ToHashSet();
-        var notes = (await db.Notes.AsNoTracking().Where(n => n.OwnerId == connection.PersonId && Kinds.Contains(n.Type))
-                .OrderBy(n => n.Title).ThenBy(n => n.Id)
-                .Select(n => new NoteRow(n.Id, n.FolderId, n.Title, n.Type, n.UpdateDate)).ToListAsync(ct))
-            .Where(n => connection.FolderId is null || n.FolderId == connection.FolderId || (n.FolderId is { } f && inScope.Contains(f)))
-            .ToList();
+        var inScope = _liveFolders;
+        var notes = await NotesAsync(folders, ct);
 
         // nothing goes before the person agreed, when it is a lot
         var wanted = notes.Select(n => n.Id).ToHashSet();
         var gone = _files.Where(f => f.NoteId is { } id && !wanted.Contains(id)).ToList();
         var known = _files.Count(f => f.NoteId is not null);
-        if (!connection.AllowRemovals && (gone.Count > ManyRemovals || (gone.Count >= ManyOf && gone.Count * 2 > known)))
+        if (!connection.AllowRemovals && IsMany(gone.Count, known))
         {
             throw new StopException(DriveProblem.ManyRemovals, gone.Count);
         }
 
-        await LookAsync(ct);
         foreach (var file in gone)
         {
             await RemoveAsync(file, ct);
@@ -144,8 +157,7 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             }
         }
 
-        var links = (await db.NoteLinks.AsNoTracking().Where(l => db.Notes.Any(n => n.Id == l.SourceNoteId && n.OwnerId == connection.PersonId)).ToListAsync(ct))
-            .ToLookup(l => l.SourceNoteId, l => l.TargetNoteId);
+        var links = await LinksAsync(ct);
         var again = false;
         var done = 0;
         foreach (var note in notes)
@@ -175,6 +187,7 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         var all = await db.Folders.AsNoTracking().Where(f => f.OwnerId == connection.PersonId).Select(f => new ArchiveFolder(f.Id, f.ParentId, f.Name, f.Color)).ToListAsync(ct);
         if (connection.FolderId is not { } root)
         {
+            _liveFolders = [.. all.Select(f => f.Id)];
             return all;
         }
 
@@ -184,28 +197,107 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         }
 
         var inside = FolderTree.SelfAndDescendants([.. all.Select(f => new FolderRef(f.Id, f.ParentId))], root).ToHashSet();
-        return [.. all.Where(f => f.Id != root && inside.Contains(f.Id))];
+        var below = all.Where(f => f.Id != root && inside.Contains(f.Id)).ToList();
+        _liveFolders = [.. below.Select(f => f.Id)];
+        return below;
     }
 
-    /// <summary>What is in the directories MatNote has on the Drive, and where its items are that are not in them (moved away; what is in the trash or gone is missing).</summary>
+    /// <summary>The notes that are files.</summary>
+    private async Task<List<NoteRow>> NotesAsync(List<ArchiveFolder> folders, CancellationToken ct)
+    {
+        var inScope = folders.Select(f => f.Id).ToHashSet();
+        return [.. (await db.Notes.AsNoTracking().Where(n => n.OwnerId == connection.PersonId && Kinds.Contains(n.Type))
+                .OrderBy(n => n.Title).ThenBy(n => n.Id)
+                .Select(n => new NoteRow(n.Id, n.FolderId, n.Title, n.Type, n.UpdateDate)).ToListAsync(ct))
+            .Where(n => connection.FolderId is null || n.FolderId == connection.FolderId || (n.FolderId is { } f && inScope.Contains(f)))];
+    }
+
+    /// <summary>Everything below the chosen folder, without what is hidden. An item of MatNote that is not there is missing: in the trash, gone, or moved out of the folder.</summary>
     private async Task LookAsync(CancellationToken ct)
     {
         _there = [];
-        foreach (var directory in _files.Where(f => f.FolderId is not null).Select(f => f.ItemId).Prepend(connection.RootItemId))
+        var directories = new Queue<long>([connection.RootItemId]);
+        var looked = new HashSet<long>();
+        async Task WalkAsync()
         {
-            foreach (var entry in await drive.ListAsync(directory, ct) ?? [])
+            while (directories.TryDequeue(out var directory))
             {
-                _there[entry.Id] = entry;
+                if (!looked.Add(directory))
+                {
+                    continue;
+                }
+
+                if (looked.Count > MaxDirectories)
+                {
+                    throw new StopException(DriveProblem.TooManyDirectories, MaxDirectories);
+                }
+
+                foreach (var entry in await drive.ListAsync(directory, ct) ?? [])
+                {
+                    if (!IsHidden(entry.Name) || IsOurs(entry.Id))
+                    {
+                        _there[entry.Id] = entry;
+                        if (entry.IsFolder)
+                        {
+                            directories.Enqueue(entry.Id);
+                        }
+                    }
+                }
             }
         }
 
-        foreach (var file in _files.Where(f => !_there.ContainsKey(f.ItemId)))
+        await WalkAsync();
+
+        // an item that was moved while this looked around is in neither place: asked by itself before it counts as missing
+        foreach (var file in _files.Where(f => f.ItemId > 0 && !_there.ContainsKey(f.ItemId)).ToList())
         {
-            if (await drive.GetAsync(file.ItemId, ct) is { IsTrashed: false } elsewhere)
+            if (!_there.ContainsKey(file.ItemId) && await drive.GetAsync(file.ItemId, ct) is { IsTrashed: false, ParentId: { } parent } moved && looked.Contains(parent))
             {
-                _there[elsewhere.Id] = elsewhere;
+                _there[moved.Id] = moved;
+                if (moved.IsFolder)
+                {
+                    directories.Enqueue(moved.Id);
+                    await WalkAsync();
+                }
             }
         }
+    }
+
+    /// <summary>What a run that was cut off had begun to write: done, or not.</summary>
+    private async Task PendingAsync(CancellationToken ct)
+    {
+        foreach (var file in _files.Where(f => f.PendingSha256.Length > 0).ToList())
+        {
+            if (file.ItemId > 0)
+            {
+                // written: the rest of the row stays as it was, so the note counts as changed since and is compared once more
+                if (_there.TryGetValue(file.ItemId, out var entry) && entry.Sha256 == file.PendingSha256)
+                {
+                    file.Sha256 = file.PendingSha256;
+                }
+
+                else if (file.IsReadable && _there.Values.FirstOrDefault(e => !e.IsFolder && e.Sha256 == file.PendingSha256 && TypeOf(e.Name) == NoteType.Protected && !IsOurs(e.Id)) is { } secret)
+                {
+                    _own.Add(secret.Id); // the protected file of a note whose readable one still has to go
+                }
+
+                file.PendingSha256 = string.Empty;
+            }
+            else if (_there.Values.FirstOrDefault(e => !e.IsFolder && e.ParentId == file.ParentItemId && e.Name == file.Name && e.Sha256 == file.PendingSha256 && !IsOurs(e.Id)) is { } made)
+            {
+                file.ItemId = made.Id;
+                file.Sha256 = file.PendingSha256;
+                file.NoteHash = "?"; // compared once more with the note
+                file.PendingSha256 = string.Empty;
+            }
+            else
+            {
+                db.DriveFiles.Remove(file);
+                _files.Remove(file);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     private NoteFileTree Build(List<ArchiveFolder> folders, List<NoteRow> notes)
@@ -213,19 +305,26 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         var mine = _files.Select(f => f.ItemId).ToHashSet();
         var directories = _files.Where(f => f.FolderId is not null).ToDictionary(f => f.ItemId, f => f.FolderId!.Value);
         directories[connection.RootItemId] = 0;
-        var placedFolders = _files.Where(f => f.FolderId is not null).ToDictionary(f => f.FolderId!.Value, f => f.Name);
-        var placedNotes = _files.Where(f => f.NoteId is not null).ToDictionary(f => f.NoteId!.Value, f => f.Name);
+        var placedFolders = _files.Where(f => f.FolderId is not null).ToDictionary(f => f.FolderId!.Value);
+        var placedNotes = _files.Where(f => f.NoteId is not null).ToDictionary(f => f.NoteId!.Value);
+
+        // a name stays as long as the title does, however it came about (a number, a name given on the Drive that MatNote would spell in another way)
+        var folderNames = folders.Where(f => placedFolders.TryGetValue(f.Id, out var row) && (row.Title == f.Name || NoteFileTree.Fits(row.Name, FileNames.Safe(f.Name, "folder"), directory: true)))
+            .ToDictionary(f => f.Id, f => placedFolders[f.Id].Name);
+        var noteNames = notes.Where(n => placedNotes.TryGetValue(n.Id, out var row)
+                && ((row.Title == n.Title && TypeOf(row.Name) == n.Type) || NoteFileTree.Fits(row.Name, NameOf(n), directory: false)))
+            .ToDictionary(n => n.Id, n => placedNotes[n.Id].Name);
 
         // a name of somebody else is taken – unless the item may turn out to be the note or folder itself (a run that was cut off, a Drive that is connected again)
         var newFolders = folders.Where(f => !placedFolders.ContainsKey(f.Id)).Select(f => FileNames.Key(FileNames.Safe(f.Name, "folder"))).ToHashSet();
         var newNotes = notes.Where(n => !placedNotes.ContainsKey(n.Id)).Select(NameOf).ToList();
         var foreign = _there.Values
-            .Where(e => !mine.Contains(e.Id) && e.ParentId is { } parent && directories.ContainsKey(parent))
+            .Where(e => !mine.Contains(e.Id) && !_own.Contains(e.Id) && e.ParentId is { } parent && directories.ContainsKey(parent))
             .Where(e => e.IsFolder ? !newFolders.Contains(FileNames.Key(e.Name)) : !newNotes.Any(n => NoteFileTree.Fits(e.Name, n, directory: false)))
             .Select(e => (Folder: directories[e.ParentId!.Value], e.Name))
             .Concat(_blocked.Select(b => (b.Folder, Name: b.Key)))
             .ToLookup(x => x.Folder, x => x.Name);
-        return NoteFileTree.Build(folders, connection.FolderId, notes.Select(n => new TreeNote(n.Id, n.FolderId, NameOf(n))), new TreeNames(placedFolders, placedNotes, foreign));
+        return NoteFileTree.Build(folders, connection.FolderId, notes.Select(n => new TreeNote(n.Id, n.FolderId, NameOf(n))), new TreeNames(folderNames, noteNames, foreign));
     }
 
     private static string NameOf(NoteRow note)
@@ -240,12 +339,12 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         var file = _files.FirstOrDefault(f => f.FolderId == folder.Id);
         if (file is not null && _there.TryGetValue(file.ItemId, out var entry))
         {
-            return !await PutAsync(file, entry, place, ct);
+            return !await PutAsync(file, entry, place, folder.Name, ct);
         }
 
         if (file is not null)
         {
-            await ForgetAsync(file, ct); // somebody deleted it on the Drive: it is made again
+            await ForgetAsync(file, ct); // deleted on the Drive, but something is still in it: it is made again
         }
 
         if (await OtherAtAsync(place, ct) is { } other)
@@ -255,7 +354,7 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
                 return Block(place);
             }
 
-            await AddAsync(new DriveFile { FolderId = folder.Id, ItemId = other.Id, Name = other.Name }, ct);
+            await AddAsync(new DriveFile { FolderId = folder.Id, ItemId = other.Id, Name = other.Name, ParentItemId = place.Parent, Title = folder.Name }, ct);
             return true; // a folder that was there already: look what is in it
         }
 
@@ -264,7 +363,7 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             var made = await drive.CreateFolderAsync(place.Parent, place.Name, ct);
             _there[made.Id] = made;
             _created++;
-            await AddAsync(new DriveFile { FolderId = folder.Id, ItemId = made.Id, Name = made.Name }, ct);
+            await AddAsync(new DriveFile { FolderId = folder.Id, ItemId = made.Id, Name = made.Name, ParentItemId = place.Parent, Title = folder.Name }, ct);
             return false;
         }
         catch (DriveException ex) when (ex.Failure == DriveFailure.NameTaken)
@@ -302,24 +401,28 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
     {
         var path = tree.PathOf(note.Id)!;
         var place = new Place(path, LastOf(path), KeyOf(note.FolderId), DirectoryItem(note.FolderId));
-        var links = note.Type == NoteType.Protected ? string.Empty : LinkStamp(path, targets, tree);
+        var links = note.Type == NoteType.Protected ? string.Empty : LinkStamp(path, targets, tree.PathOf);
         var file = _files.FirstOrDefault(f => f.NoteId == note.Id);
         if (file is null || !_there.TryGetValue(file.ItemId, out var entry))
         {
             if (file is not null)
             {
-                await ForgetAsync(file, ct); // deleted on the Drive: it is made again
+                await ForgetAsync(file, ct); // gone in this moment: it is made again
             }
 
-            var content = await RenderAsync(note, path, tree, ct);
+            var (content, noteHash) = await RenderAsync(note, path, tree, ct);
+            file = new DriveFile { NoteId = note.Id, ItemId = -note.Id, Name = place.Name, ParentItemId = place.Parent, Title = note.Title, PendingSha256 = HashOf(content), IsReadable = note.Type != NoteType.Protected };
+            await AddAsync(file, ct);
             if (await MakeAsync(place, content, ct) is not { } made)
             {
+                await ForgetAsync(file, ct);
                 return true;
             }
 
-            file = new DriveFile { NoteId = note.Id, ItemId = made.Id, Name = made.Name };
-            Written(file, note, HashOf(content), links);
-            await AddAsync(file, ct);
+            file.ItemId = made.Id;
+            file.Name = made.Name;
+            Synced(file, note.Title, note.Type, note.UpdateDate, noteHash, HashOf(content), links);
+            await db.SaveChangesAsync(ct);
             return false;
         }
 
@@ -328,19 +431,30 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             return await ProtectAsync(note, file, entry, place, await RenderAsync(note, path, tree, ct), ct);
         }
 
-        if (!await PutAsync(file, entry, place, ct))
+        if (!await PutAsync(file, entry, place, note.Title, ct))
         {
             return true;
         }
 
         entry = _there[file.ItemId];
         var changedThere = entry.Sha256 != file.Sha256;
-        if (file.NoteDate == note.UpdateDate && file.LinkStamp == links && !(changedThere && connection.AllowOverwrite))
+        var sameLinks = file.LinkStamp == links;
+        if (file.NoteDate == note.UpdateDate && sameLinks && !(changedThere && connection.AllowOverwrite))
         {
-            return await ChangedAsync(file, changedThere, ct);
+            file.IsChanged = changedThere;
+            await db.SaveChangesAsync(ct);
+            return false;
         }
 
-        var bytes = await RenderAsync(note, path, tree, ct);
+        var (bytes, writtenHash) = await RenderAsync(note, path, tree, ct);
+        if (file.NoteHash == writtenHash && sameLinks && !changedThere)
+        {
+            // saved, but not the text (a favourite, a tag): a file somebody spelled in their own way stays as it is
+            Synced(file, note.Title, note.Type, note.UpdateDate, writtenHash, file.Sha256, links);
+            await db.SaveChangesAsync(ct);
+            return false;
+        }
+
         var hash = HashOf(bytes);
         if (entry.Sha256 != hash)
         {
@@ -349,6 +463,8 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
                 return await ChangedAsync(file, true, ct);
             }
 
+            file.PendingSha256 = hash;
+            await db.SaveChangesAsync(ct);
             try
             {
                 _there[entry.Id] = await drive.WriteAsync(entry.Id, entry.ETag ?? string.Empty, bytes, ct);
@@ -356,11 +472,11 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             }
             catch (DriveException ex) when (ex.Failure == DriveFailure.Changed)
             {
-                return await ChangedAsync(file, true, ct); // changed in this moment
+                return true; // written there in this moment: the next round takes it over
             }
         }
 
-        Written(file, note, hash, links);
+        Synced(file, note.Title, note.Type, note.UpdateDate, writtenHash, hash, links);
         await db.SaveChangesAsync(ct);
         return false;
     }
@@ -369,27 +485,36 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
     /// The note got a password: the encrypted file is made, then the readable one goes for good with all its versions (docs/DRIVE.md section 5, rule 4). When somebody
     /// changed the readable one on the Drive it goes only into the trash: that text is nowhere else.
     /// </summary>
-    private async Task<bool> ProtectAsync(NoteRow note, DriveFile file, DriveEntry readable, Place place, byte[] content, CancellationToken ct)
+    private async Task<bool> ProtectAsync(NoteRow note, DriveFile file, DriveEntry readable, Place place, (byte[] Bytes, string NoteHash) content, CancellationToken ct)
     {
-        if (await MakeAsync(place, content, ct) is not { } made)
+        file.PendingSha256 = HashOf(content.Bytes);
+        await db.SaveChangesAsync(ct);
+        if (await MakeAsync(place, content.Bytes, ct) is not { } made)
         {
             return true;
         }
 
         // the row names the readable file until that is gone: a run that is cut off here finds both and goes on
         await GoneAsync(() => drive.TrashAsync(readable.Id, ct));
-        if (readable.Sha256 == file.Sha256)
-        {
-            await GoneAsync(() => drive.DeleteAsync(readable.Id, ct));
-        }
+        await PurgeAsync(file, readable with { IsTrashed = true }, ct);
 
         _there.Remove(readable.Id);
         _removed++;
         file.ItemId = made.Id;
         file.Name = made.Name;
-        Written(file, note, HashOf(content), string.Empty);
+        file.ParentItemId = place.Parent;
+        Synced(file, note.Title, note.Type, note.UpdateDate, content.NoteHash, HashOf(content.Bytes), string.Empty);
         await db.SaveChangesAsync(ct);
         return false;
+    }
+
+    /// <summary>The readable file of a note that has a password by now goes for good from the trash of the Drive, when nobody wrote in it there.</summary>
+    private async Task PurgeAsync(DriveFile file, DriveEntry readable, CancellationToken ct)
+    {
+        if (readable is { IsTrashed: true, IsFolder: false } && readable.Sha256 == file.Sha256)
+        {
+            await GoneAsync(() => drive.DeleteAsync(readable.Id, ct));
+        }
     }
 
     /// <summary>A new file at its place, or the one that is there already with exactly this content; null when the name belongs to somebody else.</summary>
@@ -431,20 +556,26 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
         return false;
     }
 
-    private static void Written(DriveFile file, NoteRow note, string hash, string links)
+    /// <summary>The note and its file say the same: what the next run compares both with.</summary>
+    private static void Synced(DriveFile file, string title, NoteType type, DateTime date, string noteHash, string sha256, string links)
     {
-        file.Sha256 = hash;
-        file.NoteDate = note.UpdateDate;
+        file.Title = title;
+        file.NoteDate = date;
+        file.NoteHash = noteHash;
+        file.Sha256 = sha256;
+        file.PendingSha256 = string.Empty;
         file.LinkStamp = links;
-        file.IsReadable = note.Type != NoteType.Protected;
+        file.IsReadable = type != NoteType.Protected;
         file.IsChanged = false;
     }
 
-    private async Task<byte[]> RenderAsync(NoteRow note, string path, NoteFileTree tree, CancellationToken ct)
+    /// <summary>The bytes of the file of a note at a path, and the hash of what the note says (<see cref="DriveFile.NoteHash"/>).</summary>
+    private async Task<(byte[] Bytes, string NoteHash)> RenderAsync(NoteRow note, string path, NoteFileTree tree, CancellationToken ct)
     {
         if (note.Type == NoteType.Protected)
         {
-            return await db.NoteFiles.AsNoTracking().Where(f => f.NoteId == note.Id).Select(f => f.Data).FirstOrDefaultAsync(ct) ?? [];
+            var bytes = await BytesOfAsync(note.Id, ct);
+            return (bytes, HashOf(bytes));
         }
 
         // the type once more: a note that gets its password in this moment has no text any more, and an empty file would be wrong
@@ -454,15 +585,15 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             throw new DriveException(DriveFailure.Unreachable, "A note changed its type while it was written.");
         }
 
-        return new UTF8Encoding(false).GetBytes(NoteFileLinks.ToFile(note.Type, now.Content, path, tree.PathOf, AddressOf));
+        return (Encoding.UTF8.GetBytes(NoteFileLinks.ToFile(note.Type, now.Content, path, tree.PathOf, AddressOf)), HashOf(Encoding.UTF8.GetBytes(now.Content)));
     }
 
     private string? AddressOf(long noteId) => connection.NoteAddress.Length == 0 ? null : connection.NoteAddress + noteId.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>What the links of a note lead to now; it changes when a linked note gets another path, so its file is written again.</summary>
-    private static string LinkStamp(string path, IEnumerable<long> targets, NoteFileTree tree)
+    private static string LinkStamp(string path, IEnumerable<long> targets, Func<long, string?> pathOf)
     {
-        var text = string.Join('\n', targets.Order().Select(id => $"{id} {(tree.PathOf(id) is { } target ? NoteFileLinks.Relative(path, target) : "-")}"));
+        var text = string.Join('\n', targets.Order().Select(id => $"{id} {(pathOf(id) is { } target ? NoteFileLinks.Relative(path, target) : "-")}"));
         return text.Length == 0 ? string.Empty : HashOf(Encoding.UTF8.GetBytes(text));
     }
 
@@ -474,13 +605,13 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             _removed++;
         }
 
-        await ForgetAsync(file, ct);
+        await IntoTrashAsync(file, ct);
     }
 
     // ------------------------------------------------------------------------------------------------------------------------ places
 
     /// <summary>Gives an item its directory and name; false when the name is taken by somebody else (then the tree is made again without it).</summary>
-    private async Task<bool> PutAsync(DriveFile file, DriveEntry entry, Place place, CancellationToken ct)
+    private async Task<bool> PutAsync(DriveFile file, DriveEntry entry, Place place, string title, CancellationToken ct)
     {
         if (entry.ParentId != place.Parent || entry.Name != place.Name)
         {
@@ -514,12 +645,10 @@ public sealed class DriveSync(NoteDb db, IDriveClient drive, DriveConnection con
             _moved++;
         }
 
-        if (file.Name != entry.Name)
-        {
-            file.Name = entry.Name;
-            await db.SaveChangesAsync(ct);
-        }
-
+        file.Name = entry.Name;
+        file.ParentItemId = place.Parent;
+        file.Title = title;
+        await db.SaveChangesAsync(ct); // writes only when something is different
         return true;
     }
 

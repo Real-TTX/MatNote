@@ -89,17 +89,31 @@ try {
   check(api.ids.get(dir + 'Stimme.md') === before, 'a renamed note keeps its file');
   check(files.get(dir + 'Code review.md') === 'Nutze [Ton](Stimme.md).', 'the link to it follows');
 
-  // a file that is changed on the Drive stays
-  await api.write(api.ids.get(dir + 'Stimme.md'), 'Auf dem Drive geändert.');
-  await saveNote(page, tone, { content: 'In MatNote geändert.' });
-  await syncNow(page);
-  check((await api.files(root)).get(dir + 'Stimme.md') === 'Auf dem Drive geändert.', 'a file that was changed on the Drive is not written over');
-  check((await page.locator('main').innerText()).includes('One file was changed on the Drive'), 'the page says so');
-  await shot(page, 'drive-6-changed');
-  await page.click('button:has-text("Write my notes over it")');
-  await confirm(page);
+  // written on the Drive: the note has it by itself, and the file is not touched
+  await api.write(api.ids.get(dir + 'Stimme.md'), 'Auf dem Drive geschrieben, siehe [Review](./Code%20review.md).');
+  const started = Date.now();
+  check(await until(async () => (await noteText(page, tone)).includes('Auf dem Drive geschrieben')), `a text written on the Drive is the note without a click (${Math.round((Date.now() - started) / 1000)} s)`);
+  check((await noteText(page, tone)).includes(`(note:${main})`), 'its link names the note');
   await synced(page);
-  check((await api.files(root)).get(dir + 'Stimme.md') === 'In MatNote geändert.', 'the person can write over it');
+  check((await api.files(root)).get(dir + 'Stimme.md').includes('./Code%20review.md'), 'the file stays as it was written');
+
+  // a new file becomes a note, a renamed one gives it its title
+  await api.create(dir.slice(0, -1), root, 'Neu vom Drive.md', 'Gruß von [Stimme](Stimme.md)');
+  await api.rename(api.ids.get(dir + 'Code review.md'), 'Durchsicht.md');
+  check(await until(async () => { await page.goto(`${base}/Notes?folder=${folder}`); const t = await page.locator('main').innerText(); return t.includes('Neu vom Drive') && t.includes('Durchsicht'); }), 'a new file is a note, a new name its title');
+
+  // both sides wrote: both texts stay
+  await page.goto(base + '/Connections');
+  await Promise.all([page.waitForNavigation(), page.click('button:has-text("Pause")')]);
+  await api.files(root);
+  await api.write(api.ids.get(dir + 'Stimme.md'), 'Dort geändert.');
+  await saveNote(page, tone, { content: 'Hier geändert.' });
+  await page.goto(base + '/Connections');
+  await shot(page, 'drive-6-paused');
+  await Promise.all([page.waitForNavigation(), page.click('button:has-text("Go on")')]);
+  await synced(page);
+  files = await api.files(root);
+  check(files.get(dir + 'Stimme.md') === 'Hier geändert.' && files.get(dir + 'Stimme (Konflikt Drive).md') === 'Dort geändert.', 'both sides wrote: both texts stay');
 
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 390, height: 860 });
@@ -144,6 +158,19 @@ async function synced(page) {
     await page.waitForTimeout(500);
   }
   check(false, 'the sync ends: ' + (await page.locator('main').innerText()).slice(0, 300).replace(/\n+/g, ' | '));
+}
+
+/** Up to 40 seconds: what happens by itself. */
+async function until(what) {
+  for (const end = Date.now() + 40000; Date.now() < end; await new Promise(r => setTimeout(r, 1000))) {
+    if (await what().catch(() => false)) { return true; }
+  }
+  return false;
+}
+
+async function noteText(page, id) {
+  await page.goto(`${base}/Notes/Edit?id=${id}`);
+  return page.locator('#note-form [name=Content]').inputValue();
 }
 
 async function syncNow(page) {
@@ -260,6 +287,12 @@ async function driveApi() {
       const top = (await (await call('items?limit=500')).json()).items.find(i => i.name === name);
       if (top) { await walk(top.id, ''); }
       return found;
+    },
+    rename: (id, name) => call(`items/${id}/rename`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }),
+    async create(path, top, name, text) {
+      let parent = (await (await call('items?limit=500')).json()).items.find(i => i.name === top).id;
+      for (const part of path.split('/').filter(Boolean)) { parent = (await (await call(`items?limit=500&parentId=${parent}`)).json()).items.find(i => i.name === part).id; }
+      await call(`files?parentId=${parent}&name=${encodeURIComponent(name)}`, { method: 'POST', body: text });
     },
     write: (id, text) => call(`items/${id}/content`, { method: 'PUT', headers: { 'If-Match': etags.get(id) }, body: text }),
   };

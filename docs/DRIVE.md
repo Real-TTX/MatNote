@@ -1,6 +1,6 @@
 # Notes as `.md` files on the Drive, with links that work
 
-**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 and 2 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
+**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 to 3 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
 link them "as now". docs/CLOUD-MODULE.md 6.4 left it for later ("the Drive mirror").
 
 ## 1. The idea
@@ -92,8 +92,10 @@ Rules, in this order of importance:
 
 1. **No text is ever lost.** Both sides changed since the last sync: the note keeps MatNote's text, the text of the file becomes a new note "Title (Konflikt Drive)" (the
    form of the desktop app). Writing always names the ETag; a 412 is treated as a change of the Drive.
-2. **Deleting means the trash, on both sides.** A file in the Drive's trash puts the note into MatNote's, and back again when it is restored.
-3. **A brake.** When more than 20 notes, or more than half of them (and at least 5), would go at once, or the connected folder itself is gone, the sync stops and asks.
+2. **Deleting means the trash, on both sides.** A file in the Drive's trash (or moved out of the folder) puts the note into MatNote's, and back again when it is restored;
+   the same the other way round. Writing is stronger than deleting: a note somebody wrote in since the last sync stays, and its file is made again.
+3. **A brake.** When more than 20 notes or files, or more than half of them (and at least 5), would go at once, when more than 100 files would become notes at once, or when
+   the connected folder itself is gone, the sync stops and asks.
 4. **Protecting a note removes its readable file for good**, with all its versions on the Drive (trash, then delete): else the plain text would stay there. The page says
    that backups made before and copies on synced computers may still hold it.
 5. **The first connection** to a folder with files in it: an equal file is linked to its note, a different one of the same name is kept as a second note, the others become
@@ -172,3 +174,22 @@ changing, 412, the brake, protecting, a full Drive); end to end a throwaway MatN
 - Tests: `Product/DriveSyncTests` (a Drive in memory, `FakeDrive`; also changes by chance on a connection that breaks before or after a call did its work) and, by hand against
   throwaway servers, `tests/e2e/drive.mjs` (a real MatDrive or MatCloud, in the browser).
 - For step 3: `DriveFile` already has both sides of the last sync (SHA-256, the save of the note); a moved or renamed item is seen in `DriveSync.LookAsync`.
+
+**Step 3 (2026-12-19, module 1.8.0):** `Services/Drive/DriveSync.Incoming.cs`, before the writing part in every round.
+
+- **Each side is compared with the last sync, not with the other side** (`DriveFile`: name, directory, SHA-256 of the file; title, hash of the text). Only one changed: it goes over.
+  Both changed: the name and the place are MatNote's; of two texts both stay (rule 1).
+- **What becomes a note**: `.md`, `.txt`, `.txts` in the folder and below it. Not: hidden names (`.obsidian`, `~$…`), other files, what is no UTF-8 text or too long – MatNote could not give
+  it back as it was. When a connected file turns into such a thing it is left alone and named on the page. A new directory becomes a folder when it is empty or holds notes;
+  one with pictures only does not.
+- **A file stays as it was written** (line ends, `./Tone.md`) until the note changes or a link in it has to follow a note. Links that lead nowhere are tried again when files arrive,
+  and those of a file that was moved and written in one go are read from where it was.
+- **An own write is known again**: `DriveFile.PendingSha256` is kept before a file is written. Without it, a connection that broke right after the Drive took the file made MatNote take its
+  own file for somebody's change.
+- **When**: `DriveSyncWorker.WatchAsync` waits at the Drive's feed (`changes/wait`) and asks for a run when a change concerns the notes, 5 s after the last one; own writes do not. The
+  cursor is kept. Everything is compared every 6 hours anyway.
+- What comes from the Drive is saved as the person's change (`ActingPerson`, "device" Drive), so the history, the backlinks and the live list work.
+- **A restored backup**: what is newer on the Drive comes back.
+- Migration `DriveBothWays` (by hand, IF NOT EXISTS); rows of step 2 get their values at the next run.
+- Tests: `Product/DriveIncomingTests`; its last one changes both sides by chance on a breaking connection (`MATNOTE_TEST_SEEDS=5-64` for more after a change of the sync) and checks that both
+  end up the same and no text is lost.

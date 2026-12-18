@@ -1,8 +1,8 @@
 namespace MatNote.Services.Export;
 
 /// <summary>What is on a Drive already (docs/DRIVE.md section 5): a name that is there stays when it still fits, and what is not MatNote's keeps its name.</summary>
-/// <param name="Folders">The names the directories of the folders have.</param>
-/// <param name="Notes">The names the files of the notes have.</param>
+/// <param name="Folders">The names the directories of these folders keep.</param>
+/// <param name="Notes">The names the files of these notes keep.</param>
 /// <param name="Foreign">The names in the directory of a folder (0: the top) that belong to somebody else.</param>
 public sealed record TreeNames(IReadOnlyDictionary<long, string> Folders, IReadOnlyDictionary<long, string> Notes, ILookup<long, string> Foreign);
 
@@ -43,7 +43,7 @@ public sealed class NoteFileTree
         while (waiting.TryDequeue(out var next))
         {
             foreach (var (folder, name, there) in children[next.Parent].OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Id)
-                         .Select(f => (Folder: f, Name: FileNames.Safe(f.Name, "folder"), There: names?.Folders.GetValueOrDefault(f.Id))).OrderBy(f => Fits(f.There, f.Name, directory: true) ? 0 : 1))
+                         .Select(f => (Folder: f, Name: FileNames.Safe(f.Name, "folder"), There: names?.Folders.GetValueOrDefault(f.Id))).OrderBy(f => f.There is null ? 1 : 0))
             {
                 var path = tree.Place(next.Prefix, name, there, directory: true);
                 tree._folders[folder.Id] = path;
@@ -53,7 +53,7 @@ public sealed class NoteFileTree
         }
 
         foreach (var (note, name, there) in notes.Select(n => (Note: n, Name: FileNames.Safe(n.FileName), There: names?.Notes.GetValueOrDefault(n.Id)))
-                     .OrderBy(n => Fits(n.There, n.Name, directory: false) ? 0 : 1))
+                     .OrderBy(n => n.There is null ? 1 : 0))
         {
             var directory = tree.DirectoryOf(note.FolderId);
             var path = tree.Place(directory.Length == 0 ? string.Empty : directory + "/", name, there, directory: false);
@@ -80,7 +80,7 @@ public sealed class NoteFileTree
     }
 
     private string Place(string prefix, string name, string? there, bool directory)
-        => Fits(there, name, directory) && Used.Add(FileNames.Key(prefix + there)) ? prefix + there : FileNames.UniqueIn(prefix, name, Used, directory);
+        => there is not null && Used.Add(FileNames.Key(prefix + there)) ? prefix + there : FileNames.UniqueIn(prefix, name, Used, directory);
 
     private void Reserve(string prefix, IEnumerable<string>? names)
     {

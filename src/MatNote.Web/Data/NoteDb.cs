@@ -189,6 +189,7 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
             e.Property(x => x.DeviceName).HasMaxLength(100);
             e.Property(x => x.RootPath).HasMaxLength(1000);
             e.Property(x => x.NoteAddress).HasMaxLength(400);
+            e.Property(x => x.Cursor).HasMaxLength(100);
         });
 
         b.Entity<DriveFile>(e =>
@@ -201,6 +202,9 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
             e.Property(x => x.Name).HasMaxLength(255);
             e.Property(x => x.Sha256).HasMaxLength(64);
             e.Property(x => x.LinkStamp).HasMaxLength(64);
+            e.Property(x => x.Title).HasMaxLength(250);
+            e.Property(x => x.NoteHash).HasMaxLength(64);
+            e.Property(x => x.PendingSha256).HasMaxLength(64);
         });
     }
 
@@ -271,7 +275,7 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
     /// </summary>
     private List<long> Before()
     {
-        var actor = host?.Actor;
+        var actor = host?.Actor ?? ActingPerson.Current;
         Audit.Stamp(ChangeTracker, actor?.PersonId);
         var touched = new List<long>();
         foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))

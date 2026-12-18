@@ -13,121 +13,15 @@ namespace MatNote.Tests.Product;
 /// <summary>The notes of a person as files on their Drive (docs/DRIVE.md section 5), against a throwaway PostgreSQL and a Drive in memory.</summary>
 public sealed class DriveSyncTests
 {
-    private const string Address = "https://notes.example/Notes/View?id=";
+    private const string Address = DriveStage.Address;
 
-    private static readonly string Encrypted = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Note", "encryption.json")))
+    internal static readonly string Encrypted = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Note", "encryption.json")))
         .RootElement.GetProperty("cases")[0].GetProperty("file").GetString()!;
-
-    /// <summary>A MatNote with a person, a Drive and their connection.</summary>
-    private sealed class Stage : IAsyncDisposable
-    {
-        private readonly TempDatabase _database;
-
-        private Stage(TempDatabase database, ServiceProvider services)
-        {
-            _database = database;
-            Services = services;
-            Scope = services.CreateScope();
-        }
-
-        public ServiceProvider Services { get; }
-
-        public IServiceScope Scope { get; private set; }
-
-        public FakeDrive Drive => (FakeDrive)Services.GetRequiredService<IDriveClients>();
-
-        public NoteDb Db => Scope.ServiceProvider.GetRequiredService<NoteDb>();
-
-        public DriveConnectionService Connections => Scope.ServiceProvider.GetRequiredService<DriveConnectionService>();
-
-        public static async Task<Stage?> CreateAsync(bool connect = true)
-        {
-            if (TempDatabase.Server() is not { } server)
-            {
-                return null;
-            }
-
-            var database = await TempDatabase.CreateAsync(server);
-            var services = await new FakeNoteHost(database.ConnectionString).ServicesAsync(s => s.AddSingleton<IDriveClients>(new FakeDrive()));
-            var stage = new Stage(database, services);
-            if (connect)
-            {
-                await stage.ConnectAsync();
-            }
-
-            return stage;
-        }
-
-        public async Task ConnectAsync(long? folder = null, string path = "MatNote")
-        {
-            var connection = await Connections.SignedInAsync(1, new DriveSignedIn(DriveKind.MatDrive, "https://drive.example", "alex@example.com", "secret", "MatNote (test)"));
-            await Connections.SetUpAsync(connection, folder, DriveConnectionService.PathParts(path)!, Address);
-        }
-
-        /// <summary>A new request: nothing of the last one is remembered.</summary>
-        public void Fresh()
-        {
-            Scope.Dispose();
-            Scope = Services.CreateScope();
-        }
-
-        public async Task<Note> NoteAsync(string title, string content, long? folder = null, NoteType type = NoteType.Markdown)
-        {
-            var note = new Note { OwnerId = 1, CreateUserId = 1, Title = title, Type = type, FolderId = folder, Content = content };
-            await Scope.ServiceProvider.GetRequiredService<NoteService>().SaveAsync(note, null, null);
-            return note;
-        }
-
-        public async Task ChangeAsync(long id, Action<Note> change)
-        {
-            Fresh();
-            var note = await Db.Notes.SingleAsync(n => n.Id == id);
-            change(note);
-            await Scope.ServiceProvider.GetRequiredService<NoteService>().SaveAsync(note, null, null);
-        }
-
-        public async Task<long> FolderAsync(string name, long? parent = null)
-        {
-            var folder = new Folder { OwnerId = 1, Name = name, ParentId = parent };
-            Db.Folders.Add(folder);
-            await Db.SaveChangesAsync();
-            return folder.Id;
-        }
-
-        public async Task DeleteAsync(params long[] ids)
-        {
-            Fresh();
-            foreach (var note in await Db.Notes.Where(n => ids.Contains(n.Id)).ToListAsync())
-            {
-                await Scope.ServiceProvider.GetRequiredService<NoteService>().DeleteAsync(note);
-            }
-        }
-
-        /// <summary>One run in the way the worker does it.</summary>
-        public async Task<DriveConnection?> SyncAsync()
-        {
-            Fresh();
-            var worker = new DriveSyncWorker(Services.GetRequiredService<IServiceScopeFactory>(), new DriveWake(), NullLogger<DriveSyncWorker>.Instance);
-            if (await Db.DriveConnections.AsNoTracking().FirstOrDefaultAsync() is { } before)
-            {
-                await worker.RunOneAsync(before.Id, CancellationToken.None);
-            }
-
-            return await Db.DriveConnections.AsNoTracking().FirstOrDefaultAsync();
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            Scope.Dispose();
-            await Services.DisposeAsync();
-            await _database.DisposeAsync();
-        }
-    }
 
     [Fact]
     public async Task The_notes_become_files_with_links_and_a_second_run_does_nothing()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -160,7 +54,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task A_rename_keeps_the_file_and_writes_the_links_to_it_anew()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -191,7 +85,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task Two_notes_change_their_names_and_one_title_twice_stays_apart()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -221,7 +115,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task What_is_not_MatNotes_is_never_touched()
     {
-        await using var stage = await Stage.CreateAsync(connect: false);
+        await using var stage = await DriveStage.CreateAsync(connect: false);
         if (stage is null)
         {
             return;
@@ -229,7 +123,7 @@ public sealed class DriveSyncTests
 
         var root = stage.Drive.Add(null, "MatNote", (string?)null);
         var prompts = stage.Drive.Add(root.Id, "Prompts", (string?)null);
-        stage.Drive.Add(prompts.Id, "Tone.md", "somebody else's");
+        stage.Drive.Add(prompts.Id, "Tone.png", "somebody else's");
         stage.Drive.Add(prompts.Id, "Same.md", "same");
         stage.Drive.Add(root.Id, "Work", "a file, not a folder");
         await stage.ConnectAsync();
@@ -243,8 +137,8 @@ public sealed class DriveSyncTests
         Assert.Equal(new Dictionary<string, string>
         {
             ["Prompts/Same.md"] = "same", // exactly the note: taken over, not made twice
-            ["Prompts/Tone (2).md"] = "mine",
-            ["Prompts/Tone.md"] = "somebody else's",
+            ["Prompts/Tone.md"] = "mine",
+            ["Prompts/Tone.png"] = "somebody else's",
             ["Work"] = "a file, not a folder",
             ["Work (2)/Job.md"] = "[Same](../Prompts/Same.md)",
         }, stage.Drive.Files("MatNote"));
@@ -253,35 +147,8 @@ public sealed class DriveSyncTests
         stage.Fresh();
         await stage.Scope.ServiceProvider.GetRequiredService<FolderService>().DeleteTreeAsync(await stage.Db.Folders.SingleAsync(f => f.Id == folder));
         await stage.SyncAsync();
-        Assert.Equal(["Prompts/Tone.md", "Work", "Work (2)/Job.md"], stage.Drive.Files("MatNote").Keys);
+        Assert.Equal(["Prompts/Tone.png", "Work", "Work (2)/Job.md"], stage.Drive.Files("MatNote").Keys);
         Assert.Equal($"[Same]({Address}{same.Id})", stage.Drive.Files("MatNote")["Work (2)/Job.md"]);
-    }
-
-    [Fact]
-    public async Task A_file_that_was_changed_on_the_Drive_is_kept_until_the_person_says_so()
-    {
-        await using var stage = await Stage.CreateAsync();
-        if (stage is null)
-        {
-            return;
-        }
-
-        var note = await stage.NoteAsync("Plan", "v1");
-        await stage.SyncAsync();
-        stage.Drive.Edit("MatNote/Plan.md", "changed there");
-        await stage.ChangeAsync(note.Id, n => n.Content = "v2");
-        await stage.SyncAsync();
-        Assert.Equal("changed there", stage.Drive.Files("MatNote")["Plan.md"]);
-        var connection = (await stage.Connections.FindAsync(1))!;
-        Assert.Equal((1, 1), await stage.Connections.FilesAsync(connection));
-        Assert.Equal([(note.Id, "Plan")], await stage.Connections.ChangedAsync(connection, 10));
-
-        await stage.Connections.OverwriteAsync(1);
-        await stage.SyncAsync();
-        Assert.Equal("v2", stage.Drive.Files("MatNote")["Plan.md"]);
-        Assert.Equal(3, stage.Drive.At("MatNote/Plan.md")!.Versions.Count); // the Drive still has what was written there
-        Assert.Equal((1, 0), await stage.Connections.FilesAsync((await stage.Connections.FindAsync(1))!));
-        Assert.False((await stage.Connections.FindAsync(1))!.AllowOverwrite);
     }
 
     [Theory]
@@ -289,7 +156,7 @@ public sealed class DriveSyncTests
     [InlineData(true)]
     public async Task A_note_that_gets_a_password_leaves_no_readable_file(bool changedThere)
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -325,10 +192,41 @@ public sealed class DriveSyncTests
         Assert.Equal(new Dictionary<string, string> { ["Diary.md"] = "open" }, stage.Drive.Files("MatNote"));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task A_connection_that_breaks_while_a_note_gets_its_password_leaves_one_note_and_no_readable_file(int call)
+    {
+        await using var stage = await DriveStage.CreateAsync();
+        if (stage is null)
+        {
+            return;
+        }
+
+        await stage.NoteAsync("Diary", "secret text");
+        await stage.SyncAsync();
+        var readable = stage.Drive.At("MatNote/Diary.md")!.Id;
+        stage.Fresh();
+        Assert.Null(await stage.Scope.ServiceProvider.GetRequiredService<ProtectedNotes>().ProtectAsync(await stage.Db.Notes.SingleAsync(), Convert.FromBase64String(Encrypted), 1_000_000));
+        var calls = 0;
+        stage.Drive.Fail = _ => ++calls == call ? new DriveException(DriveFailure.Unreachable, "cut off") : null; // make, trash, delete: before and after each
+        await stage.SyncAsync();
+        stage.Drive.Fail = null;
+        await stage.SyncAsync();
+        await stage.SyncAsync();
+        Assert.Equal(["Diary.txts"], stage.Drive.Files("MatNote").Keys);
+        Assert.Single(await stage.NotesAsync());
+        Assert.DoesNotContain(readable, stage.Drive.Nodes.Keys);
+    }
+
     [Fact]
     public async Task Many_notes_that_go_at_once_are_asked_about()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -358,36 +256,9 @@ public sealed class DriveSyncTests
     }
 
     [Fact]
-    public async Task What_was_deleted_on_the_Drive_comes_back_and_a_missing_folder_is_asked_about()
-    {
-        await using var stage = await Stage.CreateAsync();
-        if (stage is null)
-        {
-            return;
-        }
-
-        var folder = await stage.FolderAsync("A");
-        await stage.NoteAsync("In", "in", folder);
-        await stage.NoteAsync("Top", "top");
-        await stage.SyncAsync();
-        stage.Drive.At("MatNote/A")!.IsTrashed = true;
-        stage.Drive.At("MatNote/Top.md")!.ParentId = null; // moved out of the folder: it is put back
-        await stage.SyncAsync();
-        Assert.Equal(new Dictionary<string, string> { ["A/In.md"] = "in", ["Top.md"] = "top" }, stage.Drive.Files("MatNote"));
-
-        stage.Drive.At("MatNote")!.IsTrashed = true;
-        var connection = await stage.SyncAsync();
-        Assert.Equal((DriveState.Stopped, DriveProblem.FolderGone), (connection!.State, connection.Problem));
-        await stage.Connections.ChooseAgainAsync(1);
-        await stage.ConnectAsync(path: "Documents/Notes");
-        await stage.SyncAsync();
-        Assert.Equal(2, stage.Drive.Files("Documents/Notes").Count);
-    }
-
-    [Fact]
     public async Task One_folder_alone_and_links_out_of_it()
     {
-        await using var stage = await Stage.CreateAsync(connect: false);
+        await using var stage = await DriveStage.CreateAsync(connect: false);
         if (stage is null)
         {
             return;
@@ -406,7 +277,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task Disconnecting_leaves_the_files_or_takes_them_along()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -434,7 +305,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task A_Drive_that_does_not_answer_is_tried_again_and_one_that_forgot_us_asks_for_a_sign_in()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -470,7 +341,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task A_request_while_a_run_begins_is_not_lost()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -487,7 +358,7 @@ public sealed class DriveSyncTests
     [Fact]
     public async Task A_sync_waits_until_the_notes_are_left_alone()
     {
-        await using var stage = await Stage.CreateAsync();
+        await using var stage = await DriveStage.CreateAsync();
         if (stage is null)
         {
             return;
@@ -509,100 +380,6 @@ public sealed class DriveSyncTests
         Assert.Single(await worker.DueAsync(now.AddMinutes(10.1), default));
         await stage.Connections.PauseAsync(1);
         Assert.Empty(await worker.DueAsync(now.AddMinutes(30), default));
-    }
-
-    /// <summary>
-    /// Many changes made by chance (always the same ones), on a connection that breaks before or after a call did its work: in the end the Drive has exactly the notes, every
-    /// link between them opens a file, nothing is there twice, and what belongs to somebody else is as it was.
-    /// </summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public async Task Whatever_happens_the_Drive_ends_up_with_exactly_the_notes(int seed)
-    {
-        await using var stage = await Stage.CreateAsync();
-        if (stage is null)
-        {
-            return;
-        }
-
-        var random = new Random(seed);
-        T Any<T>(IReadOnlyList<T> from) => from[random.Next(from.Count)];
-        string[] names = ["Plan", "plan", "A/B", "A:B", "Tone", "Ä b (1)", "CON", "50% #1", "x"];
-        var root = stage.Drive.At("MatNote")!.Id;
-        stage.Drive.Add(root, "Tone.md", "theirs");
-        stage.Drive.Add(root, "x", "theirs too");
-        for (var round = 0; round < 25; round++)
-        {
-            for (var step = 0; step < 4; step++)
-            {
-                stage.Fresh();
-                var folders = await stage.Db.Folders.OrderBy(f => f.Id).ToListAsync();
-                var notes = await stage.Db.Notes.OrderBy(n => n.Id).ToListAsync();
-                long? folder = folders.Count > 0 && random.Next(3) > 0 ? Any(folders).Id : null;
-                var text = string.Concat(Enumerable.Range(0, 3).Select(_ => notes.Count > 0 ? $"[l](note:{Any(notes).Id}) " : "t ")) + random.Next(1000);
-                switch (random.Next(8))
-                {
-                    case 0 when folders.Count < 8:
-                        await stage.FolderAsync(Any(names), folder);
-                        break;
-                    case 1 when folders.Count > 0:
-                        Any(folders).Name = Any(names);
-                        await stage.Db.SaveChangesAsync();
-                        break;
-                    case 2 when folders.Count > 1:
-                        var moved = Any(folders);
-                        if (folder != moved.Id && !FolderTree.SelfAndDescendants([.. folders.Select(f => new FolderRef(f.Id, f.ParentId))], moved.Id).Contains(folder ?? 0))
-                        {
-                            moved.ParentId = folder;
-                            await stage.Db.SaveChangesAsync();
-                        }
-
-                        break;
-                    case 3 when notes.Count > 0:
-                        await stage.ChangeAsync(Any(notes).Id, n => (n.Title, n.FolderId) = (Any(names), folder));
-                        break;
-                    case 4 when notes.Count > 0:
-                        await stage.ChangeAsync(Any(notes).Id, n => n.Content = text);
-                        break;
-                    case 5 when notes.Count > 6:
-                        await stage.DeleteAsync(Any(notes).Id);
-                        break;
-                    default:
-                        await stage.NoteAsync(Any(names), text, folder, random.Next(4) == 0 ? NoteType.PlainText : NoteType.Markdown);
-                        break;
-                }
-            }
-
-            stage.Drive.Fail = _ => random.Next(8) == 0 ? new DriveException(DriveFailure.Unreachable, "cut off") : null;
-            await stage.SyncAsync();
-            await stage.SyncAsync();
-            stage.Drive.Fail = null;
-            var connection = await stage.SyncAsync();
-            Assert.Equal((DriveState.Active, DriveProblem.None), (connection!.State, connection.Problem));
-
-            var files = stage.Drive.Files("MatNote");
-            Assert.Equal(("theirs", "theirs too"), (files["Tone.md"], files["x"]));
-            var all = await stage.Db.Notes.AsNoTracking().ToListAsync();
-            var rows = await stage.Db.DriveFiles.AsNoTracking().Where(f => f.NoteId != null).ToDictionaryAsync(f => f.NoteId!.Value, f => f.ItemId);
-            Assert.Equal(all.Count + 2, files.Count);
-            string PathOf(long item) => stage.Drive.Nodes[item] is var n && n.ParentId == root ? n.Name : PathOf(n.ParentId!.Value) + "/" + n.Name;
-            var notesByPath = all.ToDictionary(n => PathOf(rows[n.Id]), n => n.Id);
-            foreach (var note in all)
-            {
-                var path = PathOf(rows[note.Id]);
-                // read back as a note, the file is the note: its links name the same notes (those that are gone have an address)
-                var back = NoteFileLinks.ToNote(note.Type, files[path], path, p => notesByPath.TryGetValue(p, out var id) ? id : null,
-                    url => url.StartsWith(Address, StringComparison.Ordinal) ? long.Parse(url[Address.Length..]) : null);
-                Assert.Equal(note.Content, back);
-            }
-
-            Assert.DoesNotContain(files.Keys, k => k.Contains("~matnote", StringComparison.Ordinal));
-            var writes = stage.Drive.Writes;
-            await stage.SyncAsync();
-            Assert.Equal(writes, stage.Drive.Writes);
-        }
     }
 
     [Theory]

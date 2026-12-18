@@ -14,7 +14,7 @@ namespace MatNote.Pages.Connections;
 public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteHost host, DriveConnectionService connections, DriveSignIns signIns, FolderService folders,
     MarkdownConversionService conversion, DriveWake sync) : AppPageModel
 {
-    /// <summary>The names of notes shown when their file was changed on the Drive.</summary>
+    /// <summary>The names of notes shown when MatNote cannot read their file.</summary>
     public const int MaxNames = 10;
 
     [BindProperty] public string Server { get; set; } = "https://matcloud.info";
@@ -179,6 +179,12 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
     public Task<IActionResult> OnPostResumeAsync() => DoAsync(connections.ResumeAsync);
 
     public Task<IActionResult> OnPostAllowRemovalsAsync() => DoAsync(connections.AllowRemovalsAsync);
+
+    public Task<IActionResult> OnPostAllowNoteRemovalsAsync() => DoAsync(connections.AllowNoteRemovalsAsync);
+
+    public Task<IActionResult> OnPostRemakeFilesAsync() => DoAsync(connections.RemakeFilesAsync);
+
+    public Task<IActionResult> OnPostAllowArrivalsAsync() => DoAsync(connections.AllowArrivalsAsync);
 
     public Task<IActionResult> OnPostOverwriteAsync() => DoAsync(connections.OverwriteAsync);
 

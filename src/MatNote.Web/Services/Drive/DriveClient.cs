@@ -8,7 +8,11 @@ using MatNote.Data;
 namespace MatNote.Services.Drive;
 
 /// <summary>An item of a Drive, as the sync needs it.</summary>
-public sealed record DriveEntry(long Id, long? ParentId, bool IsFolder, string Name, string? ETag, string? Sha256, bool IsTrashed = false);
+public sealed record DriveEntry(long Id, long? ParentId, bool IsFolder, string Name, string? ETag, string? Sha256, bool IsTrashed = false, long Size = 0);
+
+/// <summary>What changed on a Drive since a cursor: the items as they are now, the ids of those that are gone (also into the trash), and the cursor for the next question.</summary>
+/// <param name="IsReset">The cursor was no good: nothing is said, everything may have changed.</param>
+public sealed record DriveFeed(string Cursor, IReadOnlyList<DriveEntry> Items, IReadOnlyList<long> Gone, bool HasMore, bool IsReset);
 
 /// <summary>Why a Drive did not do what was asked.</summary>
 public enum DriveFailure
@@ -51,6 +55,15 @@ public interface IDriveClient
     /// <summary>What is in a folder (null: the top of the Drive); null when the folder is not there.</summary>
     Task<IReadOnlyList<DriveEntry>?> ListAsync(long? folderId, CancellationToken ct);
 
+    /// <summary>The bytes of a file; null when it is not there any more.</summary>
+    Task<byte[]?> ReadAsync(long id, CancellationToken ct);
+
+    /// <summary>One page of the changes since <paramref name="cursor"/> (empty: from the start).</summary>
+    Task<DriveFeed> ChangesAsync(string cursor, CancellationToken ct);
+
+    /// <summary>Waits until something changed after <paramref name="cursor"/>, at most <paramref name="timeout"/>: whether it did.</summary>
+    Task<bool> WaitAsync(string cursor, TimeSpan timeout, CancellationToken ct);
+
     Task<DriveEntry> CreateFolderAsync(long? parentId, string name, CancellationToken ct);
 
     Task<DriveEntry> CreateFileAsync(long parentId, string name, byte[] content, CancellationToken ct);
@@ -63,6 +76,9 @@ public interface IDriveClient
     Task<DriveEntry> MoveAsync(long id, long parentId, CancellationToken ct);
 
     Task TrashAsync(long id, CancellationToken ct);
+
+    /// <summary>Out of the trash, back to where it was (a taken name gets a number; the top when its folder is gone).</summary>
+    Task<DriveEntry> RestoreAsync(long id, CancellationToken ct);
 
     /// <summary>For good, with every version; only an item in the trash.</summary>
     Task DeleteAsync(long id, CancellationToken ct);
@@ -83,7 +99,13 @@ public sealed class HttpDriveClient(HttpClient http, DriveKind kind, string serv
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record Item(long Id, long? ParentId, string? Kind, string? Name, string? ETag, string? Sha256, bool IsTrashed);
+    private sealed record Item(long Id, long? ParentId, string? Kind, string? Name, string? ETag, string? Sha256, bool IsTrashed, long Size);
+
+    private sealed record Change(long Id, bool Removed, Item? Item);
+
+    private sealed record Feed(string? Cursor, bool HasMore, bool Reset, List<Change>? Changes);
+
+    private sealed record Wait(bool Changed);
 
     private sealed record Listing(List<Item>? Items, int Total);
 
@@ -122,6 +144,38 @@ public sealed class HttpDriveClient(HttpClient http, DriveKind kind, string serv
         }
     }
 
+    public async Task<byte[]?> ReadAsync(long id, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await AnswerAsync(HttpMethod.Get, $"items/{id}/content", null, ct);
+            return await response.Content.ReadAsByteArrayAsync(ct);
+        }
+        catch (DriveException ex) when (ex.Failure == DriveFailure.NotFound)
+        {
+            return null;
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new DriveException(DriveFailure.Unreachable, "The file did not arrive.", inner: ex);
+        }
+    }
+
+    public async Task<DriveFeed> ChangesAsync(string cursor, CancellationToken ct)
+    {
+        var page = await SendAsync<Feed>(HttpMethod.Get, $"changes?limit={PageSize}&cursor={Uri.EscapeDataString(cursor.Length == 0 ? "0" : cursor)}", null, ct);
+        var changes = page.Changes ?? [];
+        return new DriveFeed(page.Cursor is { Length: > 0 and <= 100 } next ? next : "0",
+            [.. changes.Where(c => c is { Removed: false, Item: not null }).Select(c => Entry(c.Item!))],
+            [.. changes.Where(c => c.Removed || c.Item is null).Select(c => c.Id)],
+            page.HasMore && !page.Reset, page.Reset);
+    }
+
+    public async Task<bool> WaitAsync(string cursor, TimeSpan timeout, CancellationToken ct)
+        => (await SendAsync<Wait>(HttpMethod.Get, $"changes/wait?timeout={(int)timeout.TotalSeconds}&cursor={Uri.EscapeDataString(cursor)}", null, ct)).Changed;
+
+    public async Task<DriveEntry> RestoreAsync(long id, CancellationToken ct) => Entry(await SendAsync<Item>(HttpMethod.Post, $"items/{id}/restore", null, ct));
+
     public async Task<DriveEntry> CreateFolderAsync(long? parentId, string name, CancellationToken ct)
         => Entry(await SendAsync<Item>(HttpMethod.Post, "folders", () => JsonContent.Create(new { parentId, name }, options: Json), ct));
 
@@ -153,7 +207,7 @@ public sealed class HttpDriveClient(HttpClient http, DriveKind kind, string serv
 
     private static DriveEntry Entry(Item i)
         => i.Id > 0 && !string.IsNullOrEmpty(i.Name) && i.Kind is "Folder" or "File"
-            ? new DriveEntry(i.Id, i.ParentId, i.Kind == "Folder", i.Name!, i.ETag, i.Sha256?.ToLowerInvariant(), i.IsTrashed)
+            ? new DriveEntry(i.Id, i.ParentId, i.Kind == "Folder", i.Name!, i.ETag, i.Sha256?.ToLowerInvariant(), i.IsTrashed, i.Size)
             : throw new DriveException(DriveFailure.Unreachable, "The answer is no item of a Drive.");
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, Func<HttpContent>? body, CancellationToken ct, string? ifMatch = null)

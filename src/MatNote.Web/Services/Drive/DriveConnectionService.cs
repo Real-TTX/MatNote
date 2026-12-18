@@ -107,6 +107,7 @@ public sealed class DriveConnectionService(NoteDb db, DriveSignIns signIns, IDri
         connection.RootPath = string.Join('/', path);
         connection.FolderId = noteFolderId;
         connection.NoteAddress = noteAddress;
+        connection.Cursor = string.Empty;
         connection.State = DriveState.Active;
         connection.Problem = DriveProblem.None;
         Soon(connection);
@@ -125,7 +126,19 @@ public sealed class DriveConnectionService(NoteDb db, DriveSignIns signIns, IDri
     public Task AllowRemovalsAsync(long personId, CancellationToken ct = default)
         => ChangeAsync(personId, c => c is { State: DriveState.Stopped, Problem: DriveProblem.ManyRemovals }, c => (c.State, c.AllowRemovals) = (DriveState.Active, true), ct);
 
-    /// <summary>The person wants the notes written over the files that were changed on the Drive.</summary>
+    /// <summary>The notes of the many files that are gone on the Drive go into the trash too.</summary>
+    public Task AllowNoteRemovalsAsync(long personId, CancellationToken ct = default)
+        => ChangeAsync(personId, c => c is { State: DriveState.Stopped, Problem: DriveProblem.ManyFilesGone }, c => (c.State, c.AllowNoteRemovals) = (DriveState.Active, true), ct);
+
+    /// <summary>The files that are gone on the Drive are made again.</summary>
+    public Task RemakeFilesAsync(long personId, CancellationToken ct = default)
+        => ChangeAsync(personId, c => c is { State: DriveState.Stopped, Problem: DriveProblem.ManyFilesGone }, c => (c.State, c.RemakeFiles) = (DriveState.Active, true), ct);
+
+    /// <summary>The many files that are on the Drive become notes.</summary>
+    public Task AllowArrivalsAsync(long personId, CancellationToken ct = default)
+        => ChangeAsync(personId, c => c is { State: DriveState.Stopped, Problem: DriveProblem.ManyFilesNew }, c => (c.State, c.AllowArrivals) = (DriveState.Active, true), ct);
+
+    /// <summary>The person wants the notes written over the files that MatNote cannot read.</summary>
     public Task OverwriteAsync(long personId, CancellationToken ct = default) => ChangeAsync(personId, c => c.State == DriveState.Active, c => c.AllowOverwrite = true, ct);
 
     /// <summary>Choose the notes and the folder again (one of them is gone). The files at the old place are no longer MatNote's.</summary>
@@ -175,14 +188,14 @@ public sealed class DriveConnectionService(NoteDb db, DriveSignIns signIns, IDri
         => db.DriveConnections.Where(c => c.State == DriveState.Active || c.State == DriveState.Leaving || c.State == DriveState.Stopped)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.State, DriveState.Paused).SetProperty(c => c.Problem, DriveProblem.Restored), ct);
 
-    /// <summary>The files of a connection, and those of them that were changed on the Drive.</summary>
+    /// <summary>The files of a connection, and those of them MatNote cannot read.</summary>
     public async Task<(int Files, int Changed)> FilesAsync(DriveConnection connection, CancellationToken ct = default)
     {
-        var files = db.DriveFiles.Where(f => f.ConnectionId == connection.Id && f.NoteId != null);
+        var files = db.DriveFiles.Where(f => f.ConnectionId == connection.Id && f.NoteId != null && !f.IsGone);
         return (await files.CountAsync(ct), await files.CountAsync(f => f.IsChanged, ct));
     }
 
-    /// <summary>The notes whose file was changed on the Drive (id and title).</summary>
+    /// <summary>The notes whose file MatNote cannot read (id and title).</summary>
     public async Task<List<(long Id, string Title)>> ChangedAsync(DriveConnection connection, int limit, CancellationToken ct = default)
         => (await db.Notes.AsNoTracking().Where(n => db.DriveFiles.Any(f => f.ConnectionId == connection.Id && f.NoteId == n.Id && f.IsChanged))
             .OrderBy(n => n.Title).Take(limit).Select(n => new { n.Id, n.Title }).ToListAsync(ct)).ConvertAll(n => (n.Id, n.Title));

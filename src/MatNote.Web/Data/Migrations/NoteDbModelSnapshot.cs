@@ -36,6 +36,12 @@ namespace MatNote.Data.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<bool>("AllowArrivals")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowNoteRemovals")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowOverwrite")
                         .HasColumnType("boolean");
 
@@ -47,6 +53,11 @@ namespace MatNote.Data.Migrations
 
                     b.Property<long?>("CreateUserId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Cursor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("DeviceName")
                         .IsRequired()
@@ -84,6 +95,9 @@ namespace MatNote.Data.Migrations
 
                     b.Property<int>("ProblemCount")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("RemakeFiles")
+                        .HasColumnType("boolean");
 
                     b.Property<long>("RootItemId")
                         .HasColumnType("bigint");
@@ -145,6 +159,9 @@ namespace MatNote.Data.Migrations
                     b.Property<bool>("IsChanged")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsGone")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsReadable")
                         .HasColumnType("boolean");
 
@@ -164,13 +181,31 @@ namespace MatNote.Data.Migrations
                     b.Property<DateTime?>("NoteDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("NoteHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<long?>("NoteId")
                         .HasColumnType("bigint");
+
+                    b.Property<long>("ParentItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PendingSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("Sha256")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<DateTime>("UpdateDate")
                         .HasColumnType("timestamp with time zone");

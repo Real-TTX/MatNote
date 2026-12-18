@@ -43,7 +43,8 @@ ever showing anyone a list of the other people who use the app.
 - Attachments go along (a note becomes a zip with an `attachments` directory), and the text can be copied to the clipboard
 - **Folder export and import:** a folder with everything inside as readable files, or as a **MatNotes archive** that comes back as it was – types, tags, favorites, attachments and the links between the notes. In both, a link between two notes is the relative path of the file (readable files: Markdown and web pages, when the linked notes are not copied in), so it works in every Markdown program. The import also takes any plain zip: directories become folders, files become notes, and files that link to each other become notes that do
 - **Your notes on a Drive:** connect a [MatDrive](https://github.com/Real-TTX/MatDrive) or a MatCloud under *Account › Connections*, and MatNotes keeps your Markdown and plain text notes there
-  as files, in the same folders, with links that work in every Markdown program. You change your notes in MatNotes; a file you changed on the Drive is kept, not written over
+  as files, in the same folders, with links that work in every Markdown program. Change them on either side: what you write, rename, move, add or delete on the Drive comes back to
+  your notes. When both sides changed the same note, both texts stay
 - **Drag and drop out of the browser** (Edge, Chrome): drag a note or a folder from MatNotes onto the desktop or into a folder – you get the file (a text note as .html/.md/.txt, a folder as a `.matnotes.zip` archive). Drop such a file on the list of another MatNotes (or the same) and it is imported there
 
 **Sharing and privacy**

@@ -371,6 +371,15 @@ public enum DriveProblem
 
     /// <summary>A backup was restored: the notes may be older than the files.</summary>
     Restored = 8,
+
+    /// <summary>The folder on the Drive holds more directories than the sync goes through.</summary>
+    TooManyDirectories = 9,
+
+    /// <summary>Very many files are gone on the Drive at once: the person says whether their notes go into the trash too, or the files are made again.</summary>
+    ManyFilesGone = 10,
+
+    /// <summary>Very many files on the Drive would become notes at once: the person says whether that is meant.</summary>
+    ManyFilesNew = 11,
 }
 
 /// <summary>The Drive a person connected: their notes are kept there as files (docs/DRIVE.md section 5). One per person.</summary>
@@ -425,8 +434,20 @@ public sealed class DriveConnection : Entity
     /// <summary>The person agreed that many files go (once).</summary>
     public bool AllowRemovals { get; set; }
 
-    /// <summary>The person wants the files that were changed on the Drive written over (once; the Drive keeps their text as an earlier version).</summary>
+    /// <summary>The person wants the files MatNote could not read (<see cref="DriveFile.IsChanged"/>) written over (once; the Drive keeps what was there as an earlier version).</summary>
     public bool AllowOverwrite { get; set; }
+
+    /// <summary>The person agreed that the notes of many files that are gone on the Drive go into the trash (once).</summary>
+    public bool AllowNoteRemovals { get; set; }
+
+    /// <summary>The person wants the files that are gone on the Drive made again (once).</summary>
+    public bool RemakeFiles { get; set; }
+
+    /// <summary>The person agreed that many files become notes (once).</summary>
+    public bool AllowArrivals { get; set; }
+
+    /// <summary>Up to where the changes of the Drive were looked at (its feed); empty before the first time.</summary>
+    public string Cursor { get; set; } = string.Empty;
 }
 
 /// <summary>Which item of the Drive a note or a folder is, and what was written there last.</summary>
@@ -443,20 +464,38 @@ public sealed class DriveFile : Entity
 
     public long ItemId { get; set; }
 
+    /// <summary>The name and the directory the item had at the last sync: other ones now were given on the Drive.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>The SHA-256 of the bytes MatNote wrote last: a file that has another one now was changed on the Drive.</summary>
+    public long ParentItemId { get; set; }
+
+    /// <summary>The title of the note (the name of the folder) at the last sync: another one now was given in MatNote.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>The SHA-256 of the text of the note (of the bytes of a protected one) at the last sync: another one now was written in MatNote.</summary>
+    public string NoteHash { get; set; } = string.Empty;
+
+    /// <summary>The SHA-256 of the file at the last sync: another one now was written on the Drive.</summary>
     public string Sha256 { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The SHA-256 of what MatNote is about to write: when the connection breaks after the Drive took it and before that is written down here, the next run knows its own
+    /// file again and does not take it for a change of somebody. A new file has no <see cref="ItemId"/> yet then (a negative one).
+    /// </summary>
+    public string PendingSha256 { get; set; } = string.Empty;
 
     /// <summary>The save of the note that was written (<see cref="Entity.UpdateDate"/> of the note).</summary>
     public DateTime? NoteDate { get; set; }
 
-    /// <summary>The targets of its links when it was written: another one (a linked note was renamed) writes the file again.</summary>
+    /// <summary>The targets of its links when it was written: other ones (a linked note was renamed) write the file again. <c>=</c>: as somebody wrote them on the Drive.</summary>
     public string LinkStamp { get; set; } = string.Empty;
 
     /// <summary>The file holds a text anybody can read: it goes for good when the note gets a password.</summary>
     public bool IsReadable { get; set; }
 
-    /// <summary>The text of the file was changed on the Drive: it is not written over.</summary>
+    /// <summary>The file was changed on the Drive into something that is no text for a note (not UTF-8, too long): it is left alone.</summary>
     public bool IsChanged { get; set; }
+
+    /// <summary>The note and its file are both in the trash: when one comes back, the other does.</summary>
+    public bool IsGone { get; set; }
 }

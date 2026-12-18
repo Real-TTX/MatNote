@@ -36,6 +36,9 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
     /// <summary>The calls that changed something.</summary>
     public int Writes { get; private set; }
 
+    /// <summary>The ids of what changed, in their order: the feed. A cursor is a place in it.</summary>
+    public List<long> Log { get; } = [];
+
     /// <summary>Asked at every changing call, before and after its work: an exception to break it there.</summary>
     public Func<bool, Exception?>? Fail { get; set; }
 
@@ -57,10 +60,26 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
         }
 
         Nodes[node.Id] = node;
+        Log.Add(node.Id);
         return node;
     }
 
-    public void Edit(string path, string text) => At(path)!.Versions.Add(Encoding.UTF8.GetBytes(text));
+    public void Edit(string path, string text) => Edit(path, Encoding.UTF8.GetBytes(text));
+
+    public void Edit(string path, byte[] content) => Change(path, n => n.Versions.Add(content));
+
+    public void Rename(string path, string name) => Change(path, n => n.Name = name);
+
+    public void Move(string path, string? folder) => Change(path, n => n.ParentId = folder is null ? null : At(folder)!.Id);
+
+    public void Trash(string path) => Change(path, n => n.IsTrashed = true);
+
+    public void Change(string path, Action<Node> change)
+    {
+        var node = At(path) ?? throw new InvalidOperationException(path);
+        change(node);
+        Log.Add(node.Id);
+    }
 
     public Node? At(string path)
     {
@@ -113,6 +132,42 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
             ? null
             : [.. Nodes.Values.Where(n => n.ParentId == folderId && !n.IsTrashed).Select(Entry)]);
 
+    public Task<byte[]?> ReadAsync(long id, CancellationToken ct) => Read(() => Nodes.TryGetValue(id, out var n) && !Trashed(n) ? n.Versions[^1] : null);
+
+    public Task<DriveFeed> ChangesAsync(string cursor, CancellationToken ct) => Read(() =>
+    {
+        if (cursor == "lost")
+        {
+            return new DriveFeed("0", [], [], false, true);
+        }
+
+        var from = cursor.Length == 0 ? 0 : int.Parse(cursor);
+        var ids = Log.Skip(from).Take(3).Distinct().ToList(); // small pages
+        var to = Math.Min(Log.Count, from + 3);
+        var live = ids.Where(id => Nodes.TryGetValue(id, out var n) && !Trashed(n)).ToList();
+        return new DriveFeed(to.ToString(), [.. live.Select(id => Entry(Nodes[id]))], [.. ids.Except(live)], to < Log.Count, false);
+    });
+
+    public Task<bool> WaitAsync(string cursor, TimeSpan timeout, CancellationToken ct) => Read(() => cursor == "lost" || int.Parse(cursor) < Log.Count);
+
+    public Task<DriveEntry> RestoreAsync(long id, CancellationToken ct) => Write(() =>
+    {
+        var node = Nodes.GetValueOrDefault(id) ?? throw new DriveException(DriveFailure.NotFound, "404");
+        node.IsTrashed = false;
+        if (node.ParentId is { } p && (!Nodes.TryGetValue(p, out var parent) || Trashed(parent)))
+        {
+            node.ParentId = null;
+        }
+
+        for (var n = 2; Nodes.Values.Any(x => x.Id != id && x.ParentId == node.ParentId && !x.IsTrashed && string.Equals(x.Name, node.Name, StringComparison.OrdinalIgnoreCase)); n++)
+        {
+            node.Name = $"{Path.GetFileNameWithoutExtension(node.Name)} ({n}){Path.GetExtension(node.Name)}";
+        }
+
+        Log.Add(id);
+        return Entry(node);
+    });
+
     public Task<DriveEntry> CreateFolderAsync(long? parentId, string name, CancellationToken ct) => Write(() =>
     {
         Free(parentId, name, 0);
@@ -134,6 +189,7 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
         }
 
         node.Versions.Add(content);
+        Log.Add(id);
         return Entry(node);
     });
 
@@ -142,6 +198,7 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
         var node = Live(id);
         Free(node.ParentId, name, id);
         node.Name = name;
+        Log.Add(id);
         return Entry(node);
     });
 
@@ -155,12 +212,14 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
 
         Free(parentId, node.Name, id);
         node.ParentId = parentId;
+        Log.Add(id);
         return Entry(node);
     });
 
     public Task TrashAsync(long id, CancellationToken ct) => Write(() =>
     {
         Live(id).IsTrashed = true;
+        Log.Add(id);
         return 0;
     });
 
@@ -187,7 +246,7 @@ internal sealed class FakeDrive : IDriveClient, IDriveClients
 
     private DriveEntry Entry(Node n) => n.IsFolder
         ? new DriveEntry(n.Id, n.ParentId, true, n.Name, null, null, Trashed(n))
-        : new DriveEntry(n.Id, n.ParentId, false, n.Name, ETag(n), Convert.ToHexStringLower(SHA256.HashData(n.Versions[^1])), Trashed(n));
+        : new DriveEntry(n.Id, n.ParentId, false, n.Name, ETag(n), Convert.ToHexStringLower(SHA256.HashData(n.Versions[^1])), Trashed(n), n.Versions[^1].Length);
 
     private Task<T> Read<T>(Func<T> read) => Down is { } down ? throw new DriveException(down, "down") : Task.FromResult(read());
 

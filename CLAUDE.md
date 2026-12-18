@@ -93,9 +93,10 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   relative path of the file) are the one place for this, pure; the archive, the readable export, the import and later the Drive sync use them. A text goes out and comes
   back unchanged (`Export/NoteFileLinksTests`).
 - **The notes on a Drive** (docs/DRIVE.md step 2, `Services/Drive/`, page `Connections/Index`): a person connects a MatCloud or a MatDrive (both answer `/api/v1/drive`), and
-  `DriveSyncWorker` keeps their Markdown, plain text and protected notes there as files – one direction so far. Only where the host sets `NoteAddresses.DriveConnections` (the standalone
-  shell). Rules: never write over a file whose text changed there, never touch what is not MatNote's, ask before many files go, a note that gets a password leaves no
-  readable file, no title, path or text in the log (the HTTP client has no loggers). A change of `DriveSync` runs `DriveSyncTests` with a database (`MATNOTE_TEST_DB`) and
+  `DriveSyncWorker` keeps their Markdown, plain text and protected notes and the files there the same, both ways (`DriveSync` = MatNote → Drive, `DriveSync.Incoming` =
+  Drive → MatNote; each side is compared with the last sync, the row `DriveFile`). Only where the host sets `NoteAddresses.DriveConnections` (the standalone
+  shell). Rules: no text is ever lost (both wrote = both stay), never touch what is not MatNote's, ask before many files go, a note that gets a password leaves no
+  readable file, no title, path or text in the log (the HTTP client has no loggers). A change of `DriveSync` runs `DriveSyncTests` and `DriveIncomingTests` with a database (`MATNOTE_TEST_DB`, once with `MATNOTE_TEST_SEEDS=5-64`) and
   `tests/e2e/drive.mjs` against a throwaway MatDrive.
 - **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's
   `NoteData`) become the person's folders, Markdown/plain text/protected notes, with the item's time, once per person and source (`matnote."NoteImport"`), the old keys

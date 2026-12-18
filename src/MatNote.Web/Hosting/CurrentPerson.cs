@@ -4,11 +4,11 @@ namespace MatNote.Services;
 
 /// <summary>
 /// The person of the request as MatNote's pages and services see them, made from the host's <see cref="NoteActor"/> (never the host's user or account).
-/// Background work and a visitor of a link share have none (<see cref="Id"/> is <c>null</c>).
+/// A visitor of a link share and background work have none (<see cref="Id"/> is <c>null</c>), except work done for one person (<see cref="ActingPerson"/>).
 /// </summary>
 public sealed class CurrentPerson(INoteHost host)
 {
-    public NoteActor? Actor => host.Actor;
+    public NoteActor? Actor => host.Actor ?? ActingPerson.Current;
 
     public bool IsAuthenticated => Actor is not null;
 

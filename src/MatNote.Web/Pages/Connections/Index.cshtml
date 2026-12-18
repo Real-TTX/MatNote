@@ -85,7 +85,8 @@ else if (c.State == DriveState.Setup)
                     {
                         <li>@L["Connections.Setup.Others", Model.Preview.Others]</li>
                     }
-                    <li>@L["Connections.OneWay"]</li>
+                    <li>@L["Connections.BothWays"]</li>
+                    <li>@L["Connections.Setup.Existing"]</li>
                     <li>@L["Connections.Setup.Readable"]</li>
                 </ul>
             </div>
@@ -108,10 +109,35 @@ else
             </div></form>
         </div></div>
     }
+    else if (c.State == DriveState.Stopped && c.Problem == DriveProblem.ManyFilesGone)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
+            <strong>@L["Connections.ManyGone.Title", c.ProblemCount]</strong> @L["Connections.ManyGone.Text"]
+            <form method="post"><div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="RemakeFiles">@L["Connections.ManyGone.Remake"]</button>
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="AllowNoteRemovals">@L["Connections.ManyGone.Allow"]</button>
+            </div></form>
+        </div></div>
+    }
+    else if (c.State == DriveState.Stopped && c.Problem == DriveProblem.ManyFilesNew)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
+            <strong>@L["Connections.ManyNew.Title", c.ProblemCount]</strong> @L["Connections.ManyNew.Text"]
+            <form method="post"><div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="AllowArrivals">@L["Connections.ManyNew.Allow"]</button>
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="ChooseAgain">@L["Connections.ManyNew.Other"]</button>
+            </div></form>
+        </div></div>
+    }
     else if (c.State == DriveState.Stopped)
     {
         <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
-            <strong>@(c.Problem == DriveProblem.NoteFolderGone ? L["Connections.Problem.NoteFolderGone"] : L["Connections.Problem.FolderGone", c.RootPath])</strong> @L["Connections.ChooseAgain.Text"]
+            <strong>@(c.Problem switch
+            {
+                DriveProblem.NoteFolderGone => L["Connections.Problem.NoteFolderGone"],
+                DriveProblem.TooManyDirectories => L["Connections.Problem.TooManyDirectories", c.ProblemCount],
+                _ => L["Connections.Problem.FolderGone", c.RootPath],
+            })</strong> @L["Connections.ChooseAgain.Text"]
             <form method="post"><div class="mat-btn-row">
                 <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="ChooseAgain">@L["Connections.ChooseAgain"]</button>
             </div></form>
@@ -163,7 +189,7 @@ else
                 <dt>@L["Connections.LastSync"]</dt>
                 <dd role="status">@(c.State == DriveState.Leaving ? L["Connections.Leaving"].Value : Model.IsSyncing(c) ? L["Connections.Syncing"].Value : c.LastSyncDate is { } last ? Clock.Format(last) : L["Connections.Never"].Value)</dd>
             </dl>
-            <p class="mat-hint">@L["Connections.OneWay"]</p>
+            <p class="mat-hint">@L["Connections.BothWays"]</p>
             @if (c.FolderId is null && Model.Preview.RichText > 0)
             {
                 <p class="mat-hint">@L["Connections.RichText", Model.Preview.RichText]</p>
