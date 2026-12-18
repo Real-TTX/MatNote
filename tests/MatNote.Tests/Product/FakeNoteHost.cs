@@ -35,13 +35,14 @@ internal sealed class FakeNoteHost(string connectionString) : INoteHost
         => Task.FromResult(Accounts.GetValueOrDefault(signInName));
 
     /// <summary>MatNote.Web's services on this host, with its tables migrated and the acting person known.</summary>
-    public async Task<ServiceProvider> ServicesAsync()
+    public async Task<ServiceProvider> ServicesAsync(Action<IServiceCollection>? more = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<INoteHost>(this);
         services.AddMatNoteWeb();
         services.AddDataProtection();
+        more?.Invoke(services);
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<NoteDb>().Database.MigrateAsync();

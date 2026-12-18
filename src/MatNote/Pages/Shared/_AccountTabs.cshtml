@@ -1,0 +1,8 @@
+@model string
+@* The tabs of the account; the model names the open one. MatNote.Web draws them above its page /Connections (NoteAddresses.AccountTabs). *@
+<mat-tabs label="Account">
+    <mat-tab href="/Account" active="@(Model == "profile")">Profile</mat-tab>
+    <mat-tab href="/Account/Security" active="@(Model == "security")">Security</mat-tab>
+    <mat-tab href="/Account/Apps" active="@(Model == "apps")">Connected apps</mat-tab>
+    <mat-tab href="/Connections" active="@(Model == "connections")">Connections</mat-tab>
+</mat-tabs>

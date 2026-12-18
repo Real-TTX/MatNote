@@ -48,6 +48,7 @@ public sealed class PersonDataService(NoteDb db, PeopleService.Cache people)
         await db.Tags.IgnoreQueryFilters().Where(t => t.OwnerId == id).ExecuteDeleteAsync(ct);
         await db.NoteImports.Where(i => i.PersonId == id).ExecuteDeleteAsync(ct);
         await db.LegacyIds.Where(l => l.PersonId == id).ExecuteDeleteAsync(ct);
+        await db.DriveConnections.Where(c => c.PersonId == id).ExecuteDeleteAsync(ct);
         await db.People.Where(p => p.Id == id).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
         people.Forget(id);
@@ -59,6 +60,8 @@ public sealed class PersonDataService(NoteDb db, PeopleService.Cache people)
     /// </summary>
     public async Task EraseAsync(long id, CancellationToken ct = default)
     {
+        // first the Drive: the notes that go now must not take the person's files there with them
+        await db.DriveConnections.Where(c => c.PersonId == id).ExecuteDeleteAsync(ct);
         foreach (var note in await db.Notes.Where(n => n.OwnerId == id).ToListAsync(ct))
         {
             db.Notes.Remove(note);

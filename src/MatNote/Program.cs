@@ -55,7 +55,13 @@ builder.Services.AddBackup();
 
 // ---- MatNote itself (MatNote.Web: its data in the schema matnote, its pages, its services) with this shell as its host ----
 builder.Services.AddScoped<INoteHost, StandaloneNoteHost>();
-builder.Services.AddMatNoteWeb();
+builder.Services.AddMatNoteWeb(o =>
+{
+    // the notes as files on a Drive (docs/DRIVE.md): the page /Connections, a tab of the account
+    o.DriveConnections = true;
+    o.AccountTabs = "_AccountTabs";
+    o.AppVersion = AppInfo.Version;
+});
 
 // The standalone MatNote speaks English. MATNOTE_LANGUAGE=de shows MatNote.Web's pages in German (to look at them; the shell's own pages stay English):
 // the language of the product is the UI culture of the request (below), MatUi's helpers take the same language (fixed: the shell runs with invariant data).

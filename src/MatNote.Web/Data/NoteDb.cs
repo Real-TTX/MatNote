@@ -45,6 +45,10 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
 
     public DbSet<LegacyId> LegacyIds => Set<LegacyId>();
 
+    public DbSet<DriveConnection> DriveConnections => Set<DriveConnection>();
+
+    public DbSet<DriveFile> DriveFiles => Set<DriveFile>();
+
     /// <summary>The options of MatNote's context on the host's PostgreSQL: the history of its migrations is in its own schema.</summary>
     public static DbContextOptionsBuilder Use(DbContextOptionsBuilder options, string connectionString)
         => options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
@@ -173,6 +177,30 @@ public sealed class NoteDb(DbContextOptions<NoteDb> options, INoteHost? host = n
             e.HasIndex(x => x.CreateDate);
             e.Property(x => x.Kind).HasMaxLength(16);
             e.Property(x => x.OldKey).HasMaxLength(200);
+        });
+
+        b.Entity<DriveConnection>(e =>
+        {
+            e.ToTable("DriveConnection");
+            // no reference to Person: a backup from before this table must still restore (pg_restore --clean drops Person while this stands)
+            e.HasIndex(x => x.PersonId).IsUnique();
+            e.Property(x => x.Server).HasMaxLength(300);
+            e.Property(x => x.Account).HasMaxLength(254);
+            e.Property(x => x.DeviceName).HasMaxLength(100);
+            e.Property(x => x.RootPath).HasMaxLength(1000);
+            e.Property(x => x.NoteAddress).HasMaxLength(400);
+        });
+
+        b.Entity<DriveFile>(e =>
+        {
+            e.ToTable("DriveFile");
+            e.HasIndex(x => new { x.ConnectionId, x.NoteId }).IsUnique().HasFilter("\"NoteId\" IS NOT NULL");
+            e.HasIndex(x => new { x.ConnectionId, x.FolderId }).IsUnique().HasFilter("\"FolderId\" IS NOT NULL");
+            e.HasIndex(x => new { x.ConnectionId, x.ItemId }).IsUnique();
+            e.HasOne(x => x.Connection).WithMany().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Name).HasMaxLength(255);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.LinkStamp).HasMaxLength(64);
         });
     }
 

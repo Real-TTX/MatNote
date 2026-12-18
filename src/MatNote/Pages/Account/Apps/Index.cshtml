@@ -9,11 +9,7 @@
     ViewData["Width"] = "narrow";
 }
 
-<mat-tabs label="Account">
-    <mat-tab href="/Account">Profile</mat-tab>
-    <mat-tab href="/Account/Security">Security</mat-tab>
-    <mat-tab href="/Account/Apps" active>Connected apps</mat-tab>
-</mat-tabs>
+<partial name="_AccountTabs" model="@("apps")" />
 
 <div class="mat-card">
     <div class="mat-card__head">@Ui.Icon("plug")<span class="mat-card__title">Connected apps</span></div>

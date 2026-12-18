@@ -60,6 +60,20 @@ public sealed class MarkdownConversionService(NoteDb db, CurrentPerson me, Acces
         return new ConversionResult(converted, inside.Count - converted);
     }
 
+    /// <summary>Converts every rich text note of the person, in every folder and in none.</summary>
+    public async Task<ConversionResult> ConvertAllAsync()
+    {
+        var id = me.RequiredId;
+        var mine = await db.Notes.Where(n => n.OwnerId == id).OrderBy(n => n.Id).Select(n => new { n.Id, n.Type }).ToListAsync();
+        var converted = 0;
+        foreach (var noteId in mine.Where(n => n.Type == NoteType.RichText).Select(n => n.Id))
+        {
+            converted += await ConvertNoteAsync(noteId) ? 1 : 0;
+        }
+
+        return new ConversionResult(converted, mine.Count - converted);
+    }
+
     /// <summary>How many rich text notes a conversion of the person's folder (with its subfolders) would change.</summary>
     public async Task<int> CountInFolderAsync(long folderId)
     {

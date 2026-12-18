@@ -1,6 +1,7 @@
 using MatNote.Data;
 using MatNote.Localization;
 using MatNote.Services;
+using MatNote.Services.Drive;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
@@ -53,6 +54,18 @@ public static class MatNoteWeb
         services.AddScoped<ShareService>();
         services.AddScoped<PublicShareAccess>();
         services.AddScoped<NoteHousekeeping>();
+        services.AddSingleton<DriveWake>();
+        services.AddSingleton<DriveSignIns>();
+        services.AddSingleton<IDriveClients, HttpDriveClients>();
+        services.AddScoped<DriveConnectionService>();
+        services.AddHttpClient(HttpDriveClient.HttpClientName, c => (c.Timeout, c.MaxResponseContentBufferSize) = (TimeSpan.FromSeconds(60), 16 * 1024 * 1024))
+            .ConfigurePrimaryHttpMessageHandler(DriveSignIns.Handler)
+            .RemoveAllLoggers(); // an address holds the name of a file
+        if (where.DriveConnections)
+        {
+            services.AddHostedService<DriveSyncWorker>();
+        }
+
         services.AddScoped<PersonPageFilter>();
         services.AddExport();
         return services;

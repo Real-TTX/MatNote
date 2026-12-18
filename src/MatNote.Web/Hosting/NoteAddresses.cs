@@ -14,4 +14,16 @@ public sealed class NoteAddresses
 
     /// <summary>What kind of server an app is connected to (<c>GET me</c> → <c>server.kind</c>): <c>matnote</c>, MatCloud's adapter says <c>matcloud</c>.</summary>
     public string ServerKind { get; set; } = "matnote";
+
+    /// <summary>
+    /// A person can connect a Drive (a MatCloud or a MatDrive) and have their notes there as files (docs/DRIVE.md, the page <c>/Connections</c>). Off by default: the
+    /// standalone MatNote switches it on; inside MatCloud the Drive is the neighbour and needs no connection (a later step).
+    /// </summary>
+    public bool DriveConnections { get; set; }
+
+    /// <summary>The partial of the host with the tabs of the account, drawn above <c>/Connections</c>; null for none.</summary>
+    public string? AccountTabs { get; set; }
+
+    /// <summary>The version of the host, as a Drive shows it with the device.</summary>
+    public string AppVersion { get; set; } = "0.0.0";
 }

@@ -1,0 +1,205 @@
+@page "/Connections"
+@model MatNote.Pages.Connections.IndexModel
+@using MatNote.Services.Drive
+@inject NoteAddresses Addresses
+@inject Clock Clock
+@{
+    ViewData["Width"] = "narrow";
+    ViewData["PageSub"] = L["Connections.Sub"].Value;
+    var c = Model.Connection;
+}
+
+@if (Addresses.AccountTabs is { } tabs)
+{
+    <partial name="@tabs" model="@("connections")" />
+}
+
+@if (Model.Running is { } signIn)
+{
+    <div class="mat-card" data-drive-watch="@Model.Watch">
+        <div class="mat-card__head">@Ui.Icon("key")<span class="mat-card__title">@L["Connections.SignIn.Title", Model.KindName]</span></div>
+        <div class="mat-card__body mat-stack">
+            <div class="mat-field">
+                <span class="mat-label">@L["Connections.SignIn.Code"]</span>
+                <span class="mat-mono mn-key mn-code" data-drive-code>@signIn.Code</span>
+                <span class="mat-hint">@L["Connections.SignIn.Hint", signIn.DeviceName]</span>
+            </div>
+            <p class="mat-muted" role="status">@L["Connections.SignIn.Waiting", new Uri(signIn.Server).Authority]</p>
+        </div>
+    </div>
+    <form method="post">
+        <div class="mat-btn-row">
+            <a class="mat-btn mat-btn--primary" href="@signIn.Url" target="_blank" rel="noopener noreferrer">@Ui.Icon("external")<span>@L["Connections.SignIn.Open", Model.KindName]</span></a>
+            <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Cancel">@Ui.Icon("x")<span>@L["Common.Cancel"]</span></button>
+        </div>
+    </form>
+}
+else if (c is null || c.State == DriveState.SignedOut)
+{
+    @if (c is not null)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body"><strong>@L["Connections.Problem.SignedOut"]</strong> @L["Connections.SignedOut.Hint", c.Account, new Uri(c.Server).Authority]</div></div>
+    }
+    <form class="mat-form" method="post" asp-page-handler="Connect" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Connections.Connect.Title"]</span></div>
+            <div class="mat-card__body mat-stack">
+                <p>@L["Connections.Connect.Text"]</p>
+                <mat-field name="Server" kind="url" label="@L["Connections.Server"]" required value="@(c?.Server ?? Model.Server)" hint="@L["Connections.Server.Hint"]" msg-required="@L["Connections.Server.Bad"]" autocomplete="off" />
+            </div>
+        </div>
+        <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plug")<span>@L["Connections.Connect"]</span></button>
+            @if (c is not null)
+            {
+                <span class="mat-btn-row__spacer"></span>
+                <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Disconnect" formnovalidate>@Ui.Icon("power")<span>@L["Connections.Disconnect"]</span></button>
+            }
+        </div>
+    </form>
+}
+else if (c.State == DriveState.Setup)
+{
+    <form class="mat-form" method="post" asp-page-handler="Setup" novalidate>
+        <partial name="_MatFormSummary" model="ViewData.ModelState" />
+        <div class="mat-card">
+            <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Connections.Setup.Title"]</span></div>
+            <div class="mat-card__body mat-stack">
+                <p>@L["Connections.Setup.SignedIn", c.Account, new Uri(c.Server).Authority]</p>
+                <div class="mat-form__grid">
+                    <mat-field name="NoteFolder" kind="picker" label="@L["Connections.Notes"]" optional full value="@Model.NoteFolder" options="Model.FolderChoices" placeholder="@L["Connections.Notes.All"]" clearable hint="@L["Connections.Notes.Hint"]" />
+                    <mat-field name="DrivePath" label="@L["Connections.Path"]" required full value="@Model.DrivePath" hint="@L["Connections.Path.Hint"]" msg-required="@L["Connections.Path.Bad"]" autocomplete="off" maxlength="500" />
+                    @if (Model.Preview.RichText > 0)
+                    {
+                        <mat-field name="Convert" kind="switch" label="@L["Connections.Setup.Convert"]" full value="@Model.Convert.ToString()" hint="@L["Connections.Setup.Convert.Hint", Model.Preview.RichText]" />
+                    }
+                    else
+                    {
+                        <input type="hidden" name="Convert" value="false" />
+                    }
+                </div>
+                <ul class="mn-steps">
+                    <li>@L["Connections.Setup.Files", Model.Preview.Files]</li>
+                    @if (Model.Preview.Others > 0)
+                    {
+                        <li>@L["Connections.Setup.Others", Model.Preview.Others]</li>
+                    }
+                    <li>@L["Connections.OneWay"]</li>
+                    <li>@L["Connections.Setup.Readable"]</li>
+                </ul>
+            </div>
+        </div>
+        <div class="mat-btn-row">
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("check")<span>@L["Connections.Setup.Start"]</span></button>
+            <span class="mat-btn-row__spacer"></span>
+            <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Disconnect" formnovalidate>@Ui.Icon("power")<span>@L["Connections.Disconnect"]</span></button>
+        </div>
+    </form>
+}
+else
+{
+    @if (c.State == DriveState.Stopped && c.Problem == DriveProblem.ManyRemovals)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
+            <strong>@L["Connections.ManyRemovals.Title", c.ProblemCount]</strong> @L["Connections.ManyRemovals.Text"]
+            <form method="post"><div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="AllowRemovals">@L["Connections.ManyRemovals.Allow"]</button>
+            </div></form>
+        </div></div>
+    }
+    else if (c.State == DriveState.Stopped)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
+            <strong>@(c.Problem == DriveProblem.NoteFolderGone ? L["Connections.Problem.NoteFolderGone"] : L["Connections.Problem.FolderGone", c.RootPath])</strong> @L["Connections.ChooseAgain.Text"]
+            <form method="post"><div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="ChooseAgain">@L["Connections.ChooseAgain"]</button>
+            </div></form>
+        </div></div>
+    }
+    else if (c.State == DriveState.Paused)
+    {
+        <div class="mat-alert mat-alert--info">@Ui.Icon("info")<div class="mat-alert__body">
+            <strong>@L["Connections.Paused"]</strong> @(c.Problem == DriveProblem.Restored ? L["Connections.Paused.Restored"] : L["Connections.Paused.Text"])
+        </div></div>
+    }
+    else if (c.State == DriveState.Active && c.Problem != DriveProblem.None)
+    {
+        <div class="mat-alert mat-alert--warning">@Ui.Icon("alert")<div class="mat-alert__body">
+            <strong>@(c.Problem switch
+            {
+                DriveProblem.Full => L["Connections.Problem.Full"],
+                DriveProblem.Refused => L["Connections.Problem.Refused"],
+                DriveProblem.Unexpected => L["Connections.Problem.Unexpected"],
+                _ => L["Connections.Problem.Unreachable"],
+            })</strong>
+            @if (c.NextTryDate is { } next)
+            {
+                @L["Connections.NextTry", Clock.Format(next)]
+            }
+        </div></div>
+    }
+
+    @if (Model.Changed > 0 && c.State == DriveState.Active)
+    {
+        <div class="mat-alert mat-alert--info">@Ui.Icon("info")<div class="mat-alert__body">
+            <strong>@(Model.Changed == 1 ? L["Connections.Changed.One"] : L["Connections.Changed.Many", Model.Changed])</strong> @L["Connections.Changed.Text"]
+            <ul>@foreach (var (id, title) in Model.ChangedNotes) { <li><a href="@N.To("/Notes/View?id=" + id)">@title</a></li> }</ul>
+            <form method="post"><div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="Overwrite" data-confirm="@L["Connections.Changed.Confirm"]" data-confirm-ok="@L["Connections.Changed.Overwrite"]">@L["Connections.Changed.Overwrite"]</button>
+            </div></form>
+        </div></div>
+    }
+
+    <div class="mat-card" data-drive-watch="@(Model.IsWaiting ? Model.Watch : null)" data-drive-state="@c.State">
+        <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Connections.Drive.Title"]</span></div>
+        <div class="mat-card__body mat-stack">
+            <dl class="mat-kv">
+                <dt>@L["Connections.Server"]</dt><dd>@Model.KindName · @(new Uri(c.Server).Authority)</dd>
+                <dt>@L["Connections.Account"]</dt><dd>@c.Account</dd>
+                <dt>@L["Connections.Notes"]</dt><dd>@(c.FolderId is null ? L["Connections.Notes.All"].Value : Model.NoteFolderName ?? "–")</dd>
+                <dt>@L["Connections.Path"]</dt><dd>@c.RootPath</dd>
+                <dt>@L["Connections.Files"]</dt><dd data-drive-files>@Model.Files</dd>
+                <dt>@L["Connections.LastSync"]</dt>
+                <dd role="status">@(c.State == DriveState.Leaving ? L["Connections.Leaving"].Value : Model.IsSyncing(c) ? L["Connections.Syncing"].Value : c.LastSyncDate is { } last ? Clock.Format(last) : L["Connections.Never"].Value)</dd>
+            </dl>
+            <p class="mat-hint">@L["Connections.OneWay"]</p>
+            @if (c.FolderId is null && Model.Preview.RichText > 0)
+            {
+                <p class="mat-hint">@L["Connections.RichText", Model.Preview.RichText]</p>
+            }
+        </div>
+    </div>
+
+    @if (c.State != DriveState.Leaving)
+    {
+        <form method="post">
+            <div class="mat-btn-row">
+                @if (c.State == DriveState.Active)
+                {
+                    <button type="submit" class="mat-btn mat-btn--primary" asp-page-handler="Sync">@Ui.Icon("refresh")<span>@L["Connections.SyncNow"]</span></button>
+                    <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Pause">@Ui.Icon("clock")<span>@L["Connections.Pause"]</span></button>
+                }
+                @if (c.State == DriveState.Paused)
+                {
+                    <button type="submit" class="mat-btn mat-btn--primary" asp-page-handler="Resume">@Ui.Icon("refresh")<span>@L["Connections.Resume"]</span></button>
+                }
+            </div>
+        </form>
+        <form class="mat-form" method="post" asp-page-handler="Disconnect">
+            <div class="mat-card">
+                <div class="mat-card__head">@Ui.Icon("power")<span class="mat-card__title">@L["Connections.Disconnect"]</span></div>
+                <div class="mat-card__body">
+                    <mat-field name="RemoveFiles" kind="switch" label="@L["Connections.Disconnect.Files"]" full value="@Model.RemoveFiles.ToString()" hint="@L["Connections.Disconnect.Files.Hint"]" />
+                </div>
+            </div>
+            <div class="mat-btn-row">
+                <button type="submit" class="mat-btn mat-btn--secondary" data-confirm="@L["Connections.Disconnect.Confirm"]" data-confirm-ok="@L["Connections.Disconnect"]">@Ui.Icon("power")<span>@L["Connections.Disconnect"]</span></button>
+            </div>
+        </form>
+    }
+}
+
+@section Scripts {
+    <script src="~/_content/MatNote.Web/js/connections.js" asp-append-version="true"></script>
+}

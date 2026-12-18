@@ -212,6 +212,23 @@ public sealed class RestoreService(
             result.Warnings.Add($"The connected apps could not be disconnected: {ex.Message} Disconnect them under Account › Connected apps.");
         }
 
+        // The connections with a Drive wait for their person: the notes may be older than the files there now, and a restored copy on another machine must not write
+        // into the same Drive as the original.
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var paused = await Drive.DriveConnectionService.PauseAllAsync(scope.ServiceProvider.GetRequiredService<NoteDb>(), ct);
+            if (paused > 0)
+            {
+                result.Steps.Add($"Paused {paused} {(paused == 1 ? "connection" : "connections")} with a Drive: go on under Account › Connections.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "The connections with a Drive could not be paused after the restore.");
+            result.Warnings.Add($"The connections with a Drive could not be paused: {ex.Message} Pause them under Account › Connections.");
+        }
+
         // 4. the configuration files
         var written = 0;
         foreach (var entry in configEntries)

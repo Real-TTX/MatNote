@@ -1,0 +1,5 @@
+@{
+    // MatNote's pages are drawn in its _NoteLayout inside the host's layout (MatDesign docs/PRODUCT-MODULES.md section 1); inside the note pane of the list a page has no menu (the pane is a
+    // frame of the list page). A _ViewStart in each folder of MatNote, so a host's own Pages/_ViewStart never decides the layout of MatNote's pages.
+    Layout = Context.Request.Query.ContainsKey("embed") ? "_NoteLayoutEmbed" : "_NoteLayout";
+}

@@ -318,3 +318,145 @@ public sealed class LegacyId : Entity
 
     public long NewId { get; set; }
 }
+
+/// <summary>The kind of Drive a person connected (docs/DRIVE.md section 2): both answer the same routes, only the sign-in differs.</summary>
+public enum DriveKind
+{
+    /// <summary>The Drive of an account of a MatCloud (a device token).</summary>
+    MatCloud = 0,
+
+    /// <summary>A standalone MatDrive (an app password).</summary>
+    MatDrive = 1,
+}
+
+/// <summary>Where a connection to a Drive stands.</summary>
+public enum DriveState
+{
+    /// <summary>Signed in; the person has not chosen the notes and the folder yet.</summary>
+    Setup = 0,
+
+    /// <summary>The notes are kept as files.</summary>
+    Active = 1,
+
+    /// <summary>The person (or a restored backup) paused it.</summary>
+    Paused = 2,
+
+    /// <summary>It stopped and waits for a decision of the person (<see cref="DriveConnection.Problem"/> says which).</summary>
+    Stopped = 3,
+
+    /// <summary>The Drive does not know the sign-in any more: sign in again.</summary>
+    SignedOut = 4,
+
+    /// <summary>The person disconnects and wants the files gone too: they go into the trash of the Drive, then the connection goes.</summary>
+    Leaving = 5,
+}
+
+/// <summary>What is wrong with a connection: with <see cref="DriveState.Active"/> it is tried again by itself.</summary>
+public enum DriveProblem
+{
+    None = 0,
+    Unreachable = 1,
+    Full = 2,
+    Refused = 3,
+    Unexpected = 4,
+
+    /// <summary>The folder on the Drive is gone (deleted, or in the trash).</summary>
+    FolderGone = 5,
+
+    /// <summary>The folder of MatNote that was connected is gone.</summary>
+    NoteFolderGone = 6,
+
+    /// <summary>Very many files would go at once (<see cref="DriveConnection.ProblemCount"/>): the person says whether that is meant.</summary>
+    ManyRemovals = 7,
+
+    /// <summary>A backup was restored: the notes may be older than the files.</summary>
+    Restored = 8,
+}
+
+/// <summary>The Drive a person connected: their notes are kept there as files (docs/DRIVE.md section 5). One per person.</summary>
+public sealed class DriveConnection : Entity
+{
+    public long PersonId { get; set; }
+
+    public DriveKind Kind { get; set; }
+
+    /// <summary>The address of the MatCloud or MatDrive, without a slash at its end.</summary>
+    public string Server { get; set; } = string.Empty;
+
+    /// <summary>The account there, as it is shown (and the user name of the app password).</summary>
+    public string Account { get; set; } = string.Empty;
+
+    /// <summary>The token or app password, protected with the host's data protection keys; empty when signed out.</summary>
+    public string Secret { get; set; } = string.Empty;
+
+    /// <summary>The name this MatNote has as a device there.</summary>
+    public string DeviceName { get; set; } = string.Empty;
+
+    /// <summary>The folder on the Drive (its id there) and its path for people (<c>MatNote</c>, <c>Dokumente/MatNote</c>).</summary>
+    public long RootItemId { get; set; }
+
+    public string RootPath { get; set; } = string.Empty;
+
+    /// <summary>The folder of MatNote that is connected, null for all notes.</summary>
+    public long? FolderId { get; set; }
+
+    /// <summary>What goes in front of the id of a note for its address in this MatNote (<c>https://…/Notes/View?id=</c>): links to notes that are no file.</summary>
+    public string NoteAddress { get; set; } = string.Empty;
+
+    public DriveState State { get; set; }
+
+    public DriveProblem Problem { get; set; }
+
+    public int ProblemCount { get; set; }
+
+    /// <summary>The newest change of the person's notes and folders that is on the Drive.</summary>
+    public DateTime? SyncedDate { get; set; }
+
+    public DateTime? LastSyncDate { get; set; }
+
+    /// <summary>The next try after a problem.</summary>
+    public DateTime? NextTryDate { get; set; }
+
+    public int Failures { get; set; }
+
+    /// <summary>The person asked for a sync now.</summary>
+    public bool IsRequested { get; set; }
+
+    /// <summary>The person agreed that many files go (once).</summary>
+    public bool AllowRemovals { get; set; }
+
+    /// <summary>The person wants the files that were changed on the Drive written over (once; the Drive keeps their text as an earlier version).</summary>
+    public bool AllowOverwrite { get; set; }
+}
+
+/// <summary>Which item of the Drive a note or a folder is, and what was written there last.</summary>
+public sealed class DriveFile : Entity
+{
+    public long ConnectionId { get; set; }
+
+    public DriveConnection? Connection { get; set; }
+
+    /// <summary>The note, or null for a folder. No reference: the row stays when the note goes for good, until its file is gone too.</summary>
+    public long? NoteId { get; set; }
+
+    public long? FolderId { get; set; }
+
+    public long ItemId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The SHA-256 of the bytes MatNote wrote last: a file that has another one now was changed on the Drive.</summary>
+    public string Sha256 { get; set; } = string.Empty;
+
+    /// <summary>The save of the note that was written (<see cref="Entity.UpdateDate"/> of the note).</summary>
+    public DateTime? NoteDate { get; set; }
+
+    /// <summary>The targets of its links when it was written: another one (a linked note was renamed) writes the file again.</summary>
+    public string LinkStamp { get; set; } = string.Empty;
+
+    /// <summary>The file holds a text anybody can read: it goes for good when the note gets a password.</summary>
+    public bool IsReadable { get; set; }
+
+    /// <summary>The text of the file was changed on the Drive: it is not written over.</summary>
+    public bool IsChanged { get; set; }
+}

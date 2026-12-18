@@ -1,6 +1,6 @@
 # Notes as `.md` files on the Drive, with links that work
 
-**A plan of 2026-12-18, accepted by the owner the same day (section 8). Step 1 is built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
+**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 and 2 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
 link them "as now". docs/CLOUD-MODULE.md 6.4 left it for later ("the Drive mirror").
 
 ## 1. The idea
@@ -38,7 +38,8 @@ Drive › MatNote
 - **Who may call the Drive in MatCloud:** MatDrive's own devices and the guests (`GuestApps`: write, calc, show, sync, pdf). `note` is none of them.
 - **The owner's notes** are on matnote.schmoldt.it (standalone): 93 notes, **92 still rich text** and 1 Markdown, 219 links, 2 folders, no attachments, 2 cases of
   the same title twice in one folder. On matcloud.info there are 5 notes.
-- **Every save through the Drive's API is a version** (`coalesce: null`); only the editors and WebDAV merge saves. MatNote saves while typing.
+- **Every save through the Drive's API is a version** (`coalesce: null`); only the editors and WebDAV merge saves. MatNote saves while typing. Merging is no way out: the
+  ETag of the API is the id of the version, so a merged save would change a file under an ETag that still looks current. MatNote waits instead (section 5).
 - **MatDrive shows a `.md` file as its source text**: a link in it cannot be clicked there.
 
 ## 3. What becomes which file
@@ -83,8 +84,8 @@ In `MatNote.Web`, so both hosts get it:
   notes, cursor, state, last error) and **`DriveFile`** (note or folder ↔ item id of the Drive, ETag, SHA-256 and the revision of both sides at the last sync).
 - **`IDriveClient`**: the folder operations the sync needs. `HttpDriveClient` speaks the API of section 2; MatCloud's module gets an implementation inside the process
   (step 5). One engine, two clients.
-- **`DriveSync`**, one worker per connection: changes of the Drive first (`changes/wait`), then the own ones (`NoteSignals`, after 60 s without a save, so typing does
-  not fill the versions). Equal SHA-256 = nothing to do, so nothing runs in circles. Changes from the Drive go through `NoteService` like a save in the
+- **`DriveSync`**, one run per connection at a time: changes of the Drive first (step 3), then the own ones: after 60 s without a save, at the latest 10 minutes after the
+  first, so typing does not fill the versions. Equal SHA-256 = nothing to do, so nothing runs in circles. Changes from the Drive go through `NoteService` like a save in the
   browser: access, history (`UpdateSource` = "Drive") and live lists work as always.
 
 Rules, in this order of importance:
@@ -92,7 +93,7 @@ Rules, in this order of importance:
 1. **No text is ever lost.** Both sides changed since the last sync: the note keeps MatNote's text, the text of the file becomes a new note "Title (Konflikt Drive)" (the
    form of the desktop app). Writing always names the ETag; a 412 is treated as a change of the Drive.
 2. **Deleting means the trash, on both sides.** A file in the Drive's trash puts the note into MatNote's, and back again when it is restored.
-3. **A brake.** When more than 20 notes, or more than half of them, would go at once, or the connected folder itself is gone, the sync stops and asks.
+3. **A brake.** When more than 20 notes, or more than half of them (and at least 5), would go at once, or the connected folder itself is gone, the sync stops and asks.
 4. **Protecting a note removes its readable file for good**, with all its versions on the Drive (trash, then delete): else the plain text would stay there. The page says
    that backups made before and copies on synced computers may still hold it.
 5. **The first connection** to a folder with files in it: an equal file is linked to its note, a different one of the same name is kept as a second note, the others become
@@ -103,7 +104,7 @@ Rules, in this order of importance:
 9. The log has ids and counts, never a title, a path, a text or a token.
 
 **Privacy.** The text of the notes lies on the Drive as readable files, except protected notes. If the chosen folder is shared on the Drive, these people see the notes:
-connecting says so and names the folder; a folder that belongs to somebody else cannot be chosen.
+connecting says so (MatNote cannot see whether it is shared: the Drive tells that only to its own devices). Only the person's own Drive can be chosen.
 
 ## 6. What the person sees
 
@@ -121,7 +122,7 @@ Each step lands on `dev` with green CI; `main` and every rollout stay the owner'
 | | What | Where | Good for |
 | --- | --- | --- | --- |
 | 1 | **Links and paths**: the tree of files from notes and folders, links out and in, the round trip test. No network. | MatNote.Web | The folder export (zip) already gets `.md` files with working links. |
-| 2 | **MatNote → Drive**: the connection with its page, the sign-in, `HttpDriveClient`, the worker, writing, renaming, deleting. MatCloud: app id `matnote` "MatNote (Server)" (as `matbill`, `matpaper`) as a guest of the Drive. MatDrive: saves of this app within 10 minutes are one version. | MatNote, MatCloud contract, MatDrive | The collection lies on the Drive as `.md` with links. Until step 3 the page says that changes in the files are not taken back; a changed file is kept, never overwritten. |
+| 2 | **MatNote → Drive**: the connection with its page, the sign-in, `HttpDriveClient`, the worker, writing, renaming, deleting. MatCloud: app id `matnote` "MatNote (Server)" (as `matbill`, `matpaper`) as a guest of the Drive. | MatNote, MatCloud contract, MatDrive | The collection lies on the Drive as `.md` with links. Until step 3 the page says that changes in the files are not taken back; a changed file is kept, never overwritten. |
 | 3 | **Drive → MatNote**: the feed, conflicts, the brake, restored files. | MatNote.Web | Notes can be edited in any program. |
 | 4 | **MatDrive renders `.md`** with relative links, in the Drive and in link shares (sanitized, no pictures from outside). | MatDrive.Web | Links can be clicked on the Drive itself. |
 | 5 | **MatCloud's module**: folders, moving and changes for modules in `MatCloud.Modules` 1.7 (additive), offered by the Drive, used by MatNote's adapter; *Öffnen in MatNote*. | MatCloud, MatDrive, MatNote adapter | The same without a sign-in, for notes in MatCloud. |
@@ -154,3 +155,20 @@ changing, 412, the brake, protecting, a full Drive); end to end a throwaway MatN
 - **The import of any zip** whose files link to each other by path makes notes that link to each other.
 - Tests: `Export/NoteFileLinksTests` (also 4,800 texts made by chance, out and back), `Product/LinkedFilesTests` (import, copy of a folder, old archive; PostgreSQL).
 - For step 2: the tree numbers names in the order it gets the notes; a file that exists on the Drive has to keep its name (`DriveFile`).
+
+**Step 2 (2026-12-18, module 1.7.0; MatCloud contract 1.38.0, MatDrive.Module 1.7.0):**
+
+- `Services/Drive/`: `IDriveClient` / `HttpDriveClient` (the API of section 2; nothing of an unexpected answer is shown or logged, no redirect is followed, link-local addresses
+  are never called), `DriveSignIns` (the sign-in with a code at a MatDrive or a MatCloud, running ones in memory), `DriveConnectionService` (what the page does; the secret
+  protected with Data Protection), `DriveSync` (the run), `DriveSyncWorker` (when: every 15 s a look, asked for = at once, problems after 1, 5, 15, 60 minutes).
+- Tables `matnote."DriveConnection"` and `"DriveFile"`, migration `DriveConnections` by hand with IF NOT EXISTS and without a reference to `Person` (a backup from before must restore).
+- **A run compares what should be there with what is there** and writes every step down at once. So a run that was cut off goes on, one without a change does nothing, and names
+  and places on the Drive follow MatNote (a file that was moved or renamed there is put back, one that was deleted is made again – until step 3 takes such changes back).
+  Two names that change places go through `~matnote-<id>`. A numbered name stays (`Plan (2).md`), also when `Plan.md` goes.
+- **A file whose text was changed on the Drive** is kept and named on the page; the person can write their notes over it (the Drive keeps the text as a version).
+- The page `/Connections` (a tab of the account in the standalone shell, `NoteAddresses.AccountTabs`); only where the host sets `NoteAddresses.DriveConnections`. In MatCloud it does not exist
+  until step 5. The conversion of the rich text notes runs before the first sync.
+- A restore pauses every connection (`DriveConnectionService.PauseAllAsync`); deleting an account ends it and leaves the files.
+- Tests: `Product/DriveSyncTests` (a Drive in memory, `FakeDrive`; also changes by chance on a connection that breaks before or after a call did its work) and, by hand against
+  throwaway servers, `tests/e2e/drive.mjs` (a real MatDrive or MatCloud, in the browser).
+- For step 3: `DriveFile` already has both sides of the last sync (SHA-256, the save of the note); a moved or renamed item is seen in `DriveSync.LookAsync`.
