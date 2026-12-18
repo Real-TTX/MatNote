@@ -259,7 +259,7 @@ text editor in the desktop app), and **Markdown becomes the default type of a ne
   shares, attachments and history; the rich text before is kept as a version "before the conversion", so it can be put back. What has no Markdown form
   (underline, colours) is said before the conversion, never dropped silently; a folder conversion says how many notes it changed and how many it left.
 - **The desktop** then has the converted notes as `.md` files like any other (1.3); D2 stays for what is still rich text, Word, Excel, PDF or a file.
-- Later, with the same Markdown: the Drive mirror the owner asked for (notes as `.md` on MatDrive, links as relative paths). Not part of this step.
+- Later, with the same Markdown: the Drive mirror the owner asked for (notes as `.md` on MatDrive, links as relative paths): planned in [DRIVE.md](DRIVE.md).
 
 In every case the desktop resolves `note:ID` links (open the note, *Linked notes in the text*) and asks for `{{parameters}}` when copying, as the browser.
 

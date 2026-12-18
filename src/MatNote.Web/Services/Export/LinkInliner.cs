@@ -7,9 +7,10 @@ namespace MatNote.Services.Export;
 /// <summary>
 /// Replaces the links to other notes in a document: the link text stays where it was (plain text, no dead link) and, when asked, the linked note is put after the paragraph (or
 /// the line of a plain text) as a titled <see cref="Section"/>. A note is copied once at most, the note itself never, at most <see cref="ExportOptions.MaxDepth"/> levels deep,
-/// and only when the <see cref="NoteResolver"/> gives it (it does not for a note the person may not read).
+/// and only when the <see cref="NoteResolver"/> gives it (it does not for a note the person may not read). In a zip of many notes a link can stay a link: to the file
+/// <paramref name="fileOf"/> names (its path from the exported note, encoded).
 /// </summary>
-internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, bool markdownSource, long rootId)
+internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, bool markdownSource, long rootId, Func<long, string?>? fileOf = null)
 {
     /// <summary>However many levels are asked for, never more than this: the recursion stays shallow even for a wrong option.</summary>
     private const int DepthLimit = 8;
@@ -83,7 +84,8 @@ internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, 
                 case MdSource { IsCode: false } m:
                 {
                     var ids = new List<long>();
-                    var text = MarkdownService.NoteToken().Replace(m.Text, match =>
+                    var source = fileOf is null ? m.Text : NoteFileLinks.Retarget(m.Text, fileOf);
+                    var text = MarkdownService.NoteToken().Replace(source, match =>
                     {
                         ids.Add(long.Parse(match.Groups[2].Value));
                         var title = match.Groups[1].Value.Trim();
@@ -150,7 +152,7 @@ internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, 
         }
     }
 
-    private static (List<Inline> Inlines, List<long> Ids) Strip(List<Inline> inlines)
+    private (List<Inline> Inlines, List<long> Ids) Strip(List<Inline> inlines)
     {
         if (!inlines.Any(i => i.NoteId is not null))
         {
@@ -164,7 +166,7 @@ internal sealed class LinkInliner(NoteResolver resolver, ExportOptions options, 
             if (i.NoteId is { } id)
             {
                 ids.Add(id);
-                plain.Add(i with { NoteId = null, Href = null });
+                plain.Add(fileOf?.Invoke(id) is { } file ? i with { NoteId = null, Href = file, ToFile = true } : i with { NoteId = null, Href = null });
             }
             else
             {

@@ -28,6 +28,9 @@ public sealed class ImportNote
 
     public string? FolderKey { get; init; }
 
+    /// <summary>Where its file lies in the zip: what the relative links of the other notes point to.</summary>
+    public string Path { get; init; } = string.Empty;
+
     public string Title { get; init; } = string.Empty;
 
     public NoteType Type { get; init; }
@@ -69,6 +72,7 @@ public sealed class ImportPlan
 /// <summary>
 /// A folder with everything inside as one zip that can be read anywhere (the notes as .html, .md, .txt, the files as they are, the attachments in a directory next to each note) and
 /// that MatNotes can import again: <c>matnotes-folder.json</c> adds what a file name cannot say (type, tags, favorite, the id that links point to).
+/// Links between the notes are the relative paths of their files (<see cref="NoteFileLinks"/>), in the zip and on the way back.
 /// A plain zip of files and directories can be imported too (<see cref="Read"/>).
 /// </summary>
 public static class FolderArchive
@@ -89,64 +93,43 @@ public static class FolderArchive
 
     public static async Task<ExportResult> WriteAsync(string name, long rootId, IReadOnlyList<ArchiveFolder> folders, IReadOnlyList<Note> notes, INoteFileStore store, long viewerId, CancellationToken ct = default)
     {
-        var byId = folders.ToDictionary(f => f.Id);
-
-        string DirOf(long? folderId)
-        {
-            var parts = new List<string>();
-            long? at = folderId;
-            while (at is { } current && current != rootId && byId.TryGetValue(current, out var f) && parts.Count < FolderService.MaxDepth + 2)
-            {
-                parts.Insert(0, f.Name);
-                at = f.ParentId;
-            }
-
-            return string.Join('/', parts);
-        }
-
+        var ordered = notes.OrderBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Id).ToList();
+        var tree = NoteFileTree.Build(folders, rootId, ordered.Select(n => new TreeNote(n.Id, n.FolderId, NoteFileTree.FileNameOf(n))));
+        var missing = new HashSet<long>();
         var manifestNotes = new List<ManifestNote>();
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
-            var used = new HashSet<string>();
-            foreach (var note in notes.OrderBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase))
+            // the files first: a file note without its bytes is nothing to keep, and no text may link to it
+            foreach (var note in ordered.OrderBy(n => NoteDocs.IsText(n.Type)))
             {
                 ct.ThrowIfCancellationRequested();
-                var dir = DirOf(note.FolderId);
-                byte[] data;
-                string fileName;
-                if (NoteDocs.IsText(note.Type))
+                var path = tree.PathOf(note.Id)!;
+                // a link to a note in the archive is the path of its file, so the zip can be read anywhere; a link out of it keeps the id (a copy of a folder needs it)
+                var data = NoteDocs.IsText(note.Type)
+                    ? new UTF8Encoding(false).GetBytes(NoteFileLinks.ToFile(note.Type, note.Content, path, id => missing.Contains(id) ? null : tree.PathOf(id)))
+                    : await store.GetFileAsync(note.Id, ct);
+                if (data is null)
                 {
-                    data = new UTF8Encoding(false).GetBytes(note.Content ?? string.Empty);
-                    fileName = FileNames.Safe(note.Title) + note.Type switch { NoteType.RichText => ".html", NoteType.Markdown => ".md", _ => ".txt" };
-                }
-                else
-                {
-                    var bytes = await store.GetFileAsync(note.Id, ct);
-                    if (bytes is null)
-                    {
-                        continue; // a file note without its bytes: nothing to keep
-                    }
-
-                    data = bytes;
-                    fileName = string.IsNullOrWhiteSpace(note.FileName) ? note.Title : note.FileName;
+                    missing.Add(note.Id);
+                    continue;
                 }
 
-                var path = FileNames.UniquePath(dir, fileName, used);
                 await AddAsync(zip, path, data, note, ct);
 
                 var attachmentPaths = new List<string>();
-                var attachmentDir = (dir.Length == 0 ? string.Empty : dir + "/") + FileNames.Safe(Path.GetFileNameWithoutExtension(path)) + " - attachments";
+                var directory = tree.DirectoryOf(note.FolderId);
+                var attachmentDir = (directory.Length == 0 ? string.Empty : directory + "/") + Path.GetFileNameWithoutExtension(path) + " - attachments/";
                 foreach (var (attachmentName, attachmentData) in await store.GetAttachmentsAsync(note.Id, ct))
                 {
-                    var attachmentPath = FileNames.UniquePath(attachmentDir, attachmentName, used);
+                    var attachmentPath = FileNames.UniqueIn(attachmentDir, FileNames.Safe(attachmentName), tree.Used);
                     await AddAsync(zip, attachmentPath, attachmentData, note, ct);
                     attachmentPaths.Add(attachmentPath);
                 }
 
                 // the tags are the owner's: somebody who only reads a shared folder does not take them along
                 var tags = note.OwnerId == viewerId ? (await store.GetTagNamesAsync(note.Id, ct)).ToList() : [];
-                manifestNotes.Add(new ManifestNote(note.Id, note.FolderId, note.Title, note.Type.ToString(), note.IsFavorite, tags, path, NoteDocs.IsText(note.Type) ? null : fileName, attachmentPaths, note.CreateDate, note.UpdateDate));
+                manifestNotes.Add(new ManifestNote(note.Id, note.FolderId, note.Title, note.Type.ToString(), note.IsFavorite, tags, path, NoteDocs.IsText(note.Type) ? null : NoteFileTree.FileNameOf(note), attachmentPaths, note.CreateDate, note.UpdateDate));
             }
 
             var manifest = new Manifest("MatNotes", "folder", 1, name, rootId, folders.Select(f => new ManifestFolder(f.Id, f.ParentId, f.Name, f.Color)).ToList(), manifestNotes);
@@ -286,8 +269,8 @@ public static class FolderArchive
             var type = Enum.TryParse<NoteType>(n.Type, out var parsed) && Enum.IsDefined(parsed) ? parsed : NoteType.File;
             var folderKey = n.FolderId is { } fid && known.Contains(fid) ? "f" + fid : plan.RootKey;
             var note = NoteDocs.IsText(type)
-                ? new ImportNote { OldId = n.Id, FolderKey = folderKey, Title = title, Type = type, Content = Decode(data), Favorite = n.Favorite }
-                : new ImportNote { OldId = n.Id, FolderKey = folderKey, Title = title, Type = NoteType.File, File = data, FileName = AttachmentService.CleanName(n.FileName ?? n.Path), Favorite = n.Favorite };
+                ? new ImportNote { OldId = n.Id, Path = n.Path, FolderKey = folderKey, Title = title, Type = type, Content = Decode(data), Favorite = n.Favorite }
+                : new ImportNote { OldId = n.Id, Path = n.Path, FolderKey = folderKey, Title = title, Type = NoteType.File, File = data, FileName = AttachmentService.CleanName(n.FileName ?? n.Path), Favorite = n.Favorite };
             note.Tags.AddRange((n.Tags ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => Clamp(t.Trim(), 60)).Take(30));
             foreach (var path in n.Attachments ?? [])
             {
@@ -379,9 +362,10 @@ public static class FolderArchive
             var folderKey = FolderFor(parts[..^1]);
             var title = Clamp(Path.GetFileNameWithoutExtension(fileName) is { Length: > 0 } stem ? stem : fileName, NoteService.MaxTitleLength);
             var (type, textImport) = NoteService.TypeFor(fileName);
+            var place = string.Join('/', parts);
             plan.Notes.Add(textImport
-                ? new ImportNote { FolderKey = folderKey, Title = title, Type = type, Content = Decode(data) }
-                : new ImportNote { FolderKey = folderKey, Title = title, Type = NoteType.File, File = data, FileName = AttachmentService.CleanName(fileName) });
+                ? new ImportNote { Path = place, FolderKey = folderKey, Title = title, Type = type, Content = Decode(data) }
+                : new ImportNote { Path = place, FolderKey = folderKey, Title = title, Type = NoteType.File, File = data, FileName = AttachmentService.CleanName(fileName) });
         }
 
         return plan;

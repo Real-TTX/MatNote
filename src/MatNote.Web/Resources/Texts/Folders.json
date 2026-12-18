@@ -65,6 +65,7 @@
   "Folders.Export.Format": { "en": "Format of the notes", "de": "Format der Notizen" },
   "Folders.Export.Format.Hint": { "en": "Files (Word, Excel, PDF ...) are added as they are.", "de": "Dateien (Word, Excel, PDF ...) kommen unverändert dazu." },
   "Folders.Export.Linked": { "en": "Copy linked notes into the notes that link to them", "de": "Verlinkte Notizen in die Notizen kopieren, die auf sie verlinken" },
+  "Folders.Export.Linked.Hint": { "en": "Off: in Markdown and web pages a link opens the file of the linked note in the zip.", "de": "Aus: In Markdown und Webseiten öffnet ein Link die Datei der verlinkten Notiz im ZIP." },
   "Folders.Export.Attachments": { "en": "Include the attachments", "de": "Anhänge mitnehmen" },
   "Folders.Export.Attachments.Hint": { "en": "A directory next to each note that has attachments.", "de": "Ein Verzeichnis neben jeder Notiz, die Anhänge hat." },
 

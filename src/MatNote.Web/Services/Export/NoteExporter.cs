@@ -67,7 +67,7 @@ public sealed class NoteExporter(INoteFileStore store) : INoteExporter
         await target.WriteAsync(data, ct);
     }
 
-    private async Task<ExportResult> ExportCoreAsync(Note note, ExportFormat format, ExportOptions options, NoteResolver resolver, CancellationToken ct)
+    private async Task<ExportResult> ExportCoreAsync(Note note, ExportFormat format, ExportOptions options, NoteResolver resolver, CancellationToken ct, Func<long, string?>? fileOf = null)
     {
         ArgumentNullException.ThrowIfNull(note);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -77,7 +77,7 @@ public sealed class NoteExporter(INoteFileStore store) : INoteExporter
         }
 
         return NoteDocs.IsText(note.Type)
-            ? await ExportTextAsync(note, format, options, resolver, ct)
+            ? await ExportTextAsync(note, format, options, resolver, ct, fileOf)
             : await ExportFileAsync(note, format, ct);
     }
 
@@ -87,22 +87,25 @@ public sealed class NoteExporter(INoteFileStore store) : INoteExporter
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             var used = new HashSet<string>();
+            // Markdown and web pages that do not copy the linked notes in link to their files instead: where each note lies has to be known before the first is written
+            var files = !options.IncludeLinkedNotes && format is ExportFormat.Markdown or ExportFormat.Html ? await FilesAsync(items, format, options, used, ct) : [];
             foreach (var (folder, note) in items)
             {
                 ct.ThrowIfCancellationRequested();
                 var formats = FormatsFor(note.Type);
                 var chosen = formats.Contains(format) ? format : formats[0];
+                var path = files.GetValueOrDefault(note.Id);
                 ExportResult result;
                 try
                 {
-                    result = await ExportCoreAsync(note, chosen, options, resolver, ct);
+                    result = await ExportCoreAsync(note, chosen, options, resolver, ct, path is null ? null : id => files.TryGetValue(id, out var target) ? NoteFileLinks.Relative(path, target) : null);
                 }
                 catch (MissingFileException)
                 {
                     continue; // a file note without its bytes: nothing to add
                 }
 
-                var entry = zip.CreateEntry(FileNames.UniquePath(folder ?? string.Empty, result.FileName, used), CompressionLevel.Optimal);
+                var entry = zip.CreateEntry(path ?? FileNames.UniquePath(folder ?? string.Empty, result.FileName, used), CompressionLevel.Optimal);
                 entry.LastWriteTime = new DateTimeOffset(DateTime.SpecifyKind(note.UpdateDate == default ? DateTime.UtcNow : note.UpdateDate, DateTimeKind.Utc));
                 await using (var target = entry.Open())
                 {
@@ -124,14 +127,37 @@ public sealed class NoteExporter(INoteFileStore store) : INoteExporter
         return new ExportResult(stream.ToArray(), FileNames.WithExtension(string.IsNullOrWhiteSpace(name) ? "notes" : name, ".zip"), "application/zip");
     }
 
-    private async Task<ExportResult> ExportTextAsync(Note note, ExportFormat format, ExportOptions options, NoteResolver resolver, CancellationToken ct)
+    /// <summary>The paths in the zip by the ids of the notes, taken in <paramref name="used"/>: every text note, and the file notes a text links to (when their bytes are there).</summary>
+    private async Task<Dictionary<long, string>> FilesAsync(IReadOnlyList<(string Folder, Note Note)> items, ExportFormat format, ExportOptions options, HashSet<string> used, CancellationToken ct)
+    {
+        var files = new Dictionary<long, string>();
+        var linked = items.Where(i => NoteDocs.IsText(i.Note.Type)).SelectMany(i => NoteDocs.Links(i.Note)).ToHashSet();
+        foreach (var (folder, note) in items)
+        {
+            var isText = NoteDocs.IsText(note.Type);
+            if (files.ContainsKey(note.Id) || !isText && (!linked.Contains(note.Id) || await store.GetFileAsync(note.Id, ct) is null))
+            {
+                continue;
+            }
+
+            var title = isText && options.Parameters is { } values ? Parameters.Fill(note.Title ?? string.Empty, values) : note.Title;
+            var name = !FormatsFor(note.Type).Contains(format) ? OriginalName(note) : FileNames.WithExtension(title, format == ExportFormat.Markdown ? ".md" : ".html");
+            files[note.Id] = FileNames.UniquePath(folder ?? string.Empty, name, used);
+        }
+
+        return files;
+    }
+
+    private static string OriginalName(Note note) => FileNames.Safe(note.FileName, FileNames.WithExtension(note.Title, Extension(note.Type)));
+
+    private async Task<ExportResult> ExportTextAsync(Note note, ExportFormat format, ExportOptions options, NoteResolver resolver, CancellationToken ct, Func<long, string?>? fileOf)
     {
         if (format == ExportFormat.Json)
         {
             return await ExportJsonAsync(note, options, resolver, ct);
         }
 
-        var inliner = new LinkInliner(resolver, options, markdownSource: format == ExportFormat.Markdown, note.Id);
+        var inliner = new LinkInliner(resolver, options, markdownSource: format == ExportFormat.Markdown, note.Id, fileOf);
         var blocks = await inliner.ProcessAsync(NoteDocs.Blocks(note, format == ExportFormat.Markdown), ct);
         var title = note.Title ?? string.Empty;
         if (options.Parameters is { } values)
@@ -164,8 +190,7 @@ public sealed class NoteExporter(INoteFileStore store) : INoteExporter
         var title = note.Title;
         if (format == ExportFormat.Original)
         {
-            var fallback = FileNames.WithExtension(title, Extension(note.Type));
-            return new ExportResult(data, FileNames.Safe(note.FileName, fallback), string.IsNullOrWhiteSpace(note.ContentType) ? DefaultContentType(note.Type) : note.ContentType);
+            return new ExportResult(data, OriginalName(note), string.IsNullOrWhiteSpace(note.ContentType) ? DefaultContentType(note.Type) : note.ContentType);
         }
 
         switch (note.Type, format)

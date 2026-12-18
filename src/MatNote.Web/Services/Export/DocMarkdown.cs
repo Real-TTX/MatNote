@@ -186,7 +186,7 @@ internal static partial class DocMarkdown
                 continue;
             }
 
-            if (i.Href is { } href && i.NoteId is null && DocHtml.IsSafeHref(href))
+            if (i.Href is { } href && i.NoteId is null && (i.ToFile || DocHtml.IsSafeHref(href)))
             {
                 var inner = new StringBuilder();
                 while (k < inlines.Count && !inlines[k].IsBreak && inlines[k].Href == href && inlines[k].NoteId is null)

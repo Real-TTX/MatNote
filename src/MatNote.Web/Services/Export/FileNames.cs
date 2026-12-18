@@ -54,9 +54,11 @@ internal static partial class FileNames
             stem = stem[..cut].TrimEnd(' ', '.');
         }
 
-        if (Reserved().IsMatch(stem))
+        // Windows keeps these names with every extension: "CON.notes.md" is as impossible as "CON"
+        var first = stem.Split('.')[0].TrimEnd();
+        if (Reserved().IsMatch(first))
         {
-            stem += "_";
+            stem = first + "_" + stem[first.Length..];
         }
 
         return stem + ext;
@@ -76,15 +78,33 @@ internal static partial class FileNames
             .Select(p => Safe(p, "folder"))
             .ToList();
         var prefix = parts.Count == 0 ? string.Empty : string.Join('/', parts) + "/";
-        var name = Safe(fileName);
-        var ext = Path.GetExtension(name);
+        return UniqueIn(prefix, Safe(fileName), used);
+    }
+
+    /// <summary>The path of a name that is safe already behind <paramref name="prefix"/> (empty, or a directory with its slash), with a number when it is taken (a directory: at its end).</summary>
+    public static string UniqueIn(string prefix, string name, HashSet<string> used, bool directory = false)
+    {
+        var ext = directory ? string.Empty : Path.GetExtension(name);
         var stem = name[..(name.Length - ext.Length)];
         var path = prefix + name;
-        for (var n = 2; !used.Add(path.ToLowerInvariant()); n++)
+        for (var n = 2; !used.Add(Key(path)); n++)
         {
             path = prefix + stem + " (" + n + ")" + ext;
         }
 
         return path;
+    }
+
+    /// <summary>A path for comparing: without case, and an "ä" written as one character or as two is the same (macOS writes two).</summary>
+    public static string Key(string path)
+    {
+        try
+        {
+            return path.Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        }
+        catch (ArgumentException)
+        {
+            return path.ToLowerInvariant(); // half a character: no Unicode text
+        }
     }
 }

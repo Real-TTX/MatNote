@@ -169,7 +169,7 @@ internal static class DocHtml
 
             var open = new StringBuilder();
             var close = new StringBuilder();
-            if (i.Href is { } href && i.NoteId is null && IsSafeHref(href))
+            if (i.Href is { } href && i.NoteId is null && (i.ToFile || IsSafeHref(href)))
             {
                 open.Append("<a href=\"").Append(Enc(href.Trim())).Append("\" rel=\"noopener noreferrer\">");
                 close.Insert(0, "</a>");

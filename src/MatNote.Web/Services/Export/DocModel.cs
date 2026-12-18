@@ -35,7 +35,7 @@ internal sealed record Section(string Title, List<Block> Blocks, int Depth, long
 /// <summary>A paragraph of markdown source, kept as it is (used when a markdown note is exported as markdown).</summary>
 internal sealed record MdSource(string Text, bool IsCode) : Block;
 
-/// <summary>A run of text with its formatting, or a line break. <see cref="NoteId"/> marks a link to another note.</summary>
+/// <summary>A run of text with its formatting, or a line break. <see cref="NoteId"/> marks a link to another note, <see cref="ToFile"/> that <see cref="Href"/> is the path of a file of the same zip.</summary>
 internal sealed record Inline(
     string Text,
     bool Bold = false,
@@ -45,12 +45,13 @@ internal sealed record Inline(
     bool Code = false,
     string? Href = null,
     long? NoteId = null,
-    bool IsBreak = false)
+    bool IsBreak = false,
+    bool ToFile = false)
 {
     public static readonly Inline Break = new(string.Empty, IsBreak: true);
 
     public bool SameFormat(Inline o) =>
-        !IsBreak && !o.IsBreak && Bold == o.Bold && Italic == o.Italic && Underline == o.Underline && Strike == o.Strike && Code == o.Code && Href == o.Href && NoteId == o.NoteId;
+        !IsBreak && !o.IsBreak && Bold == o.Bold && Italic == o.Italic && Underline == o.Underline && Strike == o.Strike && Code == o.Code && Href == o.Href && NoteId == o.NoteId && ToFile == o.ToFile;
 }
 
 internal sealed record Doc(string Title, List<Block> Blocks, bool ShowTitle = true)

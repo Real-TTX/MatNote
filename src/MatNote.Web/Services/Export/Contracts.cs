@@ -30,7 +30,8 @@ public enum ExportFormat
 
 /// <param name="IncludeLinkedNotes">
 /// A note can link to other notes. When this is on, every link is replaced by the content of the linked note (as a titled section where the link was),
-/// in the format of the export; a note that is already part of the export is not included a second time (no endless loops).
+/// in the format of the export; a note that is already part of the export is not included a second time (no endless loops). When it is off, a link is its text alone –
+/// but in a zip of many notes as Markdown or web pages it stays a link, to the file of the note in the zip.
 /// </param>
 /// <param name="MaxDepth">How many levels of links are followed (a linked note that links on).</param>
 /// <param name="IncludeAttachments">

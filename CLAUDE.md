@@ -89,6 +89,9 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   (`DocMarkdown.Render(doc, noteLinks: true)`: note links stay `[Title](note:ID)`); the rich text is kept first as a version `VersionKind.BeforeConversion`.
   A version keeps the type of its state (`NoteVersion.Type`, null = older rows: the note's type); putting one back puts its type back. **Markdown is the
   default type of a new note** (Notes/Edit, and the new note of "Add to a note").
+- **Notes as files** (docs/DRIVE.md, the plan of the Drive connection): `Services/Export/NoteFileTree` (which note has which path) and `NoteFileLinks` (a link by id ↔ the
+  relative path of the file) are the one place for this, pure; the archive, the readable export, the import and later the Drive sync use them. A text goes out and comes
+  back unchanged (`Export/NoteFileLinksTests`).
 - **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's
   `NoteData`) become the person's folders, Markdown/plain text/protected notes, with the item's time, once per person and source (`matnote."NoteImport"`), the old keys
   in `matnote."LegacyId"` for 90 days (the housekeeping forgets them). Tombstones and the marker `"unprotected"` are not taken; what cannot be taken is counted.
