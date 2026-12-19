@@ -1,6 +1,8 @@
 using MatNote.Data;
+using MatNote.Hosting;
 using MatNote.Localization;
 using MatNote.Services;
+using MatNote.Services.Drive;
 using MatNote.Services.Export;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +12,8 @@ namespace MatNote.Pages.Notes;
 public sealed record LinkedNote(long Id, string Title, NoteType Type);
 
 /// <summary>A note on a page: its text or file, what it links to, what links to it, and the actions (edit, copy, export, share, favorite).</summary>
-public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments, MarkdownConversionService conversion) : AppPageModel
+public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access, INotePreview preview, INoteExporter exporter, FolderService folders, AttachmentService attachments, MarkdownConversionService conversion,
+    NoteAddresses addresses, DriveConnectionService drive) : AppPageModel
 {
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
 
@@ -47,6 +50,9 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
     public bool Inline { get; private set; }
 
     public bool IsOwner => Access == Access.Owner;
+
+    /// <summary>The note is a file on the person's Drive.</summary>
+    public bool IsOnDrive { get; private set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -121,6 +127,7 @@ public sealed class ViewModel(NoteDb db, CurrentPerson me, AccessService access,
 
         if (IsOwner)
         {
+            IsOnDrive = addresses.DriveConnections && await drive.HasFileAsync(me.RequiredId, note.Id, HttpContext.RequestAborted);
             Tags = await db.NoteTags.AsNoTracking().Where(nt => nt.NoteId == note.Id).OrderBy(nt => nt.Tag!.Name).Select(nt => new TagView(nt.Tag!.Name, nt.Tag.Color, nt.TagId)).ToListAsync();
             if (note.FolderId is { } folderId)
             {

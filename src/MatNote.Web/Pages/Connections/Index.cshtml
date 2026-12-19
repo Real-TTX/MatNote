@@ -66,7 +66,7 @@ else if (c.State == DriveState.Setup)
         <div class="mat-card">
             <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Connections.Setup.Title"]</span></div>
             <div class="mat-card__body mat-stack">
-                <p>@L["Connections.Setup.SignedIn", c.Account, new Uri(c.Server).Authority]</p>
+                <p>@(Model.IsHostDrive ? L["Connections.Setup.Host"] : L["Connections.Setup.SignedIn", c.Account, new Uri(c.Server).Authority])</p>
                 <div class="mat-form__grid">
                     <mat-field name="NoteFolder" kind="picker" label="@L["Connections.Notes"]" optional full value="@Model.NoteFolder" options="Model.FolderChoices" placeholder="@L["Connections.Notes.All"]" clearable hint="@L["Connections.Notes.Hint"]" />
                     <mat-field name="DrivePath" label="@L["Connections.Path"]" required full value="@Model.DrivePath" hint="@L["Connections.Path.Hint"]" msg-required="@L["Connections.Path.Bad"]" autocomplete="off" maxlength="500" />
@@ -93,8 +93,11 @@ else if (c.State == DriveState.Setup)
         </div>
         <div class="mat-btn-row">
             <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("check")<span>@L["Connections.Setup.Start"]</span></button>
-            <span class="mat-btn-row__spacer"></span>
-            <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Disconnect" formnovalidate>@Ui.Icon("power")<span>@L["Connections.Disconnect"]</span></button>
+            @if (!Model.IsHostDrive)
+            {
+                <span class="mat-btn-row__spacer"></span>
+                <button type="submit" class="mat-btn mat-btn--secondary" asp-page-handler="Disconnect" formnovalidate>@Ui.Icon("power")<span>@L["Connections.Disconnect"]</span></button>
+            }
         </div>
     </form>
 }
@@ -181,8 +184,11 @@ else
         <div class="mat-card__head">@Ui.Icon("folder")<span class="mat-card__title">@L["Connections.Drive.Title"]</span></div>
         <div class="mat-card__body mat-stack">
             <dl class="mat-kv">
-                <dt>@L["Connections.Server"]</dt><dd>@Model.KindName · @(new Uri(c.Server).Authority)</dd>
-                <dt>@L["Connections.Account"]</dt><dd>@c.Account</dd>
+                @if (c.Kind != DriveKind.Host)
+                {
+                    <dt>@L["Connections.Server"]</dt><dd>@Model.KindName · @(new Uri(c.Server).Authority)</dd>
+                    <dt>@L["Connections.Account"]</dt><dd>@c.Account</dd>
+                }
                 <dt>@L["Connections.Notes"]</dt><dd>@(c.FolderId is null ? L["Connections.Notes.All"].Value : Model.NoteFolderName ?? "–")</dd>
                 <dt>@L["Connections.Path"]</dt><dd>@c.RootPath</dd>
                 <dt>@L["Connections.Files"]</dt><dd data-drive-files>@Model.Files</dd>

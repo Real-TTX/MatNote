@@ -143,7 +143,13 @@ public sealed class DriveSyncWorker(IServiceScopeFactory scopes, DriveWake wake,
             {
                 if (connection.Cursor.Length == 0)
                 {
-                    await LookAsync(db, drive, connection, ct); // from here on; the first sync compares everything anyway
+                    // from here on. What was written there after the first sync read the folder, and before this look, is in it too
+                    if ((await LookAsync(db, drive, connection, ct)).Concerns)
+                    {
+                        await db.DriveConnections.Where(c => c.Id == id && c.State == DriveState.Active).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsRequested, true), ct);
+                        wake.Now();
+                    }
+
                     continue;
                 }
 

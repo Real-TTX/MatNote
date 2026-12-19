@@ -327,6 +327,9 @@ public enum DriveKind
 
     /// <summary>A standalone MatDrive (an app password).</summary>
     MatDrive = 1,
+
+    /// <summary>The Drive of the host MatNote runs in (MatCloud), of the person's own account: no address and no sign-in.</summary>
+    Host = 2,
 }
 
 /// <summary>Where a connection to a Drive stands.</summary>

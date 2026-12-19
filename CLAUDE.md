@@ -45,7 +45,7 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
   `UiAssets` for MatNote's own layouts), pages under `/Note` (`PrefixPages`), the API for apps `/api/v1/note` behind `IDeviceRoutes.ForApp`, the live list
   `/live/note`, `NoteCulture` (the host's language as UI culture), `NotePersonFilter` (app on, pages for browsers only, person, the move of the old items at the
   first visit: `NoteCloudImport` under `IGeneralSync.ChangeAsync`, removed after 90 days by `MaintainAsync`), `NoteRedirects` (old `/Note/View?key=`,
-  `/Note/Edit?key=` through `matnote."LegacyId"`), erasure = `PersonDataService.PurgeAsync`. No collection of the general sync (`SyncCollections` empty).
+  `/Note/Edit?key=` through `matnote."LegacyId"`), "In MatNote öffnen" at the Drive's files (`FileHandlers`, `Pages/NoteFile/Open` at `/Note/File`), erasure = `PersonDataService.PurgeAsync`. No collection of the general sync (`SyncCollections` empty).
   Tests: `tests/MatNote.CloudModule.Tests` (the contract's host services as fakes, `FakeCloud`). Workflow `module.yml` publishes `MatNote.Web` +
   `MatNote.CloudModule` with one version (`MatNoteModuleVersion`) and tags `MatNote.Module/v<version>`; a change of the module needs a new version.
 - **The API for apps** (`Api/NoteApi.cs` = routes, `Services/Apps/NoteAppService.cs` = rules, docs/APP-API.md): ThixNote's sync – the change feed of the person's own notes
@@ -95,7 +95,7 @@ backups and the System page, the layout with MatNote's brand, the PWA, `/health`
 - **The notes on a Drive** (docs/DRIVE.md step 2, `Services/Drive/`, page `Connections/Index`): a person connects a MatCloud or a MatDrive (both answer `/api/v1/drive`), and
   `DriveSyncWorker` keeps their Markdown, plain text and protected notes and the files there the same, both ways (`DriveSync` = MatNote → Drive, `DriveSync.Incoming` =
   Drive → MatNote; each side is compared with the last sync, the row `DriveFile`). Only where the host sets `NoteAddresses.DriveConnections` (the standalone
-  shell). Rules: no text is ever lost (both wrote = both stay), never touch what is not MatNote's, ask before many files go, a note that gets a password leaves no
+  shell; MatCloud with `HostDrive`: the Drive of the account itself, no sign-in, `CloudDriveClient` in the adapter on `ICloudDrives` of MatCloud.Modules 1.7). Rules: no text is ever lost (both wrote = both stay), never touch what is not MatNote's, ask before many files go, a note that gets a password leaves no
   readable file, no title, path or text in the log (the HTTP client has no loggers). A change of `DriveSync` runs `DriveSyncTests` and `DriveIncomingTests` with a database (`MATNOTE_TEST_DB`, once with `MATNOTE_TEST_SEEDS=5-64`) and
   `tests/e2e/drive.mjs` against a throwaway MatDrive.
 - **The move of another store's notes** (`NoteImportService`, docs/CLOUD-MODULE.md 1.4): MatCloud's items of the app `note` (`folders` = paths, `notes` = ThixNote.Domain's

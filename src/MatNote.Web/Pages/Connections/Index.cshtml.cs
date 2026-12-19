@@ -22,13 +22,16 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
     /// <summary>The folder of MatNote to connect (its id); empty for all notes.</summary>
     [BindProperty] public string NoteFolder { get; set; } = string.Empty;
 
-    [BindProperty] public string DrivePath { get; set; } = DriveConnectionService.DefaultPath;
+    [BindProperty] public string DrivePath { get; set; } = string.Empty;
 
     [BindProperty] public bool Convert { get; set; } = true;
 
     [BindProperty] public bool RemoveFiles { get; set; }
 
     public DriveConnection? Connection { get; private set; }
+
+    /// <summary>The Drive is the one of the host: no address, no sign-in.</summary>
+    public bool IsHostDrive => addresses.HostDrive;
 
     public DriveSignIn? Running { get; private set; }
 
@@ -60,6 +63,7 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
 
     public async Task<IActionResult> OnGetAsync()
     {
+        DrivePath = addresses.DriveFolder;
         await PrepareAsync();
         return Page();
     }
@@ -88,8 +92,32 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
         return new JsonResult(new { state = WatchOf(await connections.FindAsync(me.RequiredId, ct), signIns.Current(me.RequiredId)) });
     }
 
+    /// <summary>The page of the Drive with the file of a note ("Open on the Drive" at the note).</summary>
+    public async Task<IActionResult> OnGetFileAsync(long id)
+    {
+        try
+        {
+            if (await connections.PageOfAsync(me.RequiredId, id, HttpContext.RequestAborted) is { } page)
+            {
+                return Redirect(page);
+            }
+        }
+        catch (DriveException)
+        {
+            // said below
+        }
+
+        FlashError(Text.T("Connections.File.Gone"));
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostConnectAsync()
     {
+        if (IsHostDrive)
+        {
+            return RedirectToPage();
+        }
+
         try
         {
             await signIns.StartAsync(me.RequiredId, Server, DeviceName(), HttpContext.RequestAborted);
@@ -117,7 +145,8 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
     public async Task<IActionResult> OnPostSetupAsync()
     {
         var ct = HttpContext.RequestAborted;
-        if (await connections.FindAsync(me.RequiredId, ct) is not { State: DriveState.Setup } connection)
+        var connection = IsHostDrive ? await connections.HostAsync(me.RequiredId, ct) : await connections.FindAsync(me.RequiredId, ct);
+        if (connection is not { State: DriveState.Setup })
         {
             return RedirectToPage();
         }
@@ -208,7 +237,7 @@ public sealed class IndexModel(CurrentPerson me, NoteAddresses addresses, INoteH
         var ct = HttpContext.RequestAborted;
         ViewData["Title"] = Text.T("Connections.Title");
         Crumbs((Text.T("Connections.Title"), null));
-        Connection = await connections.FindAsync(me.RequiredId, ct);
+        Connection = await connections.FindAsync(me.RequiredId, ct) ?? (IsHostDrive ? new DriveConnection { Kind = DriveKind.Host, State = DriveState.Setup } : null);
         Running = signIns.Current(me.RequiredId);
         Watch = WatchOf(Connection, Running);
         if (Connection is null)

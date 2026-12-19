@@ -22,6 +22,7 @@
 
   "Connections.Setup.Title": { "en": "What goes where", "de": "Was wohin soll" },
   "Connections.Setup.SignedIn": { "en": "Signed in as {0} at {1}.", "de": "Angemeldet als {0} bei {1}." },
+  "Connections.Setup.Host": { "en": "MatNote keeps your notes as files (.md, .txt) in a folder of your Drive, with links that work in every Markdown program. It is the Drive of your account, so there is nothing to sign in to.", "de": "MatNote legt deine Notizen als Dateien (.md, .txt) in einen Ordner auf deinem Drive, mit Links, die in jedem Markdown-Programm funktionieren. Es ist das Drive deines Kontos, anmelden musst du dich nicht." },
   "Connections.Notes": { "en": "Notes", "de": "Notizen" },
   "Connections.Notes.All": { "en": "All my notes", "de": "Alle meine Notizen" },
   "Connections.Notes.Hint": { "en": "Or only one folder with its subfolders.", "de": "Oder nur ein Ordner mit seinen Unterordnern." },
@@ -53,6 +54,14 @@
   "Connections.Paused": { "en": "Paused.", "de": "Angehalten." },
   "Connections.Paused.Text": { "en": "Nothing is synced until you go on.", "de": "Bis du fortsetzt, wird nichts abgeglichen." },
   "Connections.Paused.Restored": { "en": "A backup of MatNote was restored, so your notes may be older than the files. When you go on, what is newer on the Drive comes back into your notes.", "de": "Eine Sicherung von MatNote wurde zurückgespielt, deine Notizen können also älter sein als die Dateien. Wenn du fortsetzt, kommt zurück, was auf dem Drive neuer ist." },
+
+  "Connections.File.Gone": { "en": "The file of this note cannot be opened right now.", "de": "Die Datei dieser Notiz lässt sich gerade nicht öffnen." },
+  "Connections.FromDrive.Text": { "en": "This file is not one of your notes. You can read and change it on the Drive, or put a copy of it into your notes. The copy and the file then live on their own.", "de": "Diese Datei gehört nicht zu deinen Notizen. Du kannst sie auf dem Drive lesen und ändern oder eine Kopie davon in deine Notizen legen. Kopie und Datei gehen danach getrennte Wege." },
+  "Connections.FromDrive.Connect": { "en": "To have your notes on the Drive and keep both the same, set it up under Connections.", "de": "Damit deine Notizen auf dem Drive liegen und beides gleich bleibt, richte es unter Verbindungen ein." },
+  "Connections.FromDrive.Copy": { "en": "Copy into my notes", "de": "In meine Notizen kopieren" },
+  "Connections.FromDrive.Copied": { "en": "The file is a note now.", "de": "Die Datei ist jetzt eine Notiz." },
+  "Connections.FromDrive.Back": { "en": "Back to the Drive", "de": "Zurück zum Drive" },
+  "Connections.FromDrive.Unreadable": { "en": "This file cannot become a note: it is no UTF-8 text, or too long.", "de": "Aus dieser Datei kann keine Notiz werden: Sie ist kein UTF-8-Text oder zu lang." },
 
   "Connections.Changed.One": { "en": "MatNote cannot read one file on the Drive.", "de": "MatNote kann eine Datei auf dem Drive nicht lesen." },
   "Connections.Changed.Many": { "en": "MatNote cannot read {0} files on the Drive.", "de": "MatNote kann {0} Dateien auf dem Drive nicht lesen." },

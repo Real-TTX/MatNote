@@ -17,7 +17,7 @@ public sealed partial class DriveSync
     public const int ManyArrivals = 100;
 
     private const int MaxDirectories = 2000;
-    private const long MaxTextBytes = 4L * NoteService.MaxTextLength;
+    public const long MaxTextBytes = 4L * NoteService.MaxTextLength;
 
     /// <summary>
     /// The links of the file are as somebody wrote them on the Drive: right, but maybe spelled another way than MatNote would. No reason to write the file – until one of
@@ -64,6 +64,39 @@ public sealed partial class DriveSync
             ProtectedNotes.Extension => NoteType.Protected,
             _ => null,
         };
+
+    /// <summary>
+    /// A file of a Drive as a new note of a person, at the top (it stays a file of its own: nothing connects the two). Null when it is none MatNote takes: another kind of
+    /// file, no UTF-8 text, too long.
+    /// </summary>
+    public static async Task<Note?> CopyAsync(NoteService notes, long personId, string fileName, byte[] bytes)
+    {
+        if (TypeOf(fileName) is not { } type || TitleOf(fileName) is not { Length: > 0 } title)
+        {
+            return null;
+        }
+
+        var note = new Note { OwnerId = personId, CreateUserId = personId, Title = title, Type = type };
+        if (type == NoteType.Protected)
+        {
+            if (!ProtectedNotes.IsWellFormed(bytes))
+            {
+                return null;
+            }
+
+            await notes.SaveAsync(note, FileOf(bytes, title), null);
+            return note;
+        }
+
+        if (TextOf(bytes) is not { } text)
+        {
+            return null;
+        }
+
+        note.Content = text;
+        await notes.SaveAsync(note, null, null);
+        return note;
+    }
 
     private static bool IsHidden(string name) => name.StartsWith('.') || name.StartsWith("~", StringComparison.Ordinal);
 

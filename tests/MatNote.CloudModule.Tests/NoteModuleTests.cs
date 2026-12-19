@@ -6,6 +6,7 @@ using System.Text.Json;
 using MatCloud.Modules;
 using MatNote.Data;
 using MatNote.Hosting;
+using MatNote.Services.Drive;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -141,6 +142,92 @@ public sealed class NoteModuleTests
         }
     }
 
+    /// <summary>docs/DRIVE.md step 5: the notes are files on the Drive of the account, both ways, without a sign-in and without the person.</summary>
+    [Fact]
+    public async Task The_notes_are_files_on_the_Drive_of_the_account()
+    {
+        if (TestDb.Admin() is not { } server)
+        {
+            return;
+        }
+
+        await using var db = await TestDb.CreateAsync(server);
+        var cloud = new FakeCloud(db.ConnectionString) { Current = Anna };
+        cloud.Accounts[7] = new CloudAccount(7, "anna@example.com", "Anna", false, true);
+        var drive = new FakeCloudDrive(7);
+        await using var app = await StartAsync(cloud, drive);
+        var client = app.GetTestClient();
+        var tone = await NoteAsync("Ton", "Freundlich.");
+        var main = await NoteAsync("Review", $"Nutze [Ton](note:{tone}).");
+
+        // connected without a token; from here on nobody is in the browser
+        cloud.Current = null;
+        await ConnectionsAsync(async c => await c.SetUpAsync(await c.HostAsync(7), null, ["Notizen"], "https://cloud.example.com/Note/Notes/View?id="));
+        await UntilAsync(() => drive.Files().Count == 2);
+        Assert.Equal("Nutze [Ton](Ton.md).", drive.Files()["Notizen/Review.md"]);
+        Assert.All(drive.Asked, a => Assert.Equal((7L, "note"), a));
+
+        // written on the Drive: the note has it, and says where it comes from
+        var file = drive.At("Notizen/Ton.md");
+        Assert.True((await drive.WriteAsync(file.Id, file.ETag!, new MemoryStream("Sachlich."u8.ToArray()), 9)).Ok);
+        await UntilAsync(() => WithDb(d => d.Notes.AsNoTracking().Any(n => n.Id == tone && n.Content == "Sachlich." && n.UpdateSource == "Drive")));
+
+        // "In MatNote öffnen" at the file leads to the note, for nobody else; "Auf dem Drive öffnen" at the note to the file
+        Assert.Equal(["note.markdown"], new NoteModule().FileHandlers.Where(h => h.Opens("Ton.md")).Select(h => h.Id));
+        cloud.Current = new Actor(7, false);
+        var open = await client.GetAsync($"/Note/File?file=drive-{file.Id}-7");
+        Assert.Equal((HttpStatusCode.Redirect, $"/Note/Notes/View?id={tone}"), (open.StatusCode, open.Headers.Location?.OriginalString));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/Note/File?file=drive-{file.Id}-8")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Note/File")).StatusCode);
+        var there = await client.GetAsync($"/Note/Connections?handler=File&id={main}");
+        Assert.Equal((HttpStatusCode.Redirect, "/Drive/drive/view/" + drive.At("Notizen/Review.md").Id), (there.StatusCode, there.Headers.Location?.OriginalString));
+        Assert.Equal("/Note/Connections", (await client.GetAsync("/Note/Connections?handler=File&id=4711")).Headers.Location?.OriginalString);
+
+        // the Drive switched off, then broken: the connection says it, goes on later, and nothing is lost
+        drive.Enabled = false;
+        await ConnectionsAsync(c => c.RequestAsync(7));
+        await UntilAsync(() => ProblemIs(DriveProblem.Refused));
+        (drive.Enabled, drive.IsBroken) = (true, true);
+        await ConnectionsAsync(c => c.RequestAsync(7));
+        await UntilAsync(() => ProblemIs(DriveProblem.Unreachable));
+        drive.IsBroken = false;
+        await ConnectionsAsync(c => c.RequestAsync(7));
+        await UntilAsync(() => ProblemIs(DriveProblem.None));
+        Assert.Equal(2, drive.Files().Count);
+        Assert.Equal(2, WithDb(d => d.Notes.Count()));
+
+        // the account goes: no connection stays, the files are the Drive's
+        using var scope = app.Services.CreateScope();
+        await new NoteModule().DeleteDataAsync(scope.ServiceProvider, 7, CancellationToken.None);
+        Assert.Equal(0, WithDb(d => d.DriveConnections.Count()));
+        Assert.Equal(2, drive.Files().Count);
+
+        async Task<long> NoteAsync(string title, string content)
+            => (await (await client.PostAsJsonAsync("/api/v1/note/notes", new { title, type = "markdown", content }, Json)).Content.ReadFromJsonAsync<JsonElement>(Json)).GetProperty("id").GetInt64();
+
+        async Task ConnectionsAsync(Func<DriveConnectionService, Task> work)
+        {
+            using var s = app.Services.CreateScope();
+            await work(s.ServiceProvider.GetRequiredService<DriveConnectionService>());
+        }
+
+        T WithDb<T>(Func<NoteDb, T> read)
+        {
+            using var s = app.Services.CreateScope();
+            return read(s.ServiceProvider.GetRequiredService<NoteDb>());
+        }
+
+        bool ProblemIs(DriveProblem problem) => WithDb(d => d.DriveConnections.AsNoTracking().Any(c => !c.IsRequested && c.Problem == problem));
+
+        static async Task UntilAsync(Func<bool> isSo, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(isSo))] string what = "")
+        {
+            for (var until = DateTime.UtcNow.AddSeconds(40); !isSo(); await Task.Delay(200))
+            {
+                Assert.True(DateTime.UtcNow < until, "never: " + what);
+            }
+        }
+    }
+
     [Fact]
     public async Task The_app_switched_off_answers_404_to_the_pages()
     {
@@ -157,8 +244,9 @@ public sealed class NoteModuleTests
     }
 
     /// <summary>A host like MatCloud: its services, the module's services and pages (prefixed), its endpoints, its migrations; a sign-in that is the fake's actor.</summary>
-    private static async Task<WebApplication> StartAsync(FakeCloud cloud)
+    private static async Task<WebApplication> StartAsync(FakeCloud cloud, FakeCloudDrive? drive = null)
     {
+        drive ??= new FakeCloudDrive(7);
         var module = new NoteModule();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
@@ -169,6 +257,8 @@ public sealed class NoteModuleTests
         builder.Services.AddSingleton<IModuleDatabase>(cloud);
         builder.Services.AddSingleton<IGeneralSync>(cloud);
         builder.Services.AddSingleton<IDeviceRoutes>(cloud);
+        builder.Services.AddSingleton<ICloudDrives>(drive);
+        builder.Services.AddSingleton<ICloudFiles>(drive);
         builder.Services.AddSingleton(cloud);
         builder.Services.AddDataProtection();
         builder.Services.AddAuthentication("fake").AddScheme<AuthenticationSchemeOptions, FakeSignIn>("fake", null);

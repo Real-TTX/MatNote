@@ -70,6 +70,8 @@
   "Notes.View.Sub": { "en": "{0} · changed {1}", "de": "{0} · geändert {1}" },
   "Notes.View.AddToNote": { "en": "Add to a note", "de": "Zu einer Notiz hinzufügen" },
   "Notes.View.AddToNoteTip": { "en": "Put a link to this note into one of your notes: nothing is copied", "de": "Einen Link auf diese Notiz in eine deiner Notizen setzen: Nichts wird kopiert" },
+  "Notes.View.OnDrive": { "en": "Open on the Drive", "de": "Auf dem Drive öffnen" },
+  "Notes.View.OnDrive.Tip": { "en": "Show the file of this note on your Drive", "de": "Die Datei dieser Notiz auf deinem Drive zeigen" },
   "Notes.View.Unfavorite": { "en": "Remove favorite", "de": "Favorit entfernen" },
   "Notes.View.Inline": { "en": "Linked notes in the text", "de": "Verlinkte Notizen im Text" },
   "Notes.View.Inline.On": { "en": "Show the linked notes inside the text, like the export", "de": "Die verlinkten Notizen im Text zeigen, wie im Export" },

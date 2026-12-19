@@ -1,6 +1,6 @@
 # Notes as `.md` files on the Drive, with links that work
 
-**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 to 4 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
+**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 to 5 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
 link them "as now". docs/CLOUD-MODULE.md 6.4 left it for later ("the Drive mirror").
 
 ## 1. The idea
@@ -197,3 +197,17 @@ changing, 412, the brake, protecting, a full Drive); end to end a throwaway MatN
 **Step 4 (2026-12-19, MatDrive.Module 1.8.0, in MatDrive):** `Services/Files/MarkdownView`. A `.md` file up to 1 MB is a page in the preview of the explorer, at `/drive/view/{id}` and behind a shared
 link; its source is one click away. A relative link opens the file it names (in the preview without leaving the folder, with a way back), one to a heading goes there, pictures of the Drive are
 shown. HTML in the file is text, nothing is loaded from another server, and a link to something the reader may not open is plain text. Storage locations show the text as before.
+
+**Step 5 (2026-12-19, module 1.9.0; MatCloud.Modules 1.7.0, MatDrive.Module 1.9.0):**
+
+- **The contract**: `ICloudDrives.OpenAsync(account, app)` gives a module the own drive of an account (`ICloudDrive`), also without the person in the browser. The Drive names the modules it lets
+  in (`DriveApps`: `note`); MatCloud asks the switches of both apps and the account, and weighs what is written against the space of the plan. The devices of `note` get nothing by it.
+- **In MatDrive**: `NeighbourDrive`, the API for apps without HTTP (the same business layer). What a sync reads and writes is not in "Recent" (`Saves.IsSync`), also for a MatNote server.
+- **In MatNote**: the kind `DriveKind.Host` (no address, no token), `NoteAddresses.HostDrive` and `DriveFolder`; `CloudDriveClient` in the adapter, a scope for every call. The sync is the
+  one of steps 2 and 3. The page is *Verbindungen* in MatNote's menu and starts with the choice of the notes and the folder.
+- **The folder proposed is `Notizen`**, not `MatNote`: that is the one a MatNote server of the same person takes. Two MatNotes must not share a folder: each would take the files of the other for
+  its notes.
+- ***In MatNote öffnen*** at every `.md` and `.txts` of the Drive (`FileHandler` `note.markdown`, rank 0: the click still shows the file): a file that is a note opens the note, another one can
+  be copied into the notes. ***Auf dem Drive öffnen*** at a note that is a file, for every kind of Drive.
+- **Found by its test**: what somebody wrote on the Drive between the first sync and the first look at the feed waited for up to 6 hours. The first look counts now.
+- Tests: `NoteModuleTests.The_notes_are_files_on_the_Drive_of_the_account`, MatDrive's `NeighbourDriveTests`, MatCloud's `CloudDrivesTests`; by hand `tests/e2e/cloud-drive.mjs` against a throwaway MatCloud.

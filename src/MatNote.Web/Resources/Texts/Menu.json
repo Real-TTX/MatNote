@@ -11,5 +11,6 @@
   "Menu.Subfolders": { "en": "Subfolders of {0}", "de": "Unterordner von {0}" },
   "Menu.Group.Organize": { "en": "Organize", "de": "Ordnen" },
   "Menu.Tags": { "en": "Tags", "de": "Tags" },
-  "Menu.Trash": { "en": "Trash", "de": "Papierkorb" }
+  "Menu.Trash": { "en": "Trash", "de": "Papierkorb" },
+  "Menu.Connections": { "en": "Connections", "de": "Verbindungen" }
 }

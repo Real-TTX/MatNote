@@ -7,8 +7,8 @@ using MatNote.Data;
 
 namespace MatNote.Services.Drive;
 
-/// <summary>An item of a Drive, as the sync needs it.</summary>
-public sealed record DriveEntry(long Id, long? ParentId, bool IsFolder, string Name, string? ETag, string? Sha256, bool IsTrashed = false, long Size = 0);
+/// <summary>An item of a Drive, as the sync needs it. <paramref name="WebUrl"/>: its page in the browser, when the Drive says it (only for a single item).</summary>
+public sealed record DriveEntry(long Id, long? ParentId, bool IsFolder, string Name, string? ETag, string? Sha256, bool IsTrashed = false, long Size = 0, string? WebUrl = null);
 
 /// <summary>What changed on a Drive since a cursor: the items as they are now, the ids of those that are gone (also into the trash), and the cursor for the next question.</summary>
 /// <param name="IsReset">The cursor was no good: nothing is said, everything may have changed.</param>
@@ -99,7 +99,7 @@ public sealed class HttpDriveClient(HttpClient http, DriveKind kind, string serv
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record Item(long Id, long? ParentId, string? Kind, string? Name, string? ETag, string? Sha256, bool IsTrashed, long Size);
+    private sealed record Item(long Id, long? ParentId, string? Kind, string? Name, string? ETag, string? Sha256, bool IsTrashed, long Size, string? WebUrl);
 
     private sealed record Change(long Id, bool Removed, Item? Item);
 
@@ -207,7 +207,7 @@ public sealed class HttpDriveClient(HttpClient http, DriveKind kind, string serv
 
     private static DriveEntry Entry(Item i)
         => i.Id > 0 && !string.IsNullOrEmpty(i.Name) && i.Kind is "Folder" or "File"
-            ? new DriveEntry(i.Id, i.ParentId, i.Kind == "Folder", i.Name!, i.ETag, i.Sha256?.ToLowerInvariant(), i.IsTrashed, i.Size)
+            ? new DriveEntry(i.Id, i.ParentId, i.Kind == "Folder", i.Name!, i.ETag, i.Sha256?.ToLowerInvariant(), i.IsTrashed, i.Size, i.WebUrl)
             : throw new DriveException(DriveFailure.Unreachable, "The answer is no item of a Drive.");
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, Func<HttpContent>? body, CancellationToken ct, string? ifMatch = null)

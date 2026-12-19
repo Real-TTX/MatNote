@@ -10,6 +10,9 @@ namespace MatNote.Tests.Product;
 /// </summary>
 public sealed partial class TextCatalogTests
 {
+    /// <summary>The adapter for MatCloud speaks with the product's catalog.</summary>
+    private static string AdapterSource => Path.Combine(Repo.Root, "src", "MatNote.CloudModule");
+
     private static string ProductSource => Path.Combine(Repo.Root, "src", "MatNote.Web");
 
     /// <summary>Keys the code builds at run time (a prefix and a value): they count as used, and each must exist.</summary>
@@ -305,7 +308,7 @@ public sealed partial class TextCatalogTests
     }
 
     private static IEnumerable<string> SourceFiles(params string[] extensions)
-        => Directory.EnumerateFiles(ProductSource, "*.*", SearchOption.AllDirectories)
+        => new[] { ProductSource, AdapterSource }.SelectMany(folder => Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories))
             .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)
                         && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)

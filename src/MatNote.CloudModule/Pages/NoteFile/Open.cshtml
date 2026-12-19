@@ -1,0 +1,35 @@
+@page "/Note/File"
+@model MatNote.CloudModule.Pages.NoteFile.OpenModel
+@{
+    Layout = "_NoteLayout";
+}
+
+<div class="mat-card">
+    <div class="mat-card__body mat-stack">
+        @if (Model.IsReadable)
+        {
+            <p>@L["Connections.FromDrive.Text"]</p>
+            @if (!Model.IsConnected)
+            {
+                <p><a href="@Model.To("/Connections")">@L["Connections.FromDrive.Connect"]</a></p>
+            }
+        }
+        else
+        {
+            <p role="alert">@L["Connections.FromDrive.Unreadable"]</p>
+        }
+    </div>
+</div>
+<form method="post">
+    <input type="hidden" name="file" value="@Model.Token" />
+    <div class="mat-btn-row">
+        @if (Model.IsReadable)
+        {
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("copy")<span>@L["Connections.FromDrive.Copy"]</span></button>
+        }
+        @if (Model.Info.PlaceUrl is { } place)
+        {
+            <a class="mat-btn mat-btn--secondary" href="@place">@Ui.Icon("back")<span>@L["Connections.FromDrive.Back"]</span></a>
+        }
+    </div>
+</form>

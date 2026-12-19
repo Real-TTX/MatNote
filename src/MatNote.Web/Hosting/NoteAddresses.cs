@@ -17,9 +17,18 @@ public sealed class NoteAddresses
 
     /// <summary>
     /// A person can connect a Drive (a MatCloud or a MatDrive) and have their notes there as files (docs/DRIVE.md, the page <c>/Connections</c>). Off by default: the
-    /// standalone MatNote switches it on; inside MatCloud the Drive is the neighbour and needs no connection (a later step).
+    /// standalone MatNote and MatCloud's adapter switch it on.
     /// </summary>
     public bool DriveConnections { get; set; }
+
+    /// <summary>
+    /// The person's Drive is the one of the host (inside MatCloud): nothing to sign in to, and no other Drive is offered. The host then registers its
+    /// <see cref="Services.Drive.IDriveClients"/>, which makes the client for a connection of the kind <see cref="Data.DriveKind.Host"/>.
+    /// </summary>
+    public bool HostDrive { get; set; }
+
+    /// <summary>The folder on the Drive that is proposed. A host names another one when a person may have two MatNotes on one Drive: each needs its own folder.</summary>
+    public string DriveFolder { get; set; } = "MatNote";
 
     /// <summary>The partial of the host with the tabs of the account, drawn above <c>/Connections</c>; null for none.</summary>
     public string? AccountTabs { get; set; }

@@ -1,5 +1,6 @@
 @inject MenuService Menus
 @inject INoteHost Host
+@inject NoteAddresses Addresses
 @*
     MatNote's items of the menu on the left (SHELL-01 .. SHELL-19), drawn by the host inside its <ul class="mat-nav__list">: the main action first, then the lists
     of notes, the folders of the person as a tree (with an icon to manage them), the tags and the trash. The host adds its own items after them (the standalone
@@ -64,3 +65,10 @@
     <li>
         <a class="@Cls(Under("/Trash"))" href="@(N.Base)/Trash" aria-current="@Cur(Under("/Trash"))">@Ui.Icon("trash")<span>@L["Menu.Trash"]</span>@if (menu.Trash > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@menu.Trash</span> }</a>
     </li>
+    @if (Addresses is { DriveConnections: true, AccountTabs: null })
+    {
+        @* a host without tabs of the account for it (MatCloud) has the notes on the Drive here *@
+        <li>
+            <a class="@Cls(Under("/Connections"))" href="@(N.Base)/Connections" aria-current="@Cur(Under("/Connections"))">@Ui.Icon("plug")<span>@L["Menu.Connections"]</span></a>
+        </li>
+    }

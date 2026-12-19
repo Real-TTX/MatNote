@@ -46,6 +46,10 @@
                     <button type="submit" class="@btn">@Ui.Icon("star")<span>@(note.IsFavorite ? L["Notes.View.Unfavorite"] : L["Common.Favorite"])</span></button>
                 </form>
             }
+            @if (Model.IsOnDrive)
+            {
+                <a class="@btn" href="@(N.Base)/Connections?handler=File&id=@note.Id" target="_blank" rel="noopener" data-tip="@L["Notes.View.OnDrive.Tip"]">@Ui.Icon("folder")<span>@L["Notes.View.OnDrive"]</span></a>
+            }
             @if (Model.HasLinks)
             {
                 @* the linked notes inside the text, exactly where the export puts them; remembered for the next note *@

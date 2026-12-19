@@ -27,15 +27,53 @@ internal sealed class HttpDriveClients(IHttpClientFactory http) : IDriveClients
 /// </summary>
 public sealed class DriveConnectionService(NoteDb db, DriveSignIns signIns, IDriveClients clients, IDataProtectionProvider protection, DriveWake wake)
 {
-    /// <summary>The folder on the Drive that is proposed.</summary>
-    public const string DefaultPath = "MatNote";
-
     private readonly IDataProtector _protector = protection.CreateProtector("MatNote.Drive");
 
     public Task<DriveConnection?> FindAsync(long personId, CancellationToken ct = default) => db.DriveConnections.FirstOrDefaultAsync(c => c.PersonId == personId, ct);
 
     /// <summary>The client of a connection, or null when it is signed out or its secret cannot be read any more (other data protection keys).</summary>
-    public IDriveClient? ClientOf(DriveConnection connection) => SecretOf(connection) is { Length: > 0 } secret ? clients.Create(connection, secret) : null;
+    public IDriveClient? ClientOf(DriveConnection connection)
+        => connection.Kind == DriveKind.Host ? clients.Create(connection, string.Empty)
+            : SecretOf(connection) is { Length: > 0 } secret ? clients.Create(connection, secret) : null;
+
+    /// <summary>The connection with the Drive of the host (<see cref="Hosting.NoteAddresses.HostDrive"/>): there is nothing to sign in to, so it only waits for its choices.</summary>
+    public async Task<DriveConnection> HostAsync(long personId, CancellationToken ct = default)
+    {
+        if (await FindAsync(personId, ct) is { } there)
+        {
+            return there;
+        }
+
+        var connection = new DriveConnection { PersonId = personId, Kind = DriveKind.Host, State = DriveState.Setup };
+        db.DriveConnections.Add(connection);
+        await db.SaveChangesAsync(ct);
+        return connection;
+    }
+
+    /// <summary>Whether a note of the person is a file on their Drive.</summary>
+    public Task<bool> HasFileAsync(long personId, long noteId, CancellationToken ct = default) => FileOf(personId, f => f.NoteId == noteId && f.ItemId > 0).AnyAsync(ct);
+
+    /// <summary>The note of the person a file on the Drive of the host is, or null.</summary>
+    public async Task<long?> NoteOfItemAsync(long personId, long itemId, CancellationToken ct = default)
+        => await FileOf(personId, f => f.ItemId == itemId && f.Connection!.Kind == DriveKind.Host).Select(f => f.NoteId).FirstOrDefaultAsync(ct) is { } id
+           && await db.Notes.AnyAsync(n => n.Id == id && n.OwnerId == personId, ct) ? id : null;
+
+    /// <summary>The page of the Drive that shows the file of a note; null when there is none, or the Drive does not say it. Never an address outside the connected Drive.</summary>
+    public async Task<string?> PageOfAsync(long personId, long noteId, CancellationToken ct = default)
+    {
+        if (await FindAsync(personId, ct) is not { } connection || ClientOf(connection) is not { } drive
+            || await FileOf(personId, f => f.NoteId == noteId && f.ItemId > 0).Select(f => (long?)f.ItemId).FirstOrDefaultAsync(ct) is not { } item)
+        {
+            return null;
+        }
+
+        var url = (await drive.GetAsync(item, ct))?.WebUrl;
+        var inside = connection.Kind == DriveKind.Host ? "/" : connection.Server + "/";
+        return url is not null && url.StartsWith(inside, StringComparison.OrdinalIgnoreCase) && !url.StartsWith("//", StringComparison.Ordinal) && !url.Contains('\\') ? url : null;
+    }
+
+    private IQueryable<DriveFile> FileOf(long personId, System.Linq.Expressions.Expression<Func<DriveFile, bool>> which)
+        => db.DriveFiles.AsNoTracking().Where(f => f.Connection!.PersonId == personId && !f.IsGone).Where(which);
 
     /// <summary>
     /// The person allowed the sign-in. The same account again (the sign-in had ended): everything goes on where it was. Another one: a new connection, and the files at

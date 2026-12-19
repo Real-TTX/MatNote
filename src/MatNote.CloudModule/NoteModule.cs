@@ -3,6 +3,7 @@ using MatNote.Api;
 using MatNote.Data;
 using MatNote.Hosting;
 using MatNote.Services;
+using MatNote.Services.Drive;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 
 namespace MatNote.CloudModule;
@@ -40,6 +41,10 @@ public sealed class NoteModule : ICloudModule
 
     public IReadOnlyList<Type> DbContexts => [typeof(NoteDb)];
 
+    /// <summary>"In MatNote öffnen" at the Markdown files and the protected notes of the Drive: a file that is a note opens the note, another one can be copied into the
+    /// notes (Pages/NoteFile/Open). Never the click on a file (rank 0): that shows it, as the Drive does.</summary>
+    public IReadOnlyList<FileHandler> FileHandlers => [new("note.markdown", "MatNote", ["md", "txts"], FileAction.View, HomePath + "/File", Icon)];
+
     public void AddServices(IServiceCollection services)
     {
         services.AddHttpContextAccessor();
@@ -50,7 +55,13 @@ public sealed class NoteModule : ICloudModule
             o.BrowserApi = "/live/note";
             o.AppApi = "/api/v1/note";
             o.ServerKind = "matcloud";
+
+            // the notes as files on the Drive of the account (docs/DRIVE.md step 5). Not "MatNote": that is the folder a MatNote server of the same person takes
+            o.DriveConnections = true;
+            o.HostDrive = true;
+            o.DriveFolder = "Notizen";
         });
+        services.AddSingleton<IDriveClients, CloudDriveClients>();
         services.AddScoped<NoteCloudImport>();
         services.AddScoped<NotePersonFilter>();
         services.AddScoped<NoteCulture>();
