@@ -31,8 +31,14 @@ try {
   const tone = (await note('POST', 'note/notes', { title: 'Ton & Grüße', type: 'markdown', content: 'Freundlich.' })).id;
   const main = (await note('POST', 'note/notes', { title: 'Durchsicht', type: 'markdown', content: `# Durchsicht\n\nNutze [Ton](note:${tone}).` })).id;
 
+  // MatCloud lets MatNote show a note beside the list
+  await page.goto(base + '/Note/Notes?layout=split');
+  await page.locator('.mn-notelist a:has-text("Durchsicht")').first().click();
+  const pane = page.frameLocator('iframe[name=note-pane]');
+  check(await pane.locator('#note-body').innerText().then(t => t.includes('Nutze Ton'), () => false), 'the open note is shown beside the list');
+  await shot(page, 'cloud-0-list');
+
   // the page starts with the choice: no address, no code
-  await page.goto(base + '/Note/Notes');
   await Promise.all([page.waitForNavigation(), page.locator('.mat-nav a:has-text("Verbindungen")').first().click()]);
   check(new URL(page.url()).pathname === '/Note/Connections', 'Verbindungen is in the menu of MatNote');
   check(await page.locator('input[name=Server]').count() === 0 && await page.locator('input[name=DrivePath]').inputValue() === 'Notizen', 'it asks for no server and proposes the folder Notizen');
@@ -41,10 +47,10 @@ try {
   await Promise.all([page.waitForNavigation(), page.click('button:has-text("Starten")')]);
   await synced(page);
   await shot(page, 'cloud-2-connected');
+  check((await drive('GET', 'drive/recent')).items.length === 0, 'the files are not in "Zuletzt verwendet"');
   let files = await tree(drive);
   check(files.get('Durchsicht.md')?.text === '# Durchsicht\n\nNutze [Ton](Ton%20%26%20Grüße.md).', 'a note is a file, its link a path');
-  check((await drive('GET', 'drive/recent')).items.length === 0, 'the files are not in "Zuletzt verwendet"');
-  check((await drive('GET', `drive/items/${files.get('Durchsicht.md').id}/versions`)).versions[0].device === 'MatNote', 'the version says MatNote');
+  check((await drive('GET', `drive/items/${files.get('Durchsicht.md').id}/versions`)).versions[0].source === 'MatNote', 'the version says MatNote');
 
   // on the Drive: the page with its link, and back to the note
   await page.goto(`${base}/Drive/drive/view/${files.get('Durchsicht.md').id}`);
