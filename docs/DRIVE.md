@@ -1,6 +1,6 @@
 # Notes as `.md` files on the Drive, with links that work
 
-**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 to 3 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
+**A plan of 2026-12-18, accepted by the owner the same day (section 8). Steps 1 to 4 are built (section 9).** The wish (2026-12-15): the notes are also `.md` files on the Drive, and one can
 link them "as now". docs/CLOUD-MODULE.md 6.4 left it for later ("the Drive mirror").
 
 ## 1. The idea
@@ -193,3 +193,7 @@ changing, 412, the brake, protecting, a full Drive); end to end a throwaway MatN
 - Migration `DriveBothWays` (by hand, IF NOT EXISTS); rows of step 2 get their values at the next run.
 - Tests: `Product/DriveIncomingTests`; its last one changes both sides by chance on a breaking connection (`MATNOTE_TEST_SEEDS=5-64` for more after a change of the sync) and checks that both
   end up the same and no text is lost.
+
+**Step 4 (2026-12-19, MatDrive.Module 1.8.0, in MatDrive):** `Services/Files/MarkdownView`. A `.md` file up to 1 MB is a page in the preview of the explorer, at `/drive/view/{id}` and behind a shared
+link; its source is one click away. A relative link opens the file it names (in the preview without leaving the folder, with a way back), one to a heading goes there, pictures of the Drive are
+shown. HTML in the file is text, nothing is loaded from another server, and a link to something the reader may not open is plain text. Storage locations show the text as before.
